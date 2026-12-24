@@ -17,10 +17,14 @@ export const cuentaAtras = (f, h) => { const hasta = Date.parse(`${f}T${h || '00
 
 // ---------- YouTube ----------
 // clave: 'subs', 'vistas', 'videos' o el id de un video
-const valor = (k) => vivo[k] ?? vivo.v[k];
+// YouTube publica los suscriptores redondeados para abajo a tres cifras. Si se cargó el número exacto de Studio y sigue en ese escalón, se muestra el exacto.
+const canal = () => D.redes.find((r) => r[0] === 'Momento Granate' && r[2] === 'YouTube');
+const afinar = (n) => { const x = canal()?.[7], paso = 10 ** Math.max(0, String(n).length - 3); return x && Math.floor(x / paso) * paso === n ? x : n; };
+const valor = (k) => { const v = vivo[k] ?? vivo.v[k]; return k === 'subs' && v ? afinar(v) : v; };
 export const numeroVivo = (k, base, f = miles) => { const n = el('b', { 'data-vivo': k }); n.f = f; n.n = valor(k) ?? base; n.textContent = f(n.n); return n; };
 const contar = (n, a) => { const de = n.n; if (a === undefined || a === de) return; n.n = a; if (quieto() || document.hidden) { n.textContent = n.f(a); return; } const t0 = performance.now(), paso = (t) => { if (n.n !== a) return; const x = Math.min(1, (t - t0) / 900); n.textContent = n.f(Math.round(de + (a - de) * (1 - (1 - x) ** 3))); if (x < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
 export const textoVivo = () => { if (!vivo.t) return `Números al ${dia(D.redesAl)}`; const m = Math.round((Date.now() - vivo.t) / 6e4); return `YouTube: ${m < 1 ? 'actualizado recién' : m < 60 ? `actualizado hace ${m} min` : `actualizado hace ${Math.round(m / 60)} h`}`; };
+export const contadorYT = () => { const c = canal(); return el('a', { class: 'yt', href: 'https://www.youtube.com/@momentogranate', target: '_blank', rel: 'noopener noreferrer' }, el('div', { class: 'yt-cab' }, el('span', { class: 'yt-logo', 'aria-hidden': 'true' }), el('b', { class: 'tit' }, 'Nuestro canal en vivo')), el('div', { class: 'yt-nums' }, el('div', {}, numeroVivo('vistas', 2700230), el('span', {}, 'vistas')), el('div', {}, numeroVivo('subs', afinar(c[5])), el('span', {}, 'suscriptores')), el('div', {}, numeroVivo('videos', c[6]), el('span', {}, 'videos'))), avisoVivo()); };
 export const avisoVivo = () => el('p', { class: 'vivo-aviso', 'data-aviso': true }, el('i', { 'aria-hidden': 'true' }), el('span', {}, textoVivo()));
 const repintar = () => { for (const n of document.querySelectorAll('[data-vivo]')) contar(n, valor(n.dataset.vivo)); for (const n of document.querySelectorAll('[data-aviso]')) { n.classList.toggle('fresco', !!vivo.t && Date.now() - vivo.t < 36e5); n.lastChild.textContent = textoVivo(); } };
 const pedir = async (que, id) => { const r = await fetch(`https://www.googleapis.com/youtube/v3/${que}?part=statistics&id=${id}&key=${YOUTUBE}`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return (await r.json()).items ?? []; };

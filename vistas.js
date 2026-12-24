@@ -2,7 +2,7 @@ import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones
 import { D, C, P, era, FAMILIAS, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn } from './datos.js';
 import { afiche, curiosidades, datoDelDia, tarjetaDato, hitosDe, filaHito, proximo, cruceProximo, traerNoticias, listaNoticias, videos, porVistas, textuales, vistas, contadores, cuadroVideo, compartirFigurita } from './extras.js';
 import { deUnPartido, promedio } from './estadisticas.js';
-import { numeroVivo, avisoVivo, seguir } from './envivo.js';
+import { numeroVivo, contadorYT, seguir } from './envivo.js';
 import { zonas26 } from './temporada27.js';
 import { tarjetas, delPartido, deJugador, resumenesDe } from './goles.js';
 
@@ -72,14 +72,14 @@ export function inicio(raiz) {
   const px = proximo(), hit = hitosDe(4), noti = el('div'); traerNoticias().then((l) => l.length && poner(noti, sec('Noticias', listaNoticias(l.slice(0, 4)), enlace('#noticias', 'Más noticias, videos y redes', 'ver'))));
   const caras = D.J.filter((j) => j.foto === 2 && s26de(j) >= 10), fig = caras[delDia(caras.length)] ?? D.J.find((j) => j.foto), num = sumar(fig.of.filter((f) => D.T[f[0]].anio === D.anio));
   const top = porVistas(D.videos);
-  const portada = () => [
+  const portada = () => [contadorYT(),
     px && sec('Próximo partido', cruceProximo(px), enlace('#torneos27', 'Tablas y cuadros 2027', 'ver')),
     sec(`Temporada ${D.anio}`, resumen(b), enlace(`#temporada/${D.anio}`, 'Ver completa', 'ver')),
     sec('El dato del día', tarjetaDato(datoDelDia()), enlace('#datos', `Ver los ${miles(curiosidades().length)} datos`, 'ver')),
     noti,
     sec('Para jugar y compartir', el('div', { class: 'accesos' }, [['#goles', 'Los goles', 'Resúmenes en video'], ['#duelo', 'Mano a mano', 'Jugadores, técnicos y rivales'], ['#album', 'Figuritas', 'El álbum granate'], ['#trivia', 'Trivia', '¿Cuánto sabés de Lanús?'], ['#once', 'Once ideal', 'Armalo y compartilo'], ['#rendimiento', 'Rendimiento', 'Todas las stats, ordenables']].map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s))))),
     hit.length > 0 && sec('Cerca de un récord', el('ul', { class: 'lista' }, hit.map(filaHito)), enlace('#hitos', 'Ver todos', 'ver')),
-    sec('Momento Granate', contadores(), avisoVivo(), el('h3', {}, 'Lo más visto'), videos([top.find((v) => v[2] === 'transmision'), top.find((v) => v[2] === 'programa'), top.find((v) => v[2] === 'entrevista'), top.find((v) => v[2] === 'reaccion')].filter(Boolean)), enlace('#mg', 'Transmisiones, programas, cortos y textuales', 'ver')),
+    sec('Momento Granate', contadores(true), el('h3', {}, 'Lo más visto'), videos([top.find((v) => v[2] === 'transmision'), top.find((v) => v[2] === 'programa'), top.find((v) => v[2] === 'entrevista'), top.find((v) => v[2] === 'reaccion')].filter(Boolean)), enlace('#mg', 'Transmisiones, programas, cortos y textuales', 'ver')),
     sec('Último partido', el('ul', { class: 'lista' }, fila(ult))),
     sec(`Lo mejor de ${D.anio}`, el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(js, 'pj', 'PJ', 5)))),
     sec('Un día como hoy', efem.length || cumple.length ? [efem.length ? filas(efem.slice(0, 6)) : null, cumple.length ? el('p', { class: 'cumple' }, el('b', {}, 'Cumpleaños: '), cumple.map((j, i) => [i ? ', ' : '', enlace(`#j/${j.id}`, j.n), ` (${j.nac.slice(0, 4)})`])) : null] : nada('Lanús no jugó partidos oficiales en esta fecha.')),
