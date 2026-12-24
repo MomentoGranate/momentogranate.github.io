@@ -22,18 +22,20 @@ export function preparar(d) {
   era = 'todo';
   D = d; C = Object.fromEntries(d.campos.map((c, i) => [c, i]));
   D.anio = +d.ultimoPartido.slice(0, 4);
-  D.T = d.torneos.map(([n, anio, cat, era, id, tipo, resultado, campania, titulo], i) => ({ i, id, n, anio, oficial: cat === 'Oficial', cat, era, tipo, resultado, campania, titulo, fam: cat === 'Oficial' ? familia(n, tipo) : '', ps: [] }));
-  const ent = (filas, k) => filas.map(([id, n, pais, foto], i) => ({ i, id, n, pais, foto, k, b: norm(n), ps: [] }));
+  D.T = d.torneos.map(([n, anio, cat, era, id, tipo, resultado, campania, titulo], i) => ({ i, id, n, anio, oficial: cat === 'Oficial', cat, era, tipo, resultado, campania: campania.replace(/\(([^()]*?) ?\(([^()]*)\)\)/g, '($1, $2)'), titulo, fam: cat === 'Oficial' ? familia(n, tipo) : '', ps: [] }));
+  const ent = (filas, k) => filas.map(([id, n, pais, foto, dir, inau], i) => ({ i, id, n, pais, foto, dir, inau, k, b: norm(n), ps: [] }));
   D.R = ent(d.rivales, 'r'); D.A = ent(d.arbitros, 'a'); D.DT = ent(d.tecnicos, 'dt'); D.E = ent(d.estadios, 'e');
   D.J = d.jugadores;
+  // Camisetas: la foto está en medios/c/. Cada partido lleva las que usó Lanús, según el club.
+  D.C = d.camisetas.map(([id, desde, hasta, tipo, para, marca, detalle, nota], i) => ({ i, id, desde, hasta, tipo, para, marca, detalle, nota, k: 'c', foto: 1, n: `${tipo}${para === 'Arquero' ? ' de arquero' : ''} ${desde === hasta ? desde : `${desde} a ${hasta}`}`, ps: [] }));
   P.length = 0;
-  D.J.forEach((j, i) => { j.i = i; j.k = 'j'; j.ap = []; j.b = norm(j.n); });
+  D.J.forEach((j, i) => { j.i = i; j.k = 'j'; j.ap = []; [j.apodo, j.capitan, j.penErrados, j.numeros, j.seleccion, j.honor] = j.x || ['', 0, 0, '', '', '']; j.b = norm(`${j.n} ${j.apodo}`); });
   d.partidos.forEach((x, i) => {
-    const p = { i, id: x[0], f: x[1], hora: x[2], T: D.T[x[3]], inst: x[4], R: D.R[x[5]], cond: x[6], E: D.E[x[7]], gl: x[8], gr: x[9], sit: x[10], res: x[11], alargue: x[12], pl: x[13], pr: x[14], A: D.A[x[15]], DT: D.DT[x[16]], dtRival: x[17], esq: x[18], esqR: x[19], detalle: x[20], ap: x[21], goles: x[22], tarj: x[23], est: x[24] || null };
+    const p = { i, id: x[0], f: x[1], hora: x[2], T: D.T[x[3]], inst: x[4], R: D.R[x[5]], cond: x[6], E: D.E[x[7]], gl: x[8], gr: x[9], sit: x[10], res: x[11], alargue: x[12], pl: x[13], pr: x[14], A: D.A[x[15]], DT: D.DT[x[16]], dtRival: x[17], esq: x[18], esqR: x[19], detalle: x[20], ap: x[21], goles: x[22], tarj: x[23], est: x[24] || null, cam: (x[25] ?? []).map((i) => D.C[i]) };
     p.anio = p.f ? +p.f.slice(0, 4) : p.T.anio;
     p.jugado = p.sit !== 'no_jugado';
     P.push(p);
-    for (const e of [p.T, p.R, p.A, p.DT, p.E]) e?.ps.push(p);
+    for (const e of [p.T, p.R, p.A, p.DT, p.E, ...p.cam]) e?.ps.push(p);
     for (const a of p.ap) if (typeof a[0] === 'number') D.J[a[0]].ap.push([p, a]);
   });
   sumarTodo();

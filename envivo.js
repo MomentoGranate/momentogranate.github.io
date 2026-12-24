@@ -11,7 +11,7 @@ export const seguir = (ids) => ids.forEach((i) => seguidos.add(i)); // videos qu
 const dos = (n) => String(n).padStart(2, '0');
 
 // ---------- Cuenta regresiva ----------
-const pintarReloj = (n) => { const s = Math.max(0, Math.floor((n.dataset.hasta - Date.now()) / 1000)), d = Math.floor(s / 86400); n.children[0].textContent = d; n.children[1].textContent = d === 1 ? 'día' : 'días'; n.children[2].textContent = `${dos(Math.floor(s / 3600) % 24)}:${dos(Math.floor(s / 60) % 60)}:${dos(s % 60)}`; if (!s) n.replaceChildren(el('b', { class: 'hoy' }, 'Hoy')), n.removeAttribute('data-hasta'); };
+const pintarReloj = (n) => { const s = Math.max(0, Math.floor((n.dataset.hasta - Date.now()) / 1000)), d = Math.floor(s / 86400); n.children[0].textContent = d; n.children[1].textContent = d === 1 ? 'día' : 'días'; n.children[2].textContent = `${dos(Math.floor(s / 3600) % 24)}:${dos(Math.floor(s / 60) % 60)}:${dos(s % 60)}`; if (!d) { n.children[0].textContent = n.children[2].textContent.slice(0, 5); n.children[1].textContent = 'horas para el partido'; n.children[2].textContent = ''; } if (!s) n.replaceChildren(el('b', { class: 'hoy' }, 'Hoy')), n.removeAttribute('data-hasta'); };
 // f: AAAA-MM-DD, h: HH:MM de Argentina. Sin hora confirmada, cuenta hasta que empieza el día.
 export const cuentaAtras = (f, h) => { const hasta = Date.parse(`${f}T${h || '00:00'}:00-03:00`); if (hasta <= Date.now()) return el('div', { class: 'cuenta' }, el('b', { class: 'hoy' }, 'Hoy')); const n = el('div', { class: 'cuenta', role: 'timer', 'data-hasta': hasta }, el('b'), el('span'), el('span', { class: 'seg' })); pintarReloj(n); return n; };
 

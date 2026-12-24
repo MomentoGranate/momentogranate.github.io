@@ -1,10 +1,12 @@
 // Pantallas de comparación, previa, transmisión, historia, noticias y Momento Granate.
-import { el, poner, norm, miles, dec, dia, plural, signo, botones, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
-import { D, C, P, era, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn } from './datos.js';
+import { el, poner, norm, miles, dec, dia, plural, signo, apellido, botones, icono, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
+import { D, C, P, era, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, primeros } from './datos.js';
 import { cab, sec, nada, enlace, chip, cifra, dato, barra, resumen, fila, filas, listado, ranking, deJug, pestanas, estado, marcador, equipos, saldo, porCancha, extremos, actual, mas } from './vistas.js';
 import { cuentaAtras, numeroVivo, avisoVivo } from './envivo.js';
 import { otros, traerOtros, hayOtros, tecnicoDe, balanceM, jugadorPorRival, pieM, LANUS, ALCANCE } from './otros.js';
 import { placa, figurita as figuritaImg, enviar } from './compartir.js';
+import { mesNoticias } from './meses.js';
+import { filtrar } from './piezas.js';
 
 export const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
 export const compartirBoton = (texto, hacer, nombre) => el('button', { class: 'boton', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await enviar(await hacer(), nombre); } finally { b.disabled = false; } } }, texto);
@@ -168,11 +170,7 @@ export const fixture = () => D.fixture.map(([f, t, i, r, n, c, e, h], k) => ({ k
 export const proximo = () => fixture().find((x) => x.f && x.f >= hoyISO());
 const faltan = (f) => Math.round((Date.parse(f) - Date.parse(hoyISO())) / 864e5);
 const equipoCruce = (R, n, propio) => el('div', { class: 'lado' }, propio ? escudoLanus('esc-g') : R?.foto ? imagen(R, 'esc-g') : el('span', { class: 'esc-g letra' }, n[0]), el('b', { class: 'tit' }, n));
-export const cruceProximo = (x) => { const L = equipoCruce(null, 'Lanús', true), V = equipoCruce(x.R, x.n); return el('a', { href: `#previa/${x.k}`, class: 'proximo' }, x.c === 'V' ? V : L, x.f ? cuentaAtras(x.f, x.h) : el('div', { class: 'cuenta' }, el('b', {}, 'vs')), x.c === 'V' ? L : V, el('div', { class: 'cuando-es' }, el('b', {}, `${x.t} · ${x.i}`), el('span', {}, x.f ? (x.h ? `${dia(x.f)}, ${x.h} h` : `Domingo ${dia(x.f)}, día y hora a confirmar`) : 'Fecha y sede a confirmar'))); };
-export function calendario(raiz) {
-  const f = fixture(); poner(raiz, cab('Fixture 2027', 'Liga Profesional y Copa Argentina'), el('div', { class: 'acciones' }, enlace('#torneos27', 'Tablas, cuadros y simulador', 'boton')), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), 'La fecha es la del domingo de cada jornada. El día y la hora exactos se definen más cerca. Falta sumar la Sudamericana.'),
-    ['Torneo Apertura', 'Copa Argentina', 'Torneo Clausura'].map((t) => sec(t, el('ul', { class: 'lista' }, f.filter((x) => x.t === t).map((x) => { const b = x.R && balance(x.R.ps.filter((p) => p.T.oficial)); return el('li', {}, el('a', { href: `#previa/${x.k}`, class: 'hito' }, x.R ? mini(x.R) : el('span', { class: 'mini' }, x.n[0]), el('div', {}, el('div', { class: 'nom' }, x.c === 'V' ? `${x.n} vs. Lanús` : `Lanús vs. ${x.n}`), el('div', { class: 'sub' }, `${x.i} · ${x.f ? dia(x.f) : 'fecha a confirmar'} · ${b?.pj ? `${b.g}G ${b.e}E ${b.p}P, saldo ${signo(b.g - b.p)}` : 'nunca se enfrentaron'}`)), el('div', { class: 'n' }, x.c))); })))));
-}
+export const cruceProximo = (x) => { const L = equipoCruce(null, 'Lanús', true), V = equipoCruce(x.R, x.n); return el('a', { href: `#previa/${x.k}`, class: 'proximo' }, x.c === 'V' ? V : L, x.f ? cuentaAtras(x.f, x.h) : el('div', { class: 'cuenta' }, el('b', {}, 'vs')), x.c === 'V' ? L : V, el('div', { class: 'cuando-es' }, el('b', {}, `${x.t} · ${x.i}`), el('span', {}, x.f ? (x.muestra ? 'Hora de ejemplo' : x.h ? `${dia(x.f)}, ${x.h} h` : `Domingo ${dia(x.f)}, día y hora a confirmar`) : 'Fecha y sede a confirmar'))); };
 // Frases cortas para leer al aire, armadas con los números de la base.
 export function frases(R, c) {
   const ps = R.ps.filter((p) => p.T.oficial), b = balance(ps), r = [], u = ps.at(-1), loc = ps.filter((p) => p.cond === c), bl = balance(loc), act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j));
@@ -190,7 +188,7 @@ export function frases(R, c) {
 export function previa(raiz, k) {
   const x = fixture()[+k] ?? proximo(); if (!x) return false; const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j));
   const vid = D.videos.filter((v) => v[2] === 'transmision' && v[4] && ps.some((p) => p.id === v[4])).slice(0, 6), enPl = jugadoresEn(ps).filter((y) => act.has(y.j.i));
-  poner(raiz, el('div', { class: 'afiche sin' }, cruceProximo(x)), cab('La previa', `${x.t} · ${x.i} · ${{ L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c]}`), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), 'Falta día y hora exactos, árbitro y TV.'),
+  poner(raiz, el('div', { class: 'afiche sin' }, cruceProximo(x)), cab('La previa', `${x.t} · ${x.i} · ${{ L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c]}`), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? 'Falta árbitro y TV.' : 'Falta día y hora exactos, árbitro y TV.'),
     ps.length ? [resumen(balance(ps)), R && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', el('ul', { class: 'frases' }, frases(R, x.c).map((t) => el('li', {}, t)))), sumaOtros(R, x.n), sec('Últimos cinco', filas(ps.slice(-5).reverse())), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), sumaOtros(R, x.n)], vid.length > 0 && sec('Nuestras transmisiones', videos(vid)));
   return `Previa con ${x.n}`;
 }
@@ -232,6 +230,12 @@ export const videos = (l, ancho) => el('div', { class: `videos ${ancho ? 'ancho'
 // Frases textuales de cada invitado, con el video de donde salen.
 const frase = (t) => { const s = t.replace(/#(?=\p{L})/gu, '').trim(); return s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase().replace(/(\. |\? |¿)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(lanús|boca|independiente|afa|asunción|sudamericana|dóvalo|nicola|russo)\b/g, (m) => (m === 'afa' ? 'AFA' : m[0].toUpperCase() + m.slice(1))) : s; };
 export const textuales = (l) => el('ul', { class: 'textuales' }, l.map((v) => { const j = D.J.find((y) => y.id === v[8][0]) ?? D.DT.find((y) => y.b === norm(v[7])); return el('li', {}, el('blockquote', {}, `“${frase(v[10])}”`), el('div', {}, j && mini(j), el('span', {}, j ? enlace(`#${j.k}/${j.id}`, v[7]) : v[7]), el('a', { href: `https://www.youtube.com/watch?v=${v[0]}`, target: '_blank', rel: 'noopener noreferrer', class: 'ver' }, 'Ver el video'))); }));
+function buscadorTextuales() {
+  const l = D.videos.filter((v) => v[10]), e = estado('textuales', { q: '', w: '' }), i = el('input', { type: 'search', placeholder: 'Buscar una palabra: Libertadores, clásico…', 'aria-label': 'Buscar textuales', autocomplete: 'off' }), quien = [...agrupar(l, (v) => v[7])].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es')), caja = el('div');
+  const ver = () => { const q = norm(e.q).split(/\s+/).filter(Boolean), r = l.filter((v) => (!e.w || v[7] === e.w) && q.every((p) => norm(`${v[10]} ${v[7]}`).includes(p))); poner(caja, el('p', { class: 'chica' }, plural(r.length, 'textual', 'textuales')), r.length ? textuales(r) : nada('No hay textuales con eso.')); };
+  i.value = e.q; i.addEventListener('input', () => { e.q = i.value; ver(); }); ver();
+  return [el('div', { class: 'buscar chico' }, icono('buscar'), i), el('div', { class: 'filtros' }, lista('Quién', [['', 'Todos'], ...quien.map(([n, v]) => [n, `${n} (${v.length})`])], e.w, (v) => { e.w = v; ver(); })), caja];
+}
 export const cuadroVideo = (id, t, lista2) => el('iframe', { src: lista2 ? `https://www.youtube-nocookie.com/embed/videoseries?list=${lista2}` : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, title: t, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy' });
 const CANALES = [['Momento Granate', 'UCUtMxevjOKrHWaWqk7bj_Aw', '@momentogranate'], ['Fortaleza Granate', 'UCwGYCGUd1Xb5yt3MZqIr2VA', '@FGranaTV'], ['Sintonía Granate', 'UC704TSnWMwuMrZgenkEXRBQ', '@SintoniaGranate'], ['Lanús 2000', 'UCzPBSBlmsmauCI6u9DGMIWA', '@lanus2000tv'], ['Grana Deportivo', 'UCKZp0Mk2NzcygpTrK5ajTPA', '@Granadeportiv']];
 const ultimos = (c) => el('div', { class: 'pantalla' }, cuadroVideo('', `Últimos videos de ${c[0]}`, 'UU' + c[1].slice(2)));
@@ -244,12 +248,13 @@ export function mg(raiz) {
   const T = { inicio: () => [sec('Nuestra comunidad', contadores(), avisoVivo(), el('p', { class: 'chica' }, `${miles(total)} sumando las cuatro cuentas. Instagram, TikTok y X son del ${dia(D.redesAl)}: esas redes no dejan leerlos solos.`)), sec('Lo último del canal', ultimos(CANALES[0]), enlace('https://www.youtube.com/@momentogranate?sub_confirmation=1', 'Suscribite en YouTube', 'boton')),
       sec('Transmisiones más vistas', videos(porVistas(de('transmision')).slice(0, 4))), sec('Programas más vistos', videos(porVistas(de('programa')).slice(0, 4))), sec('Cortos más vistos', videos(porVistas(de('corto')).slice(0, 6))), sec('Pasaron por Momento Granate', el('div', { class: 'caras' }, g.map((j) => el('a', { href: `#j/${j.id}` }, j.foto ? imagen(j) : el('span', { class: 'letra' }, j.n[0]), el('span', {}, j.n)))))],
     transmisiones: () => { const l = de('transmision'), b = balance([...new Set(l.map((v) => v[4]).filter(Boolean))].map((id) => P.find((p) => p.id === id)).filter((p) => p.T.oficial)); return lista2('t', l, [el('p', {}, `Así le fue a Lanús en los ${b.pj} partidos oficiales transmitidos por el canal:`), resumen(b)]); },
-    programas: () => lista2('p', de('programa')), entrevistas: () => lista2('e', charlas), textuales: () => textuales(D.videos.filter((v) => v[10])), cortos: () => lista2('c', de('corto')), partido: () => lista2('x', de('conferencia', 'reaccion', 'analisis', 'zona mixta', 'especial')),
+    programas: () => lista2('p', de('programa')), entrevistas: () => { const e = estado('charlas', { q: '' }), i = el('input', { type: 'search', placeholder: 'Buscar un invitado o un tema', 'aria-label': 'Buscar entrevistas', autocomplete: 'off' }), caja = el('div'), ver = () => { const q = norm(e.q).split(/\s+/).filter(Boolean), l = charlas.filter((v) => q.every((p) => norm(`${v[1]} ${v[7]}`).includes(p))); poner(caja, l.length ? lista2(`e${q.join('-')}`, l) : nada('No encontré entrevistas con eso.')); }; i.value = e.q; i.addEventListener('input', () => { e.q = i.value; ver(); }); ver(); return [el('div', { class: 'buscar chico' }, icono('buscar'), i), caja]; }, textuales: () => buscadorTextuales(), cortos: () => lista2('c', de('corto')), partido: () => lista2('x', de('conferencia', 'reaccion', 'analisis', 'zona mixta', 'especial')),
     posteos: () => [el('ul', { class: 'noticias' }, D.posteos.map(([f, red, u, t]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, el('span', { class: 'medio' }, red, el('small', {}, dia(f))), el('b', {}, t))))), el('div', { class: 'acciones' }, D.redes.filter((r) => r[0] === 'Momento Granate').map((r) => el('a', { href: r[4], target: '_blank', rel: 'noopener noreferrer', class: 'boton claro' }, r[2]))), el('p', { class: 'chica' }, 'Instagram, TikTok y X no permiten leer los posteos desde otra app: estos se cargan a mano y cada uno abre el original.')] };
   poner(raiz, el('div', { class: 'afiche sin mg' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 130 }), el('p', {}, 'Transmisiones, programas y entrevistas del mundo Lanús')), pestanas('mg', [['inicio', 'Inicio'], ['transmisiones', 'Transmisiones'], ['programas', 'Programas'], ['entrevistas', 'Entrevistas'], ['textuales', 'Textuales'], ['cortos', 'Cortos'], ['partido', 'Después del partido'], ['posteos', 'Posteos']], (v) => T[v]()));
 }
 
 // ---------- Noticias y redes ----------
+const TEMAS = { primera: 'Primera', mercado: 'Mercado', basquet: 'Básquet', femenino: 'Femenino', inferiores: 'Reserva e inferiores', otros: 'Otras disciplinas', club: 'Club' };
 const URL_NOTICIAS = 'https://raw.githubusercontent.com/MomentoGranate/momentogranate.github.io/noticias/noticias.json';
 let ahora = null;
 export const traerNoticias = async () => (await traerAhora())?.notas ?? [];
@@ -259,10 +264,22 @@ export async function traerAhora(otraVez) {
   try { const r = await fetch(URL_NOTICIAS, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); const t = await r.text(); ahora = JSON.parse(t); c?.put('noticias.json', new Response(t)); return ahora; } catch { const g = await c?.match('noticias.json'); return ahora ?? (g ? g.json() : null); }
 }
 const cuando = (f) => { const h = (Date.now() - new Date(f)) / 36e5; return h < 1 ? 'recién' : h < 24 ? `hace ${Math.floor(h)} h` : h < 48 ? 'ayer' : new Date(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }); };
-export const listaNoticias = (l) => el('ul', { class: 'noticias' }, l.map((n) => el('li', {}, el('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, el('span', { class: 'medio' }, n.m, el('small', {}, cuando(n.f))), el('b', {}, n.t)))));
+export const listaNoticias = (l) => el('ul', { class: 'noticias' }, l.map((n) => el('li', {}, el('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, el('span', { class: 'medio' }, [n.m, n.c && n.c !== 'primera' && TEMAS[n.c]].filter(Boolean).join(' · '), el('small', {}, cuando(n.f))), el('b', {}, n.t)))));
+// Quién del plantel aparece en el título. Un apellido solo alcanza si nadie más del plantel lo tiene.
+const nombrados = (l) => { const pl = D.plantel.map((p) => D.J[p.j]), ap = (j) => norm(apellido(j.n, primeros())), rep = agrupar(pl, ap); return pl.map((j) => { const a = ap(j), claves = rep.get(a).length > 1 ? [norm(j.n)] : [a]; return [j, l.filter((n) => claves.some((c) => ` ${norm(n.t).replace(/[^a-z0-9ñ]+/g, ' ')} `.includes(` ${c} `)))]; }).filter((x) => x[1].length).sort((a, b) => b[1].length - a[1].length); };
 export function noticias(raiz) {
-  const caja = el('div', {}, el('p', { class: 'chica' }, 'Buscando noticias…')), e = estado('noticias', { m: '' });
-  const T = { notas: () => { traerNoticias().then((l) => { const ms = [...new Set(l.map((n) => n.m))]; const pintar = () => poner(caja, ms.length > 1 && lista('Medio', [['', 'Todos'], ...ms.map((m) => [m, m])], e.m, (v) => { e.m = v; pintar(); }), l.length ? listaNoticias(l.filter((n) => !e.m || n.m === e.m)) : nada('Todavía no hay noticias guardadas. Hace falta señal.'), el('p', { class: 'chica' }, 'Cada título lleva a la nota original.')); pintar(); }); return caja; },
+  const caja = el('div', {}, el('p', { class: 'chica' }, 'Buscando noticias…')), e = estado('noticias', { m: '', c: '', j: '', v: 'lista', n: 30 }), filtros = el('div', { class: 'filtros' });
+  const notas = () => { traerNoticias().then((l) => {
+    const cuenta = (k) => [...agrupar(l, (n) => n[k] || 'primera')].sort((a, b) => b[1].length - a[1].length), js = nombrados(l), pone = (k) => (v) => { e[k] = v; e.n = 30; pintar(); };
+    const pintar = () => {
+      const quien = js.find((x) => x[0].id === e.j)?.[1], r = l.filter((n) => (!e.m || n.m === e.m) && (!e.c || (n.c || 'primera') === e.c) && (!quien || quien.includes(n)));
+      poner(filtros, lista('Tema', [['', 'Todos'], ...cuenta('c').map(([c, x]) => [c, `${TEMAS[c] ?? c} (${x.length})`])], e.c, pone('c')), lista('Jugador', [['', 'Todos'], ...js.map(([j, x]) => [j.id, `${j.n} (${x.length})`])], e.j, pone('j')), lista('Medio', [['', 'Todos'], ...cuenta('m').map(([m, x]) => [m, `${m} (${x.length})`])], e.m, pone('m')));
+      poner(cuerpo, !l.length ? nada('Todavía no hay noticias guardadas. Hace falta señal.') : e.v === 'mes' ? mesNoticias(r, listaNoticias) : r.length ? [listaNoticias(r.slice(0, e.n)), mas(r.length - e.n, () => { e.n += 40; pintar(); })] : nada('No hay notas con esos filtros.'));
+      poner(modo, [['lista', 'Lista'], ['mes', 'Calendario']].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.v), onclick: () => { e.v = v; pintar(); } }, t)));
+    };
+    const cuerpo = el('div'), modo = el('div', { class: 'grupo', role: 'group', 'aria-label': 'Ver' }); pintar(); poner(caja, modo, filtrar(filtros), cuerpo, el('p', { class: 'chica' }, 'Cada título lleva a la nota original.'));
+  }); return caja; };
+  const T = { notas,
     videos: () => CANALES.map((c) => sec(c[0], ultimos(c), enlace(`https://www.youtube.com/${c[2]}`, 'Ver el canal', 'ver'))),
     redes: () => [[...agrupar(D.redes, (r) => r[0])].map(([t, l]) => sec(t, el('ul', { class: 'lista' }, l.map(([, n, red, cuenta, u, seg]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', class: 'puesto simple' }, el('div', {}, el('div', { class: 'nom' }, n), el('div', { class: 'sub' }, `${red} · ${cuenta}`)), seg && el('div', { class: 'n' }, miles(seg), el('small', {}, 'seguidores')))))))), el('p', { class: 'chica' }, 'X e Instagram no permiten mostrar sus publicaciones dentro de otra app: cada botón abre la cuenta. Seguidores al ', dia(D.redesAl), '.')] };
   poner(raiz, cab('Noticias', 'Lo que se dice de Lanús'), pestanas('noti', [['notas', 'Notas'], ['videos', 'Videos'], ['redes', 'Redes']], (v) => T[v]()));

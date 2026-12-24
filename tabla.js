@@ -24,5 +24,12 @@ export const copiar = async (texto, boton) => {
 };
 export const botonCopiar = (texto, rotulo = 'Copiar', clase = 'boton claro') => el('button', { type: 'button', class: clase, onclick: (ev) => copiar(typeof texto === 'function' ? texto() : texto, ev.currentTarget) }, rotulo);
 export const bajar = (nombre, texto, tipo = 'text/csv') => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + texto], { type: `${tipo};charset=utf-8` })); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+// Archivo de calendario para el celular. eventos: { f, h (opcional), id, t, s }. Con hora dura dos horas; sin hora ocupa el día.
+export const bajarIcs = (nombre, eventos) => {
+  const esc = (t) => t.replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), utc = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
+  const cuando = (x) => { if (!x.h) return [`DTSTART;VALUE=DATE:${x.f.replaceAll('-', '')}`]; const t = Date.parse(`${x.f}T${x.h}:00-03:00`); return [`DTSTART:${utc(t)}`, `DTEND:${utc(t + 72e5)}`]; };
+  const texto = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Momento Granate//Calendario//ES', ...eventos.flatMap((x) => ['BEGIN:VEVENT', `UID:${x.id.normalize('NFD').replace(/[^\w-]+/g, '-')}@momentogranate`, `DTSTAMP:${utc(Date.now())}`, ...cuando(x), `SUMMARY:${esc(x.t)}`, x.s && `DESCRIPTION:${esc(x.s)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT'].filter(Boolean)), 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: 'text/calendar;charset=utf-8' })); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+};
 // Planilla para Excel o Google Sheets, con el mismo orden de columnas que se ve.
 export const aCsv = (cols, filas, nombre) => [['Nombre', ...cols.map((c) => c.n)], ...filas.map((x) => [nombre(x), ...cols.map((c) => { const v = c.v(x); return v === null ? '' : String(Math.round(v * 100) / 100).replace('.', ','); })])].map((f) => f.map((v) => (/[;"]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)).join(';')).join('\r\n');

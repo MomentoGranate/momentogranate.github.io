@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 const MEDIOS = [
   ['Fortaleza Granate', 'https://www.fortalezagranate.com.ar/feed/', true],
+  ['El Femenino', 'https://www.elfemenino.com.ar/feed/?s=lanus', false, 'femenino'],
   ['Olé', 'https://www.ole.com.ar/rss/lanus/', false],
   ['Doble Amarilla', 'https://www.dobleamarilla.com.ar/rss', false],
   ['El Gráfico', 'https://www.elgrafico.com.ar/rss', false],
@@ -14,21 +15,26 @@ const limpio = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' 
 const campo = (x, c) => limpio(x.match(new RegExp(`<${c}[^>]*>([\\s\\S]*?)</${c}>`))?.[1] ?? '');
 const ARCHIVO = process.argv[2] ?? 'noticias.json';
 let antes = [], viejos = {}, ytViejo = null; try { const j = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')); antes = j.notas; viejos = j.resultados ?? {}; ytViejo = j.yt ?? null; } catch {}
+// Disciplina de cada nota: sale de las categorías que le pone el medio y, si no trae, del título.
+const CLASES = [['femenino', /femenin|futfem/i], ['basquet', /b[aá]sque/i], ['inferiores', /juvenil|inferiores|reserva|\bsub ?\d\d|(cuarta|quinta|sexta|s[eé]ptima|octava|novena) divisi[oó]n/i], ['otros', /super ?senior|hockey|v[oó]ley|futsal|\bfutbol 5|handball|nataci[oó]n/i], ['club', /institucional|\bsocios?\b|asamblea/i], ['mercado', /mercado de pases/i]];
+const clase = (t, cats, fija) => fija ?? CLASES.find(([, r]) => cats.some((c) => r.test(c)))?.[0] ?? CLASES.slice(0, 5).find(([, r]) => r.test(t))?.[0] ?? 'primera';
+// La primera vez se piden también las notas de los últimos meses, para que el calendario no arranque vacío.
+if (!antes.some((n) => n.c)) for (let i = 2; i <= 6; i++) MEDIOS.push(['Fortaleza Granate', `https://www.fortalezagranate.com.ar/feed/?paged=${i}`, true]);
 const m = new Map(antes.map((n) => [n.u, n])), estado = {};
-await Promise.all(MEDIOS.map(async ([medio, url, todo]) => {
+await Promise.all(MEDIOS.map(async ([medio, url, todo, fija]) => {
   try {
     const r = await fetch(url, { headers: { 'user-agent': 'MomentoGranateNoticias/1.0' }, signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(r.status);
     let n = 0;
     for (const [x] of (await r.text()).matchAll(/<item[\s>][\s\S]*?<\/item>/g)) {
-      const t = campo(x, 'title'), u = campo(x, 'link'), f = new Date(campo(x, 'pubDate')), d = campo(x, 'description');
-      if (!t || !/^https:\/\//.test(u) || Number.isNaN(+f) || !(todo || /\blan[uú]s\b|\bgranate\b/i.test(t + ' ' + d.slice(0, 400)))) continue;
-      m.set(u, { t: t.slice(0, 220), u, m: medio, f: f.toISOString() }); n++;
+      const t = campo(x, 'title'), u = campo(x, 'link'), f = new Date(campo(x, 'pubDate')), d = campo(x, 'description'), cats = [...x.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/g)].map((y) => limpio(y[1]));
+      if (!t || !/^https:\/\//.test(u) || Number.isNaN(+f) || !(todo || /\blan[uú]s\b|\bgranate\b/i.test([t, d.slice(0, 400), ...cats].join(' ')))) continue;
+      m.set(u, { t: t.slice(0, 220), u, m: medio, f: f.toISOString(), c: clase(t, cats.slice(0, todo ? 1 : 20), fija) }); n++;
     }
-    estado[medio] = n;
+    estado[medio] = (+estado[medio] || 0) + n;
   } catch (e) { estado[medio] = 'error ' + e.message; }
 }));
-const limite = Date.now() - 45 * 864e5, notas = [...m.values()].filter((n) => +new Date(n.f) > limite && +new Date(n.f) < Date.now() + 864e5).sort((a, b) => b.f.localeCompare(a.f)).slice(0, 120);
+const limite = Date.now() - 365 * 864e5, notas = [...m.values()].filter((n) => +new Date(n.f) > limite && +new Date(n.f) < Date.now() + 864e5).sort((a, b) => b.f.localeCompare(a.f)).slice(0, 500);
 
 // Resultados de la Liga 2027, de TheSportsDB. Solo pide las fechas que se están jugando (como mucho tres por vez) y guarda los terminados.
 // Clave: torneo-local-visitante, con los números de equipo de ese sitio. La app los usa hasta que se cargan en la base.

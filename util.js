@@ -46,7 +46,7 @@ export const lista = (nombre, opciones, actual, alElegir) => {
 const NS_INI = (n) => n.split(/\s+/).filter((x) => /^[A-ZÁÉÍÓÚÑ]/.test(x)).map((x) => x[0]).slice(0, 2).join('');
 export const ruta = (x, chica) => `medios/${x.k}/${x.id}${chica ? '-m' : ''}.webp`;
 // Cuadradito para las listas: foto de la persona o escudo del club. Sin imagen, las iniciales.
-export const mini = (x) => el('span', { class: `mini ${x.k === 'r' ? 'esc' : ''}`, 'aria-hidden': 'true' }, x.foto ? el('img', { src: ruta(x, true), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.replaceWith(NS_INI(x.n)) }) : NS_INI(x.n));
+export const mini = (x) => el('span', { class: `mini ${x.k === 'r' || x.k === 'c' ? 'esc' : ''}`, 'aria-hidden': 'true' }, x.foto ? el('img', { src: ruta(x, true), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.replaceWith(NS_INI(x.n)) }) : NS_INI(x.n));
 export const imagen = (x, clase = '', alt = '') => (x.foto ? el('img', { src: ruta(x), class: clase, alt, decoding: 'async', onerror: (e) => e.target.remove() }) : null);
 export const escudoLanus = (clase) => el('img', { src: 'medios/lanus/actual.webp', class: clase, alt: '', onerror: (e) => e.target.remove() });
 export const azar = (l) => l[Math.floor(Math.random() * l.length)];

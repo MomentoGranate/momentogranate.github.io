@@ -1,8 +1,8 @@
 // Trivia y once ideal.
-import { el, poner, norm, miles, dia, lista, mini, imagen, azar, mezclar, papelitos } from './util.js';
+import { el, poner, norm, miles, dia, lista, mini, imagen, azar, mezclar, delDia, papelitos } from './util.js';
 import { D, C, oficiales, sumar, etapa, jugadoresEn } from './datos.js';
 import { cab, nada, enlace, estado, marcador, equipos } from './vistas.js';
-import { compartirBoton } from './extras.js';
+import { compartirBoton, hoyISO } from './extras.js';
 import { equipo, placa } from './compartir.js';
 
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -49,4 +49,28 @@ export function once(raiz) {
       el('div', { class: 'acciones' }, n === 11 ? compartirBoton('Compartir', () => equipo(e.t || 'Mi once ideal', e.f, L.map((l, i) => ({ ...l, j: de(e.j[i]) }))), 'once-ideal') : null, el('button', { type: 'button', class: `boton ${n === 11 ? 'claro' : ''}`, onclick: mejor }, 'Los que más jugaron'), n > 0 && el('button', { type: 'button', class: 'boton claro', onclick: () => { e.j = {}; sel = null; graba(); pintar(); } }, 'Vaciar')),
       el('p', { class: 'chica' }, n === 11 ? `Entre los once suman ${miles(tot[C.pj])} partidos y ${miles(tot[C.g])} goles en Lanús.` : `Tocá un lugar de la cancha para elegir. ${11 - n === 1 ? 'Falta 1' : `Faltan ${11 - n}`}.`), elegir); panel(); };
   poner(raiz, cab('Once ideal', 'Con todos los que jugaron en Lanús'), caja); pintar();
+}
+
+// ---------- Adiviná el jugador ----------
+// Un desafío por día, el mismo para todos (sale de la fecha), y partidas libres. Seis intentos: cada error abre otra pista.
+const INTENTOS = 6;
+export function desafio(raiz) {
+  const lote = [...D.J].filter((j) => j.t[C.pj] >= 80 && j.foto && j.anios.length && j.puesto).sort((a, b) => a.id.localeCompare(b.id)), hoy = hoyISO(), e = estado('desafio', { libre: false, j: null, mal: [] }), caja = el('div', { class: 'trivia' });
+  const guardado = () => { const g = leer('mg-desafio', {}); return g.dia === hoy ? g : { dia: hoy, mal: [], fin: '', racha: g.racha ?? 0, ult: g.ult ?? '' }; };
+  const ayer = () => { const d = new Date(`${hoy}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const pintar = () => {
+    const G = e.libre ? e : guardado(), j = e.libre ? (e.j ??= azar(lote)) : lote[delDia(lote.length, 4)], mal = G.mal, fin = G.fin, t = j.t, T = D.T.filter((x) => x.titulo === 'principal' && j.of.some((f) => D.T[f[0]] === x)), amigo = jugadoresEn(j.ap.filter(([p, a]) => a[1] !== 2 && p.T.oficial).map(([p]) => p)).filter((x) => x.j !== j).sort((a, b) => b.pj - a.pj)[0];
+    const pistas = [`${j.puesto}. En Lanús: ${etapa(j)}.`, `Tiene ${miles(t[C.pj])} partidos oficiales en el club.`, j.arquero ? `Terminó ${miles(t[C.vi])} partidos sin recibir goles.` : t[C.g] ? `Hizo ${miles(t[C.g])} ${t[C.g] === 1 ? 'gol' : 'goles'}.` : 'No hizo goles en partidos oficiales.', T.length ? `Fue parte de ${T.length === 1 ? 'un título' : `${T.length} títulos`}: ${T.map((x) => `${x.n} ${x.anio}`).join(', ')}.` : 'No ganó títulos principales con Lanús.', amigo ? `El compañero con el que más jugó es ${amigo.j.n}.` : `Nació en ${j.nac?.slice(0, 4) ?? 'un año sin dato'}.`, `Sus iniciales son ${j.n.split(' ').map((x) => `${x[0]}.`).join(' ')}`];
+    const cierra = (bien) => { if (e.libre) e.fin = bien ? 'si' : 'no'; else { G.fin = bien ? 'si' : 'no'; G.racha = bien ? (G.ult === ayer() ? G.racha + 1 : 1) : 0; if (bien) G.ult = hoy; } if (bien) papelitos(); };
+    const probar = (x) => { if (x === j) cierra(true); else { mal.push(x.id); if (mal.length >= INTENTOS) cierra(false); } if (!e.libre) guardar('mg-desafio', G); pintar(); };
+    const caj = el('input', { type: 'search', placeholder: 'Escribí el apellido', 'aria-label': 'Buscar jugador', autocomplete: 'off' }), op = el('ul', { class: 'lista' });
+    caj.addEventListener('input', () => { const q = norm(caj.value).split(/\s+/).filter(Boolean); const l = q.length && q.join('').length > 1 ? D.J.filter((x) => x.t[C.pj] && !mal.includes(x.id) && q.every((p) => x.b.includes(p))).sort((a, b) => b.t[C.pj] - a.t[C.pj]).slice(0, 8) : []; poner(op, l.map((x) => el('li', {}, el('button', { type: 'button', class: 'hito', onclick: () => probar(x) }, el('span', { class: 'mini' }, x.n[0]), el('span', {}, el('span', { class: 'nom' }, x.n), el('span', { class: 'sub' }, etapa(x))), el('span'))))); });
+    const n = mal.length, cuadros = `${'✕'.repeat(n)}${fin === 'si' ? '●' : ''}`;
+    poner(caja, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Modo' }, [[false, 'El de hoy'], [true, 'Libre']].map(([v, r]) => el('button', { type: 'button', 'aria-pressed': String(v === e.libre), onclick: () => { e.libre = v; pintar(); } }, r))),
+      el('div', { class: `quien ${fin ? '' : `tapada muy n${Math.min(n, 5)}`} ${j.foto === 2 ? 'recorte' : ''}` }, imagen(j, '', fin ? j.n : 'Foto borrosa del jugador')),
+      fin ? el('div', { class: 'fin' }, el('p', { class: 'tit' }, fin === 'si' ? `¡Es ${j.n}!` : `Era ${j.n}`), el('p', {}, fin === 'si' ? `Lo sacaste en ${n + 1} ${n ? 'intentos' : 'intento'}.${!e.libre && G.racha > 1 ? ` Llevás ${G.racha} días seguidos.` : ''}` : 'Mañana hay otro.'), el('div', { class: 'acciones' }, e.libre ? el('button', { type: 'button', class: 'boton', onclick: () => { Object.assign(e, { j: null, mal: [], fin: '' }); pintar(); } }, 'Otro jugador') : compartirBoton('Compartir', () => placa('Desafío del día', fin === 'si' ? `Lo adiviné en ${n + 1} de ${INTENTOS}. ¿Y vos?` : 'Hoy no lo saqué. ¿Y vos?'), 'desafio-granate'), enlace(`#j/${j.id}`, 'Ver su ficha', 'boton claro')))
+        : [el('div', { class: 'avance' }, el('span', {}, `Intento ${n + 1} de ${INTENTOS}`), el('span', { 'aria-hidden': 'true' }, cuadros)), el('ol', { class: 'pistas' }, pistas.slice(0, n + 1).map((p) => el('li', {}, p))), el('div', { class: 'buscar chico' }, caj), op, n < INTENTOS - 1 && el('p', { class: 'chica' }, 'Cada error abre otra pista y aclara la foto.')],
+      n > 0 && el('p', { class: 'chica' }, 'Ya probaste con ', mal.map((id) => D.J.find((x) => x.id === id).n).join(', '), '.'));
+  };
+  poner(raiz, cab('Adiviná el jugador', 'Un jugador por día, con pistas'), caja); pintar();
 }

@@ -8,7 +8,9 @@ import { torneos27 } from './temporada27.js';
 import { goles } from './goles.js';
 import { taller } from './taller.js';
 import { arrancar as numerosVivos } from './envivo.js';
-import { trivia, once } from './juegos.js';
+import { trivia, once, desafio } from './juegos.js';
+import { temporadaActual } from './meses.js';
+import { camisetas, camiseta, presidentes, glorias } from './museo.js';
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista'), cabecera = $('#cabecera'), abajo = $('#abajo');
@@ -21,26 +23,26 @@ async function deRed() {
   const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
   try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
-const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 5 ? d : null; } catch { return null; } };
+const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 6 ? d : null; } catch { return null; } };
 
 // ---------- Secciones ----------
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
-  ['#proximo', 'Temporada 2027', 'Partidos de Lanús, tablas y simulador', [['#proximo', 'Partidos de Lanús'], ['#torneos27', 'Tablas y torneos']]],
+  ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos']]],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, cedidos y mercado'],
   ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
   ['#mg', 'Momento Granate', 'Transmisiones, programas y entrevistas'],
 ]], ['Lanús', [
-  ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús y sus números', [['#jugadores', 'Jugadores'], ['#rendimiento', 'Rendimiento']]],
+  ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús y sus números', [['#jugadores', 'Jugadores'], ['#rendimiento', 'Rendimiento'], ['#glorias', 'Glorias']]],
   ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video']]],
   ['#rivales', 'Rivales', 'Historial contra cada equipo', [['#rivales', 'Rivales'], ['#clasico', 'El clásico']]],
   ['#tecnicos', 'Técnicos, árbitros y estadios', 'Cómo le fue a Lanús con cada uno', [['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
-  ['#historia', 'Historia', 'Línea de tiempo, torneos y títulos', [['#historia', 'Línea de tiempo'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos']]],
+  ['#historia', 'Historia', 'Línea de tiempo, títulos, camisetas y presidentes', [['#historia', 'Línea de tiempo'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes']]],
   ['#records', 'Récords', 'Marcas, lo que está por pasar y curiosidades', [['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#datos', 'Datos de color']]],
 ]], ['Nosotros', [
   ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#taller/planilla', 'Planilla en vivo'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
-  ['#duelo', 'Juegos', 'Para jugar y compartir', [['#duelo', 'Mano a mano'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],
+  ['#duelo', 'Juegos', 'Para jugar y compartir', [['#duelo', 'Mano a mano'], ['#desafio', 'Adiviná el jugador'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],
 ]]];
 const SECCIONES = GRUPOS.flatMap((g) => g[1]), categoria = (h) => SECCIONES.find((s) => s[0] === h || s[3]?.some((x) => x[0] === h));
 const nombreDe = (h) => categoria(h)?.[3]?.find((x) => x[0] === h)?.[1] ?? categoria(h)?.[1] ?? 'Menú';
@@ -56,7 +58,8 @@ const RUTAS = {
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
   menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [X.clasico, '#clasico'],
-  proximo: [X.calendario, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
+  camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
+  proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
 };
 const BARRA = [['#inicio', 'Inicio', 'inicio'], ['#jugadores', 'Jugadores', 'jugadores'], ['#duelo', 'Comparar', 'duelo'], ['#noticias', 'Noticias', 'noticias'], ['#menu', 'Menú', 'menu']];
 
