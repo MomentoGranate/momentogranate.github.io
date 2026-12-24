@@ -1,0 +1,25 @@
+name: Noticias
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: noticias
+jobs:
+  juntar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Juntar titulares y guardarlos en la rama noticias
+        run: |
+          cp .github/noticias.mjs /tmp/noticias.mjs
+          git fetch origin noticias && git checkout -B noticias origin/noticias || { git checkout --orphan noticias; git rm -rfq .; }
+          node /tmp/noticias.mjs noticias.json
+          git add noticias.json
+          git diff --cached --quiet && exit 0
+          git config user.name "Momento Granate"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -qm "Noticias"
+          git push origin noticias
