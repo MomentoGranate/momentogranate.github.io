@@ -23,7 +23,7 @@ async function deRed() {
   const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
   try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
-const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 6 ? d : null; } catch { return null; } };
+const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 7 ? d : null; } catch { return null; } };
 
 // ---------- Secciones ----------
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].

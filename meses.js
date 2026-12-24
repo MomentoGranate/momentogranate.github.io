@@ -27,7 +27,7 @@ export const filaFixture = (x) => { const b = x.R && balance(x.R.ps.filter((p) =
 const ics = () => bajarIcs('lanus-partidos.ics', fixture().filter((x) => x.f && x.f >= hoyISO()).map((x) => ({ f: x.f, h: x.h, id: `lanus-${x.t}-${x.i}`, t: cruce(x), s: `${x.t}, ${x.i}.${x.h ? '' : ' Es el domingo de la fecha: el día y la hora están a confirmar.'}` })));
 
 export function temporadaActual(raiz) {
-  const f = fixture(), e = estado('proximo', { v: 'mes' }), px = proximo(), cuerpo = el('div'), jugados = new Set(P.filter((p) => p.T.oficial).map((p) => p.f)), ev = new Map(), pon = (d, x) => ev.set(d, [...(ev.get(d) ?? []), x]);
+  const f = fixture(), e = estado('proximo', { v: 'lista' }), px = proximo(), cuerpo = el('div'), jugados = new Set(P.filter((p) => p.T.oficial).map((p) => p.f)), ev = new Map(), pon = (d, x) => ev.set(d, [...(ev.get(d) ?? []), x]);
   for (const p of P) if (p.f && p.T.oficial && p.jugado) pon(p.f, { clase: p.res, texto: `Lanús contra ${p.R.n}`, chico: () => mini(p.R), largo: () => el('ul', { class: 'lista' }, fila(p)) });
   for (const x of f) if (x.f && !jugados.has(x.f)) pon(x.f, { clase: 'viene', texto: cruce(x), chico: () => (x.R ? mini(x.R) : el('span', { class: 'mini' }, x.n[0])), largo: () => el('ul', { class: 'lista' }, filaFixture(x)) });
   for (const [d, h, copa, etapa, det] of D.cal27) if (copa !== 'Liga Profesional' || !ev.has(d)) pon(d, { clase: 'copa', texto: `${copa}, ${etapa}`, chico: () => el('i', { class: 'punto' }), largo: () => el('p', { class: 'cumple' }, el('b', {}, `${copa}: ${etapa}. `), [h && h !== d && `Hasta el ${dia(h)}.`, det && `${det}.`].filter(Boolean).join(' ')) });
@@ -35,7 +35,7 @@ export function temporadaActual(raiz) {
     mes: () => calendarioMes({ clave: 'mesPartidos', eventos: ev, anios: [...new Set([...ev.keys()].map((d) => +d.slice(0, 4)))], inicio: (px?.f ?? hoyISO()).slice(0, 7), alPie: el('p', { class: 'chica' }, 'Podés ir para atrás hasta los primeros partidos de la historia. Verde ganó, gris empató, rojo perdió; el punto dorado marca fechas de copas.') }),
     lista: () => ['Torneo Apertura', 'Copa Argentina', 'Torneo Clausura'].map((t) => sec(t, el('ul', { class: 'lista' }, f.filter((x) => x.t === t).map(filaFixture)))),
   };
-  const pintar = () => poner(cuerpo, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Ver' }, [['mes', 'Por mes'], ['lista', 'Lista']].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.v), onclick: () => { e.v = v; pintar(); } }, t))), vistas[e.v]());
+  const pintar = () => poner(cuerpo, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Ver' }, [['lista', 'Lista'], ['mes', 'Por mes']].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.v), onclick: () => { e.v = v; pintar(); } }, t))), vistas[e.v]());
   poner(raiz, cab('Temporada', 'Todos los partidos de Lanús'), px && el('div', { class: 'afiche sin' }, el('span', { class: 'rotulo' }, 'El próximo'), cruceProximo(px)), el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'boton', onclick: ics }, 'Sumar a mi calendario'), enlace('#torneos27', 'Tablas y simulador', 'boton claro')), f.some((x) => x.f && !x.h) && el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), 'Donde no hay hora, la fecha es la del domingo de cada jornada. Falta sumar la Sudamericana, que se sortea el 17/03/2027.'), cuerpo); pintar();
 }
 // Las notas de cada día. filtro: qué notas entran.
