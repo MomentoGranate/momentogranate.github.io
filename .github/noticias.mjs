@@ -13,7 +13,7 @@ const MEDIOS = [
 const limpio = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const campo = (x, c) => limpio(x.match(new RegExp(`<${c}[^>]*>([\\s\\S]*?)</${c}>`))?.[1] ?? '');
 const ARCHIVO = process.argv[2] ?? 'noticias.json';
-let antes = []; try { antes = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')).notas; } catch {}
+let antes = [], viejos = {}; try { const j = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')); antes = j.notas; viejos = j.resultados ?? {}; } catch {}
 const m = new Map(antes.map((n) => [n.u, n])), estado = {};
 await Promise.all(MEDIOS.map(async ([medio, url, todo]) => {
   try {
@@ -29,5 +29,22 @@ await Promise.all(MEDIOS.map(async ([medio, url, todo]) => {
   } catch (e) { estado[medio] = 'error ' + e.message; }
 }));
 const limite = Date.now() - 45 * 864e5, notas = [...m.values()].filter((n) => +new Date(n.f) > limite && +new Date(n.f) < Date.now() + 864e5).sort((a, b) => b.f.localeCompare(a.f)).slice(0, 120);
-console.log(estado, notas.length);
-if (JSON.stringify(notas) !== JSON.stringify(antes)) fs.writeFileSync(ARCHIVO, JSON.stringify({ notas }));
+
+// Resultados de la Liga 2027, de TheSportsDB. Solo pide las fechas que se están jugando (como mucho tres por vez) y guarda los terminados.
+// Clave: torneo-local-visitante, con los números de equipo de ese sitio. La app los usa hasta que se cargan en la base.
+const FECHAS = {"A":["2027-01-24","2027-01-31","2027-02-07","2027-02-14","2027-02-21","2027-02-28","2027-03-07","2027-03-14","2027-03-21","2027-04-04","2027-04-11","2027-04-18","2027-04-25","2027-05-02","2027-05-09"],"C":["2027-07-04","2027-07-11","2027-07-18","2027-07-25","2027-08-01","2027-08-15","2027-08-22","2027-08-29","2027-09-05","2027-09-12","2027-09-19","2027-10-10","2027-10-17","2027-10-31","2027-11-07"]};
+const resultados = { ...viejos }, cerca = Object.entries(FECHAS).flatMap(([t, l]) => l.map((f, i) => [t, i + 1, (Date.now() - Date.parse(f)) / 864e5])).filter(([, , d]) => d >= -5 && d <= 9).slice(0, 3);
+for (const [t, n] of cerca) {
+  try {
+    const r = await fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=4406&r=${n}&s=2027`, { headers: { 'user-agent': 'MomentoGranateNoticias/1.0' }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    for (const e of (await r.json()).events ?? []) {
+      const g = [Number(e.intHomeScore), Number(e.intAwayScore)], suyo = e.dateEvent < '2027-06-15' ? 'A' : 'C'; // el sitio junta Apertura y Clausura en el mismo número de fecha
+      if (!['FT', 'Match Finished'].includes(e.strStatus) || e.intHomeScore === null || e.intAwayScore === null || !g.every(Number.isInteger) || !/^\d+$/.test(e.idHomeTeam) || !/^\d+$/.test(e.idAwayTeam)) continue;
+      resultados[`${suyo}-${e.idHomeTeam}-${e.idAwayTeam}`] = g;
+    }
+    estado[`fecha ${t}${n}`] = 'ok';
+  } catch (e) { estado[`fecha ${t}${n}`] = 'error ' + e.message; }
+}
+console.log(estado, notas.length, Object.keys(resultados).length);
+if (JSON.stringify([notas, resultados]) !== JSON.stringify([antes, viejos])) fs.writeFileSync(ARCHIVO, JSON.stringify({ notas, resultados }));

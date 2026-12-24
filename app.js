@@ -3,6 +3,10 @@ import { D, preparar, era, fijarEra } from './datos.js';
 import { traerOtros } from './otros.js';
 import * as V from './vistas.js';
 import * as X from './extras.js';
+import { rendimiento } from './rendimiento.js';
+import { torneos27 } from './temporada27.js';
+import { goles } from './goles.js';
+import { taller } from './taller.js';
 import { trivia, once } from './juegos.js';
 
 const $ = (s) => document.querySelector(s);
@@ -22,8 +26,13 @@ const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 4 ? d
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
   ['#proximo', 'Próximos partidos', 'Fixture 2027 y previas'],
+  ['#torneos27', 'Torneos 2027', 'Tablas, promedios, cuadros y simulador'],
+  ['#goles', 'Los goles', 'Resúmenes en video de cada partido'],
   ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
   ['#mg', 'Momento Granate', 'Transmisiones, programas y entrevistas'],
+]], ['Para trabajar', [
+  ['#taller', 'Taller', 'Guion, textos, placas, zócalos y calendario'],
+  ['#taller/planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'],
   ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire'],
 ]], ['Para jugar y compartir', [
   ['#duelo', 'Mano a mano', 'Jugadores, técnicos, temporadas y rivales'],
@@ -36,6 +45,7 @@ const GRUPOS = [['Hoy', [
   ['#historia', 'La historia', 'Línea de tiempo con escudos y figuras'],
   ['#hitos', 'Cerca de un récord', 'Lo que está por pasar'],
   ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús, con filtros'],
+  ['#rendimiento', 'Rendimiento', 'Todas las estadísticas, para ordenar'],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, cedidos y mercado'],
   ['#rivales', 'Rivales', 'Historial contra cada equipo'],
   ['#torneos', 'Campeonatos', 'Torneos, temporadas y competencias'],
@@ -55,6 +65,7 @@ const RUTAS = {
   estadios: [(r) => V.entidades(r, 'e'), '#estadios'], e: [(r, id) => V.entidadFicha(r, 'e', id), '#estadios'],
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
+  rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
   menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [X.clasico, '#clasico'],
   proximo: [X.calendario, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#vivo'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
