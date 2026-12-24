@@ -1,0 +1,327 @@
+import { el, poner, norm, miles, dec, dia, plural, signo, icono, botones, lista } from './util.js';
+import { D, C, P, FAMILIAS, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn } from './datos.js';
+
+// ---------- Memoria de filtros (se conserva al volver atrás) ----------
+const memoria = {};
+const estado = (clave, base) => (memoria[clave] ??= { ...base });
+
+// ---------- Piezas ----------
+const cab = (titulo, sub, ...extra) => el('div', { class: 'cab' }, el('h1', { class: 'tit' }, titulo), sub && el('p', {}, sub), ...extra);
+const sec = (titulo, ...h) => el('section', { class: 'sec' }, el('h2', { class: 'tit' }, titulo), ...h);
+const nada = (t) => el('p', { class: 'nada' }, t);
+const enlace = (h, t, clase) => el('a', { href: h, class: clase }, t);
+const chip = (res) => el('span', { class: `chip ${res}`, title: { G: 'Ganó', E: 'Empató', P: 'Perdió' }[res] }, res);
+const cifra = (n, t, clase) => el('div', { class: `cifra ${clase ?? ''}` }, el('b', {}, typeof n === 'number' ? miles(n) : n), el('span', {}, t));
+const dato = (k, v) => (v ? el('div', {}, el('dt', {}, k), el('dd', {}, v)) : null);
+const mas = (n, fn) => n > 0 && el('button', { class: 'mas', type: 'button', onclick: fn }, `Ver más (${miles(n)})`);
+const fuente = () => el('p', { class: 'pie' }, `Fuente: estadísticas oficiales del club, consultadas el ${dia(D.consulta)}.`);
+const nota = (b) => (b.nj ? el('p', { class: 'chica' }, `Incluye ${plural(b.nj, 'partido no jugado', 'partidos no jugados')}, como los cuenta el club.`) : null);
+
+const barra = (b) => el('div', { class: 'gep' }, [['g', 'G', 'ganados'], ['e', 'E', 'empatados'], ['p', 'P', 'perdidos']].map(([k, l, t]) => b[k] > 0 && el('div', { class: l, estilo: { 'flex-grow': b[k] }, title: `${b[k]} ${t}` }, el('b', {}, miles(b[k])), el('span', {}, l))));
+const resumen = (b) => [barra(b), el('div', { class: 'cifras' }, cifra(b.pj, 'partidos'), cifra(b.gf, 'goles a favor'), cifra(b.gc, 'en contra'), cifra(`${dec(b.ef, 0)}%`, 'de los puntos')), nota(b)];
+
+const marcador = (p) => (p.gl === null || p.gr === null ? (p.jugado ? 's/d' : 'no se jugó') : p.cond === 'V' ? `${p.gr}-${p.gl}` : `${p.gl}-${p.gr}`);
+const equipos = (p) => (p.cond === 'V' ? [p.R.n, 'Lanús'] : ['Lanús', p.R.n]);
+const penales = (p) => (p.pl === null || p.pr === null ? '' : `${p.pl > p.pr ? 'Ganó' : 'Perdió'} ${p.pl}-${p.pr} por penales`);
+const fila = (p, extra) => { const [a, b] = equipos(p); return el('li', {}, el('a', { href: `#p/${p.id}`, class: 'partido' }, chip(p.res), el('div', {}, el('div', { class: 'cruce' }, el('span', {}, a), el('b', {}, marcador(p)), el('span', {}, b)), el('div', { class: 'sub' }, [dia(p.f), p.T.n, p.inst, penales(p)].filter(Boolean).join(' · ')), extra && el('div', { class: 'sub fuerte' }, extra)))); };
+const filas = (ps, extra) => (ps.length ? el('ul', { class: 'lista' }, ps.map((p) => fila(p, extra?.(p)))) : nada('No hay partidos con esos filtros.'));
+// Lista de partidos que se va abriendo de a poco, del más nuevo al más viejo.
+const listado = (ps, extra) => { const caja = el('div'), orden = [...ps].reverse(); let n = 30; const pintar = () => poner(caja, filas(orden.slice(0, n), extra), mas(orden.length - n, () => { n += 100; pintar(); })); pintar(); return caja; };
+
+const tablaBal = (titulo, grupos) => el('div', { class: 'marco' }, el('table', { class: 'cuadro' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, titulo), ['PJ', 'G', 'E', 'P'].map((t) => el('th', { scope: 'col' }, t)), el('th', { scope: 'col', class: 'ancha' }, 'GF'), el('th', { scope: 'col', class: 'ancha' }, 'GC'), el('th', { scope: 'col' }, '%'))),
+  el('tbody', {}, grupos.map(([n, ps, h]) => { const b = balance(ps); return el('tr', {}, el('td', {}, h ? enlace(h, n) : n), [b.pj, b.g, b.e, b.p].map((x) => el('td', { class: !x && 'cero' }, miles(x))), el('td', { class: 'ancha' }, miles(b.gf)), el('td', { class: 'ancha' }, miles(b.gc)), el('td', {}, dec(b.ef, 0))); }))));
+const porCantidad = (m) => [...m].sort((a, b) => b[1].length - a[1].length);
+const COND = [['L', 'Local'], ['V', 'Visitante'], ['N', 'Neutral']];
+const porCancha = (ps) => tablaBal('Condición', COND.map(([k, n]) => [n, ps.filter((p) => p.cond === k)]).filter((x) => x[1].length));
+const porCompetencia = (ps) => tablaBal('Competencia', porCantidad(agrupar(ps, (p) => p.T.n)).map(([n, x]) => [n, x, `#c/${encodeURIComponent(n)}`]));
+const entidad = (titulo, letra, ps, clave, tope = 999) => tablaBal(titulo, porCantidad(agrupar(ps, clave)).slice(0, tope).map(([e, x]) => [e.n, x, `#${letra}/${e.id}`]));
+
+const ranking = (items, tope = 10) => { const caja = el('div'); let n = tope; const pintar = () => { let puesto = 0, ant; poner(caja, items.length ? el('ol', { class: 'lista rank' }, items.slice(0, n).map((x, i) => { if (x.v !== ant) { puesto = i + 1; ant = x.v; } return el('li', {}, el(x.h ? 'a' : 'div', { href: x.h, class: 'puesto' }, el('span', { class: 'nro' }, puesto), el('div', {}, el('div', { class: 'nom' }, x.n), x.s && el('div', { class: 'sub' }, x.s)), el('div', { class: 'n' }, typeof x.v === 'number' ? miles(x.v) : x.v, x.u && el('small', {}, x.u)))); })) : nada('Sin datos con esos filtros.'), mas(items.length - n, () => { n += 50; pintar(); })); }; pintar(); return caja; };
+const deJug = (js, k, u, tope) => ranking(js.filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k] || (k === 'g' ? a.pj - b.pj : b.g - a.g)).map((x) => ({ n: x.j.n, h: `#j/${x.j.id}`, v: x[k], u, s: k === 'pj' ? `${x.gan}G ${x.emp}E ${x.per}P` : plural(x.pj, 'partido', 'partidos') })), tope);
+
+const pestanas = (clave, opciones, pintar) => { const e = estado(clave, { tab: opciones[0][0] }), caja = el('div'), barraP = el('div', { class: 'pestanas', role: 'group', 'aria-label': 'Secciones' }); const ir = () => { poner(barraP, opciones.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.tab), onclick: () => { e.tab = v; ir(); } }, t))); poner(caja, pintar(e.tab)); }; if (!opciones.some((o) => o[0] === e.tab)) e.tab = opciones[0][0]; ir(); return [barraP, caja]; };
+
+// ---------- Filtros comunes ----------
+const decadas = () => { const a = []; for (let y = Math.floor(D.anio / 10) * 10; y >= 1910; y -= 10) a.push([`d${y}`, `${y} a ${y + 9}`]); return a; };
+const periodos = () => [['todo', 'Toda la historia'], ['prof', 'Desde 1931'], ['amat', 'Antes de 1931'], { grupo: 'Por década', opciones: decadas() }, { grupo: 'Por año', opciones: [...new Set(D.T.filter((t) => t.oficial).map((t) => t.anio))].sort((a, b) => b - a).map((a) => [String(a), String(a)]) }];
+const enPeriodo = (v) => (v === 'todo' ? () => true : v === 'prof' ? (a, t) => t.era === 'profesional' : v === 'amat' ? (a, t) => t.era !== 'profesional' : v[0] === 'd' ? (a) => a >= +v.slice(1) && a <= +v.slice(1) + 9 : (a) => a === +v);
+const competencias = () => [['todas', 'Todas'], { grupo: 'Por tipo', opciones: FAMILIAS.map(([k, t]) => [`f:${k}`, t]) }, { grupo: 'Por competencia', opciones: [...new Set(D.T.filter((t) => t.oficial).map((t) => t.n))].sort((a, b) => a.localeCompare(b, 'es')).map((n) => [`n:${n}`, n]) }];
+const enCompetencia = (v) => (v === 'todas' ? () => true : v[0] === 'f' ? (t) => t.fam === v.slice(2) : (t) => t.n === v.slice(2));
+const filtroT = (e) => { const a = enPeriodo(e.per), b = enCompetencia(e.comp); return (t) => t.oficial && a(t.anio, t) && b(t); };
+
+// ---------- Inicio ----------
+export function inicio(raiz) {
+  const hoy = new Date(), md = `${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+  const anio = P.filter((p) => p.T.oficial && p.T.anio === D.anio), b = balance(anio), js = jugadoresEn(anio), ult = oficiales().at(-1);
+  const e = estado('buscar', { q: '' }), abajo = el('div');
+  const caja = el('input', { type: 'search', id: 'buscar', placeholder: 'Jugador, rival, torneo, técnico…', 'aria-label': 'Buscar en toda la base', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' });
+  caja.value = e.q; caja.addEventListener('input', () => { e.q = caja.value; pintar(); });
+  const efem = P.filter((p) => p.jugado && p.T.oficial && p.f.slice(5) === md).reverse();
+  const cumple = D.J.filter((j) => j.nac?.slice(5) === md && j.t[C.pj] >= 20).sort((x, y) => y.t[C.pj] - x.t[C.pj]);
+  const titulos = D.T.filter((t) => t.titulo === 'principal');
+  const portada = () => [
+    sec('Último partido', el('ul', { class: 'lista' }, fila(ult))),
+    sec(`Lo mejor de ${D.anio}`, el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(js, 'pj', 'PJ', 5)))),
+    sec('Un día como hoy', efem.length || cumple.length ? [efem.length ? filas(efem.slice(0, 6)) : null, cumple.length ? el('p', { class: 'cumple' }, el('b', {}, 'Cumpleaños: '), cumple.map((j, i) => [i ? ', ' : '', enlace(`#j/${j.id}`, j.n), ` (${j.nac.slice(0, 4)})`])) : null] : nada('Lanús no jugó partidos oficiales en esta fecha.')),
+    sec('Los títulos', el('div', { class: 'estrellas' }, titulos.sort((x, y) => x.anio - y.anio).map((t) => enlace(`#t/${t.id}`, [el('b', {}, t.anio), el('span', {}, t.n)]))), enlace('#titulos', 'Ver títulos, ascensos y finales', 'ver')),
+    fuente()];
+  const resultados = () => {
+    const pal = norm(e.q).split(/\s+/).filter(Boolean), va = (b2) => pal.every((p) => b2.includes(p));
+    const g = (titulo, items) => items.length > 0 && sec(titulo, el('ul', { class: 'lista' }, items.slice(0, 8).map(([h, n, s, v, u]) => el('li', {}, el('a', { href: h, class: 'puesto simple' }, el('div', {}, el('div', { class: 'nom' }, n), el('div', { class: 'sub' }, s)), el('div', { class: 'n' }, miles(v), el('small', {}, u)))))), items.length > 8 && el('p', { class: 'chica' }, `Hay ${miles(items.length - 8)} más: escribí un poco más para achicar la lista.`));
+    const n = (x) => x.ps.filter((p) => p.T.oficial).length, ent = (l, letra, s) => l.filter((x) => va(x.b)).map((x) => [`#${letra}/${x.id}`, x.n, s(x), n(x), 'PJ']).sort((a, z) => z[3] - a[3]);
+    const r = [g('Jugadores', D.J.filter((j) => va(j.b)).sort((x, y) => y.t[C.pj] - x.t[C.pj]).map((j) => [`#j/${j.id}`, j.n, [j.pos, etapa(j)].filter(Boolean).join(' · '), j.t[C.pj], 'PJ'])), g('Rivales', ent(D.R, 'r', (x) => { const z = balance(x.ps.filter((p) => p.T.oficial)); return `${z.g}G ${z.e}E ${z.p}P`; })), g('Torneos', D.T.filter((t) => t.oficial && va(norm(`${t.n} ${t.anio}`))).sort((x, y) => y.anio - x.anio).map((t) => [`#t/${t.id}`, `${t.n} ${t.anio}`, t.campania || t.resultado, t.ps.length, 'PJ'])), g('Técnicos', ent(D.DT, 'dt', () => 'Técnico')), g('Árbitros', ent(D.A, 'a', () => 'Árbitro')), g('Estadios', ent(D.E, 'e', (x) => x.pais))].filter(Boolean);
+    return r.length ? r : nada('No encontré nada con ese nombre.');
+  };
+  const pintar = () => poner(abajo, norm(e.q).trim().length > 1 ? resultados() : portada());
+  poner(raiz, el('div', { class: 'portada' }, el('div', { class: 'buscar' }, icono('buscar'), caja), el('div', { class: 'temporada' }, el('h1', { class: 'tit' }, `Temporada ${D.anio}`), enlace(`#temporada/${D.anio}`, 'Ver completa', 'ver claro')), resumen(b)), abajo);
+  pintar();
+}
+
+// ---------- Jugadores ----------
+const ORDEN = { pj: ['Partidos', 'PJ'], g: ['Goles', 'goles'], prom: ['Goles por partido', 'por PJ'], a: ['Asistencias', 'asist.'], tit: ['Titularidades', 'titular'], min: ['Minutos', 'min'], gan: ['Triunfos', 'ganados'], ef: ['% de triunfos', '% ganó'], ta: ['Amarillas', 'amarillas'], tr: ['Rojas', 'rojas'], vi: ['Vallas invictas', 'invictas'], az: ['Nombre', ''] };
+export function jugadores(raiz) {
+  const e = estado('jugadores', { q: '', per: String(D.anio), comp: 'todas', pos: '', ord: 'pj', n: 60 }), cuerpo = el('div');
+  const caja = el('input', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar por nombre', autocomplete: 'off', spellcheck: 'false' }); caja.value = e.q;
+  caja.addEventListener('input', () => { e.q = caja.value; e.n = 60; pintar(); });
+  const filtros = el('div', { class: 'filtros' });
+  const pone = (k) => (v) => { e[k] = v; e.n = 60; pintar(); };
+  const pintar = () => {
+    poner(filtros, lista('Período', periodos(), e.per, pone('per')), lista('Competencia', competencias(), e.comp, pone('comp')), lista('Posición', [['', 'Todas'], ['Arquero', 'Arqueros'], ['Defensor', 'Defensores'], ['Mediocampista', 'Mediocampistas'], ['Delantero', 'Delanteros']], e.pos, pone('pos')), lista('Ordenar por', Object.entries(ORDEN).map(([k, v]) => [k, v[0]]), e.ord, pone('ord')));
+    const va = filtroT(e), pal = norm(e.q).split(/\s+/).filter(Boolean), min = ['prom', 'ef'].includes(e.ord) ? (/^\d/.test(e.per) ? 5 : 20) : 1;
+    const val = { prom: (s) => s[C.g] / s[C.pj], ef: (s) => (100 * s[C.gan]) / s[C.pj] }[e.ord] ?? ((s) => s[C[e.ord]]);
+    let l = D.J.filter((j) => (!e.pos || j.puesto === e.pos) && (e.ord !== 'vi' || j.arquero) && !(j.arquero && ['g', 'prom'].includes(e.ord)) && pal.every((p) => j.b.includes(p))).map((j) => ({ j, s: sumar(j.of.filter((f) => va(D.T[f[0]]))) })).filter((x) => x.s[C.pj] >= min);
+    l.sort(e.ord === 'az' ? (a, b) => a.j.n.localeCompare(b.j.n, 'es') : (a, b) => val(b.s) - val(a.s) || b.s[C.pj] - a.s[C.pj]);
+    const seg = e.ord === 'pj' || e.ord === 'az' ? null : (x) => [e.ord === 'prom' ? dec(val(x.s)) : e.ord === 'ef' ? dec(val(x.s), 0) : miles(val(x.s)), ORDEN[e.ord][1]];
+    const comun = (x) => (x.j.arquero ? [miles(x.s[C.vi]), 'invictas'] : [miles(x.s[C.g]), 'goles']);
+    poner(cuerpo, el('p', { class: 'chica' }, plural(l.length, 'jugador', 'jugadores'), min > 1 && ` con ${min} partidos o más`, ['a', 'ta', 'tr'].includes(e.ord) && '. En los años viejos faltan asistencias y tarjetas'),
+      l.length ? el('ol', { class: 'lista rank' }, l.slice(0, e.n).map((x, i) => { const [v, u] = (seg ?? comun)(x); return el('li', {}, el('a', { href: `#j/${x.j.id}`, class: 'puesto doble' }, el('span', { class: 'nro' }, i + 1), el('div', {}, el('div', { class: 'nom' }, x.j.n), el('div', { class: 'sub' }, [x.j.pos, /^\d/.test(e.per) ? null : etapa(x.j)].filter(Boolean).join(' · '))), el('div', { class: 'n' }, miles(x.s[C.pj]), el('small', {}, 'PJ')), el('div', { class: 'n' }, v, el('small', {}, u)))); })) : nada('No hay jugadores con esos filtros.'), mas(l.length - e.n, () => { e.n += 200; pintar(); }), fuente());
+  };
+  poner(raiz, cab('Jugadores', 'Partidos oficiales en Lanús'), el('div', { class: 'buscar chico' }, icono('buscar'), caja), filtros, cuerpo);
+  pintar();
+}
+
+export function jugador(raiz, id) {
+  const j = D.J.find((x) => x.id === id); if (!j) return false;
+  const t = j.t, A = j.arquero, pl = j.pl, jug = j.ap.filter(([p, a]) => a[1] !== 2), of = jug.filter(([p]) => p.T.oficial), ps = of.map((x) => x[0]);
+  const conGol = of.filter(([p]) => golesDe(p, j.i));
+  const ganados = D.T.filter((x) => (x.titulo === 'principal' || x.titulo === 'ascenso') && j.of.some((f) => f[0] === x.i && f[C.pj + 1] > 0));
+  const COLS = A ? [['PJ', 'pj'], ['TIT', 'tit'], ['GR', 'gc'], ['VI', 'vi'], ['TA', 'ta'], ['TR', 'tr']] : [['PJ', 'pj'], ['TIT', 'tit'], ['G', 'g'], ['A', 'a'], ['TA', 'ta'], ['TR', 'tr']];
+  const cel = (s, tag) => COLS.map(([, c]) => el(tag, { class: !s[C[c]] && 'cero' }, miles(s[C[c]])));
+  const cuadro = (fs, modo) => {
+    const v = fs.filter((f) => f[C.pj + 1] || f[C.g + 1]), r = [];
+    if (modo === 'anio') for (const a of [...new Set(v.map((f) => D.T[f[0]].anio))].sort((x, y) => y - x)) { const d = v.filter((f) => D.T[f[0]].anio === a); r.push(el('tr', { class: 'anio' }, el('th', { scope: 'row' }, a), cel(sumar(d), 'th')), ...d.map((f) => el('tr', {}, el('td', {}, enlace(`#t/${D.T[f[0]].id}`, D.T[f[0]].n)), cel(f.slice(1), 'td')))); }
+    else for (const [k, d] of [...agrupar(v, (f) => D.T[f[0]].n)].map(([k, d]) => [k, sumar(d)]).sort((x, y) => y[1][C.pj] - x[1][C.pj])) r.push(el('tr', {}, el('td', {}, k), cel(d, 'td')));
+    return el('div', { class: 'marco' }, el('table', { class: 'cuadro' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, modo === 'anio' ? 'Temporada' : 'Competencia'), COLS.map(([n]) => el('th', { scope: 'col' }, n)))), el('tbody', {}, r, el('tr', { class: 'total' }, el('th', { scope: 'row' }, 'Total'), cel(sumar(v), 'th')))));
+  };
+  const vs = [...agrupar(of, ([p]) => p.R)].map(([r, x]) => { const q = x.map((y) => y[0]); return { r, q, b: balance(q), g: q.reduce((s, p) => s + golesDe(p, j.i), 0) }; });
+  const victima = [...vs].sort((a, b) => b.g - a.g || a.q.length - b.q.length)[0];
+  const puesto = (k, v, txt) => { const n = D.puestos[k].get(v); return v > 0 && n <= 50 ? `${n}° ${txt}` : null; };
+  const suma = (x) => (x ? `${dia(x.f)}, vs. ${x.R.n}` : null);
+  const tabs = {
+    resumen: () => [
+      ...j.rev.map((r) => el('p', { class: 'duda' }, el('b', {}, 'Verificar. '), r + '.')),
+      ganados.length > 0 && sec('Títulos y ascensos', el('div', { class: 'estrellas' }, ganados.sort((a, b) => a.anio - b.anio).map((x) => enlace(`#t/${x.id}`, [el('b', {}, x.anio), el('span', {}, x.n)], x.titulo))), el('p', { class: 'chica' }, 'Torneos ganados en los que jugó al menos un partido.')),
+      sec('Números', el('dl', { class: 'datos' },
+        dato('En la historia', [puesto('pj', t[C.pj], 'en partidos'), !A && puesto('g', t[C.g], 'en goles')].filter(Boolean).join(' y ')),
+        dato('Minutos', t[C.min] ? miles(t[C.min]) + (t[C.sinMin] ? ' (incompleto)' : '') : null), dato(A ? 'Recibidos por partido' : 'Goles por partido', t[C.pj] ? dec(t[A ? C.gc : C.g] / t[C.pj]) : null),
+        !A && t[C.g] ? dato('Minutos por gol', !t[C.sinMin] && miles(Math.round(t[C.min] / t[C.g]))) : null, t[C.pen] ? dato('Goles de penal', miles(t[C.pen])) : null, A && t[C.g] ? dato('Goles', miles(t[C.g])) : null, A ? dato('% de vallas invictas', t[C.arq] ? dec((100 * t[C.vi]) / t[C.arq], 0) + '%' : null) : null,
+        dato('Tarjetas', `${t[C.ta]} amarillas, ${t[C.tr]} rojas`), dato('Ingresó desde el banco', miles(t[C.pj] - t[C.tit])),
+        dato('Debut', suma(ps[0])), dato('Último partido', suma(ps.at(-1))), dato('Primer gol', suma(conGol[0]?.[0])), !A && victima?.g > 1 ? dato('Rival al que más le hizo', `${victima.r.n} (${victima.g})`) : null)),
+      ps.length > 0 && sec('Con él en cancha', barra(balance(ps)), porCancha(ps)),
+      sec('Datos personales', el('dl', { class: 'datos' }, dato('Nacimiento', j.nac ? dia(j.nac) : null), dato('Lugar', j.lugar), dato('Nacionalidad', j.pais), dato('Altura', pl?.alt && pl.alt.replace('.', ',') + ' m'), dato('Número', pl?.num)))],
+    temporadas: () => { const caja = el('div'), e = estado('ficha', { modo: 'anio' }), otros = j.s.filter((f) => !D.T[f[0]].oficial && f[C.pj + 1]); const pintar = () => poner(caja, botones('Agrupar', [['anio', 'Por temporada'], ['comp', 'Por competencia']], e.modo, (v) => { e.modo = v; pintar(); }), j.of.length ? cuadro(j.of, e.modo) : nada('Sin partidos oficiales.'), otros.length > 0 && sec('Amistosos y no oficiales', cuadro(otros, e.modo)), el('p', { class: 'chica' }, A ? 'GR: goles recibidos. VI: vallas invictas. ' : 'A: asistencias. ', 'TIT: titular. TA y TR: amarillas y rojas.')); pintar(); return caja; },
+    rivales: () => el('div', { class: 'marco' }, el('table', { class: 'cuadro' }, el('thead', {}, el('tr', {}, ['Rival', 'PJ', 'Goles', 'G', 'E', 'P'].map((x) => el('th', { scope: 'col' }, x)))), el('tbody', {}, vs.sort((a, b) => b.q.length - a.q.length || b.g - a.g).map((x) => el('tr', {}, el('td', {}, enlace(`#r/${x.r.id}`, x.r.n)), [x.q.length, x.g, x.b.g, x.b.e, x.b.p].map((n) => el('td', { class: !n && 'cero' }, n))))))),
+    partidos: () => { const caja = el('div'), e = { v: 'todos' }, m = new Map(jug), pintar = () => poner(caja, conGol.length > 0 && botones('Mostrar', [['todos', 'Todos'], ['gol', 'Con gol']], e.v, (v) => { e.v = v; pintar(); }), listado(e.v === 'gol' ? conGol.map((x) => x[0]) : jug.map((x) => x[0]), (p) => { const a = m.get(p), g = golesDe(p, j.i); return [a[1] === 0 ? 'Titular' : 'Ingresó', a[2] ? `${a[2]}'` : null, g ? plural(g, 'gol', 'goles') : null].filter(Boolean).join(' · '); })); pintar(); return caja; },
+    carrera: () => [
+      pl && sec('Contrato', el('dl', { class: 'datos' }, dato('Vence', pl.hasta || 'Sin dato'), dato('Situación', { plantel: 'En el plantel', cedido: `Cedido en ${pl.club}`, vendido: `Vendido, juega en ${pl.club}` }[pl.sit])), pl.contrato && el('p', {}, pl.contrato)),
+      pl && sec('Toda su carrera', pl.pj !== null ? el('div', { class: 'cifras' }, cifra(pl.pj, 'partidos'), ...(A ? [cifra(pl.gr, 'goles recibidos'), cifra(pl.vi, 'vallas invictas')] : [cifra(pl.g, 'goles'), cifra(pl.a, 'asistencias')])) : nada('Faltan los números de su carrera.'), pl.carrera && el('p', {}, pl.carrera), pl.carrera && el('p', { class: 'chica' }, A ? 'Entre paréntesis: partidos, goles recibidos y vallas invictas.' : 'Entre paréntesis: partidos, goles y asistencias.'), pl.datos && el('p', {}, pl.datos), el('p', { class: 'chica' }, 'Fuente: planilla de Momento Granate.')),
+      j.otros.length > 0 && sec('Otros clubes', el('ul', { class: 'clubes' }, j.otros.map(([c, a, b]) => el('li', {}, c, el('span', {}, a === b || !b ? a : !a ? b : `${a} a ${b}`))))),
+      !pl && !j.otros.length && nada('No hay datos de otros clubes.')],
+  };
+  poner(raiz, el('div', { class: 'ficha' }, el('h1', { class: 'tit' }, j.n), el('p', {}, [j.pos, etapa(j), pl?.sit === 'cedido' && `Cedido en ${pl.club}`].filter(Boolean).join(' · ')), el('div', { class: 'cifras' }, cifra(t[C.pj], 'partidos'), ...(A ? [cifra(t[C.gc], 'goles recibidos'), cifra(t[C.vi], 'vallas invictas')] : [cifra(t[C.g], 'goles'), cifra(t[C.a], 'asistencias')]), cifra(t[C.tit], 'de titular'))),
+    pestanas('jugador', [['resumen', 'Resumen'], ['temporadas', 'Temporadas'], ['rivales', 'Rivales'], ['partidos', 'Partidos'], ['carrera', pl ? 'Carrera y contrato' : 'Otros clubes']], (v) => tabs[v]()), fuente());
+  return j.n;
+}
+
+// ---------- Listas de rivales, técnicos, árbitros y estadios ----------
+const TIPOS = {
+  r: { t: 'Rivales', fila: 'R', sub: 'Historial completo contra cada equipo', busca: 'Buscar rival' },
+  dt: { t: 'Técnicos', fila: 'DT', sub: 'Todos los que dirigieron a Lanús', busca: 'Buscar técnico' },
+  a: { t: 'Árbitros', fila: 'A', sub: 'Cómo le fue a Lanús con cada uno', busca: 'Buscar árbitro' },
+  e: { t: 'Estadios', fila: 'E', sub: 'Resultados de Lanús en cada cancha', busca: 'Buscar estadio' },
+};
+export function entidades(raiz, letra) {
+  const T = TIPOS[letra], e = estado('l' + letra, { q: '', per: 'todo', comp: 'todas', cond: '', min: '1', ord: 'pj', n: 60 }), filtros = el('div', { class: 'filtros' }), cuerpo = el('div');
+  const caja = el('input', { type: 'search', placeholder: T.busca, 'aria-label': T.busca, autocomplete: 'off', spellcheck: 'false' }); caja.value = e.q; caja.addEventListener('input', () => { e.q = caja.value; e.n = 60; pintar(); });
+  const pone = (k) => (v) => { e[k] = v; e.n = 60; pintar(); };
+  const pintar = () => {
+    poner(filtros, lista('Período', periodos(), e.per, pone('per')), lista('Competencia', competencias(), e.comp, pone('comp')), letra !== 'e' && lista('Condición', [['', 'Todas'], ...COND], e.cond, pone('cond')), lista('Mínimo de partidos', [['1', '1'], ['5', '5'], ['10', '10'], ['20', '20'], ['50', '50']], e.min, pone('min')), lista('Ordenar por', [['pj', 'Partidos'], ['g', 'Triunfos'], ['p', 'Derrotas'], ['saldo', 'Saldo (ganados menos perdidos)'], ['ef', 'Mejor % de puntos'], ['peor', 'Peor % de puntos'], ['ult', 'Más reciente'], ['az', 'Nombre']], e.ord, pone('ord')));
+    const va = filtroT(e), pal = norm(e.q).split(/\s+/).filter(Boolean);
+    const l = D[T.fila].filter((x) => pal.every((p) => x.b.includes(p))).map((x) => { const ps = x.ps.filter((p) => va(p.T) && (!e.cond || p.cond === e.cond)); return { x, ps, b: balance(ps) }; }).filter((x) => x.b.pj >= +e.min);
+    const O = { pj: (x) => x.b.pj, g: (x) => x.b.g, p: (x) => x.b.p, saldo: (x) => x.b.g - x.b.p, ef: (x) => x.b.ef, peor: (x) => -x.b.ef };
+    l.sort(e.ord === 'az' ? (a, b) => a.x.n.localeCompare(b.x.n, 'es') : e.ord === 'ult' ? (a, b) => b.ps.at(-1).f.localeCompare(a.ps.at(-1).f) : (a, b) => O[e.ord](b) - O[e.ord](a) || b.b.pj - a.b.pj);
+    poner(cuerpo, el('p', { class: 'chica' }, `${miles(l.length)} en la lista. Partidos oficiales.`), l.length ? el('ul', { class: 'lista' }, l.slice(0, e.n).map(({ x, b }) => el('li', {}, el('a', { href: `#${letra}/${x.id}`, class: 'rival' }, el('div', { class: 'nom' }, x.n), el('div', { class: 'n' }, miles(b.pj), el('small', {}, 'PJ')), el('div', { class: 'n' }, e.ord === 'saldo' ? signo(b.g - b.p) : `${dec(b.ef, 0)}%`, el('small', {}, e.ord === 'saldo' ? 'saldo' : 'puntos')), barra(b))))) : nada('No hay resultados con esos filtros.'), mas(l.length - e.n, () => { e.n += 100; pintar(); }), fuente());
+  };
+  poner(raiz, cab(T.t, T.sub), el('div', { class: 'buscar chico' }, icono('buscar'), caja), filtros, cuerpo); pintar();
+}
+
+const rachasDe = (ps) => el('dl', { class: 'datos' }, RACHAS.slice(0, 4).map(([n, f]) => { const r = racha(ps, f); return r.mejor.length > 1 ? dato(n, `${r.mejor.length} (${r.mejor[0].anio === r.mejor.at(-1).anio ? r.mejor[0].anio : `${r.mejor[0].anio} a ${r.mejor.at(-1).anio}`})`) : null; }));
+const actual = (ps) => { const x = RACHAS.slice(0, 4).map(([n, f]) => [n, racha(ps, f).actual.length]).filter((y) => y[1] > 1); return x.length ? x.map(([n, k]) => `${n.toLowerCase()}: ${k}`).join(' · ') : null; };
+const extremos = (ps) => { const v = ps.filter((p) => p.gl !== null && p.gr !== null), d = (p) => p.gl - p.gr; const g = v.filter((p) => p.res === 'G' && d(p) > 0).sort((a, b) => d(b) - d(a) || b.gl - a.gl)[0], q = v.filter((p) => p.res === 'P' && d(p) < 0).sort((a, b) => d(a) - d(b) || b.gr - a.gr)[0]; return [g && el('div', {}, el('h3', {}, 'Mayor triunfo'), filas([g])), q && el('div', {}, el('h3', {}, 'Peor derrota'), filas([q]))]; };
+
+export function entidadFicha(raiz, letra, id) {
+  const x = D[TIPOS[letra].fila].find((y) => y.id === id); if (!x) return false;
+  const e = estado('f' + letra + id, { alc: 'todo' }), caja = el('div'), todos = x.ps.filter((p) => p.T.oficial);
+  const am = x.ps.filter((p) => !p.T.oficial);
+  const ALC = [['todo', 'Todo'], ['prof', 'Desde 1931'], ['prim', 'Primera'], ['ult', 'Últimos 10']].filter(([k]) => k === 'todo' || (k === 'prof' ? todos.some((p) => p.T.era !== 'profesional') && todos.some((p) => p.T.era === 'profesional') : k === 'prim' ? todos.some((p) => p.T.fam !== 'Primera') && todos.some((p) => p.T.fam === 'Primera') : todos.length > 10));
+  const pintar = () => {
+    const ps = e.alc === 'prof' ? todos.filter((p) => p.T.era === 'profesional') : e.alc === 'prim' ? todos.filter((p) => p.T.fam === 'Primera') : e.alc === 'ult' ? todos.slice(-10) : todos;
+    const js = () => jugadoresEn(ps), tabs = {
+      resumen: () => [ps.length > 0 && sec(letra === 'dt' ? 'Último partido' : 'Último antecedente', filas([ps.at(-1)]), actual(ps) && el('p', { class: 'chica' }, 'Racha actual, ', actual(ps))), ps.length > 1 && el('div', { class: 'dos' }, extremos(ps)), ps.length > 1 && sec('Rachas', rachasDe(ps)), letra !== 'e' && sec('Local y visitante', porCancha(ps)), sec('Por competencia', porCompetencia(ps))],
+      jugadores: () => { const l = js(); return el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(l, 'g', 'goles', 15)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(l, 'pj', 'PJ', 15))); },
+      partidos: () => listado(ps),
+      cruces: () => [letra !== 'r' && sec('Por rival', entidad('Rival', 'r', ps, (p) => p.R)), letra !== 'a' && sec('Por árbitro', entidad('Árbitro', 'a', ps, (p) => p.A, 60)), letra !== 'e' && sec('Por estadio', entidad('Estadio', 'e', ps, (p) => p.E, 40)), letra !== 'dt' && sec('Por técnico de Lanús', entidad('Técnico', 'dt', ps, (p) => p.DT))],
+    };
+    poner(caja, ps.length ? [ALC.length > 1 && botones('Alcance', ALC, e.alc, (v) => { e.alc = v; pintar(); }), resumen(balance(ps)), pestanas('ent', [['resumen', 'Resumen'], ['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ['cruces', letra === 'r' ? 'Árbitros y canchas' : 'Rivales y más']], (v) => tabs[v]())] : nada('No hay partidos oficiales.'), am.length > 0 && sec('Amistosos y no oficiales', listado(am)), fuente());
+  };
+  poner(raiz, cab(letra === 'r' ? `Lanús vs. ${x.n}` : x.n, { r: x.pais, dt: 'Técnico de Lanús', a: 'Árbitro', e: x.pais }[letra]), caja); pintar();
+  return x.n;
+}
+
+// ---------- Torneos ----------
+const sello = (t) => t.resultado && el('span', { class: `sello ${t.titulo || (/Subc/.test(t.resultado) ? 'sub' : '')}` }, t.titulo === 'ascenso' ? 'Campeón y ascenso' : t.resultado);
+const filaT = (t) => { const b = balance(t.ps); return el('li', {}, el('a', { href: `#t/${t.id}`, class: 'torneo' }, el('span', { class: 'ano' }, t.anio), el('div', {}, el('div', { class: 'nom' }, t.n, ' ', sello(t)), el('div', { class: 'sub' }, t.campania.length > 120 ? t.campania.slice(0, 118) + '…' : t.campania)), el('div', { class: 'n' }, miles(b.pj), el('small', {}, `${b.g}G ${b.e}E ${b.p}P`)))); };
+export function torneos(raiz) {
+  const e = estado('torneos', { ver: 'torneos', per: 'todo', fam: '', res: '', ord: 'nuevo', n: 60 }), filtros = el('div', { class: 'filtros' }), cuerpo = el('div');
+  const pone = (k) => (v) => { e[k] = v; e.n = 60; pintar(); };
+  const pintar = () => {
+    const va = enPeriodo(e.per);
+    let l = D.T.filter((t) => t.oficial && t.ps.length && va(t.anio, t) && (!e.fam || t.fam === e.fam) && (e.ver !== 'torneos' || !e.res || (e.res === 'c' ? t.titulo : e.res === 's' ? /Subc/.test(t.resultado) : /puesto|Semif/.test(t.resultado))));
+    poner(filtros, lista('Período', periodos().slice(0, 4), e.per, pone('per')), lista('Tipo', [['', 'Todos'], ...FAMILIAS], e.fam, pone('fam')), e.ver === 'torneos' && lista('Resultado', [['', 'Todos'], ['c', 'Campeón'], ['s', 'Subcampeón'], ['b', 'Entre los cinco primeros o semifinal']], e.res, pone('res')), lista('Ordenar por', [['nuevo', 'Más nuevo'], ['viejo', 'Más viejo'], ['ef', 'Mejor % de puntos'], ['pj', 'Partidos']], e.ord, pone('ord')));
+    const orden = (a, b) => (e.ord === 'viejo' ? a.a - b.a : e.ord === 'ef' ? b.b.ef - a.b.ef : e.ord === 'pj' ? b.b.pj - a.b.pj : b.a - a.a);
+    const con = (x) => ({ ...x, b: balance(x.ps) });
+    let v;
+    if (e.ver === 'torneos') v = el('ul', { class: 'lista' }, l.map((t) => con({ t, a: t.anio + (t.ps.at(-1).f ? +t.ps.at(-1).f.slice(5, 7) / 100 : 0), ps: t.ps })).sort(orden).map((x) => filaT(x.t)));
+    else {
+      const g = [...agrupar(l, (t) => (e.ver === 'anio' ? t.anio : t.n))].map(([k, ts]) => con({ k, ts, a: Math.max(...ts.map((t) => t.anio)), ps: ts.flatMap((t) => t.ps) })).sort(orden);
+      v = el('ul', { class: 'lista' }, g.map((x) => { const c = x.ts.filter((t) => t.titulo).length; return el('li', {}, el('a', { href: e.ver === 'anio' ? `#temporada/${x.k}` : `#c/${encodeURIComponent(x.k)}`, class: 'rival' }, el('div', { class: 'nom' }, x.k, c > 0 && el('span', { class: 'sello principal' }, c === 1 ? 'Campeón' : `Campeón ${c} veces`), e.ver === 'comp' && el('div', { class: 'sub' }, plural(x.ts.length, 'edición', 'ediciones'))), el('div', { class: 'n' }, miles(x.b.pj), el('small', {}, 'PJ')), el('div', { class: 'n' }, `${dec(x.b.ef, 0)}%`, el('small', {}, 'puntos')), barra(x.b))); }));
+      l = g;
+    }
+    poner(cuerpo, el('p', { class: 'chica' }, `${miles(l.length)} en la lista`), l.length ? v : nada('No hay torneos con esos filtros.'), fuente());
+    poner(modo, botones('Ver', [['torneos', 'Torneos'], ['anio', 'Temporadas'], ['comp', 'Competencias']], e.ver, (x) => { e.ver = x; pintar(); }));
+  };
+  const modo = el('div');
+  poner(raiz, cab('Campeonatos', 'Todos los torneos oficiales desde 1915'), modo, filtros, cuerpo); pintar();
+}
+const plantelDe = (ps) => { const l = jugadoresEn(ps); return el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(l, 'g', 'goles')), el('div', {}, el('h3', {}, 'Más partidos'), deJug(l, 'pj', 'PJ'))); };
+export function torneo(raiz, id) {
+  const t = D.T.find((x) => x.id === id); if (!t) return false;
+  const e = [...t.ps];
+  poner(raiz, cab(`${t.n} ${t.anio}`, t.campania, sello(t)), e.length ? [resumen(balance(e)), pestanas('torneo', [['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ['mas', 'Más datos']], (v) => (v === 'partidos' ? listado(e) : v === 'jugadores' ? plantelDe(e) : [sec('Técnicos', entidad('Técnico', 'dt', e, (p) => p.DT)), sec('Local y visitante', porCancha(e)), e.length > 1 && sec('Extremos', el('div', { class: 'dos' }, extremos(e)))]))] : nada('Sin partidos cargados.'), fuente());
+  return `${t.n} ${t.anio}`;
+}
+export function temporada(raiz, a) {
+  const ts = D.T.filter((t) => t.oficial && t.anio === +a && t.ps.length), ps = P.filter((p) => p.T.oficial && p.T.anio === +a); if (!ps.length) return false;
+  poner(raiz, cab(`Temporada ${a}`, 'Todos los torneos oficiales de ese año'), resumen(balance(ps)), pestanas('temporada', [['torneos', 'Torneos'], ['jugadores', 'Jugadores'], ['partidos', 'Partidos'], ['mas', 'Más datos']], (v) => (v === 'torneos' ? [el('ul', { class: 'lista' }, ts.map(filaT)), sec('Por competencia', tablaBal('Competencia', ts.map((t) => [t.n, t.ps, `#t/${t.id}`])))] : v === 'jugadores' ? plantelDe(ps) : v === 'partidos' ? listado(ps) : [sec('Local y visitante', porCancha(ps)), sec('Rachas', rachasDe(ps)), el('div', { class: 'dos' }, extremos(ps)), sec('Técnicos', entidad('Técnico', 'dt', ps, (p) => p.DT))])), fuente());
+  return `Temporada ${a}`;
+}
+export function competencia(raiz, n) {
+  const ts = D.T.filter((t) => t.oficial && t.n === n && t.ps.length), ps = P.filter((p) => p.T.oficial && p.T.n === n); if (!ps.length) return false;
+  poner(raiz, cab(n, plural(ts.length, 'edición', 'ediciones')), resumen(balance(ps)), pestanas('comp', [['ed', 'Ediciones'], ['jugadores', 'Jugadores'], ['rivales', 'Rivales'], ['partidos', 'Partidos'], ['mas', 'Más datos']], (v) => (v === 'ed' ? el('ul', { class: 'lista' }, ts.sort((a, b) => b.anio - a.anio).map(filaT)) : v === 'jugadores' ? plantelDe(ps) : v === 'rivales' ? entidad('Rival', 'r', ps, (p) => p.R) : v === 'partidos' ? listado(ps) : [sec('Local y visitante', porCancha(ps)), sec('Rachas', rachasDe(ps)), el('div', { class: 'dos' }, extremos(ps))])), fuente());
+  return n;
+}
+export function titulos(raiz) {
+  const g = (f) => D.T.filter(f).sort((a, b) => b.anio - a.anio);
+  const vitrina = (l) => el('div', { class: 'vitrina' }, l.map((t) => { const b = balance(t.ps), dt = porCantidad(agrupar(t.ps, (p) => p.DT))[0]?.[0], go = jugadoresEn(t.ps).sort((x, y) => y.g - x.g)[0]; return el('a', { href: `#t/${t.id}` }, el('b', { class: 'tit' }, t.anio), el('div', {}, el('div', { class: 'nom' }, t.n), el('div', { class: 'sub' }, t.campania), el('div', { class: 'sub' }, [`${b.g}G ${b.e}E ${b.p}P`, dt && `DT: ${dt.n}`, go?.g && `Goleador: ${go.j.n} (${go.g})`].filter(Boolean).join(' · ')))); }));
+  const pr = g((t) => t.titulo === 'principal'), as = g((t) => t.titulo === 'ascenso'), su = g((t) => t.resultado === 'Subcampeón');
+  poner(raiz, cab('Títulos', 'Según las estadísticas oficiales del club'), el('div', { class: 'cifras oscuras' }, cifra(pr.length, 'títulos', 'oro'), cifra(pr.filter((t) => t.fam === 'Internacional').length, 'internacionales'), cifra(as.length, 'torneos de ascenso'), cifra(su.length, 'subcampeonatos')), sec('Títulos principales', vitrina(pr)), sec('Torneos de ascenso ganados', vitrina(as)), sec('Subcampeonatos', vitrina(su)),
+    sec('Distinciones', el('ul', { class: 'clubes' }, D.honores.map(([n, a]) => el('li', {}, n, el('span', {}, a)))), el('p', { class: 'chica' }, 'La Copa Círculo Militar premiaba la caballerosidad deportiva: el club la registra, pero no se jugaba.')), fuente());
+}
+
+// ---------- Récords ----------
+export function records(raiz) {
+  const e = estado('records', { cat: 'jug', per: 'todo', comp: 'todas' }), filtros = el('div', { class: 'filtros' }), cuerpo = el('div'), modo = el('div');
+  const pintar = () => {
+    poner(modo, el('div', { class: 'pestanas', role: 'group', 'aria-label': 'Récords' }, [['jug', 'Jugadores'], ['arq', 'Arqueros'], ['marcas', 'Marcas'], ['equipo', 'Equipo'], ['rachas', 'Rachas']].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.cat), onclick: () => { e.cat = v; pintar(); } }, t))));
+    poner(filtros, lista('Período', periodos(), e.per, (v) => { e.per = v; pintar(); }), lista('Competencia', competencias(), e.comp, (v) => { e.comp = v; pintar(); }));
+    const va = filtroT(e), ps = P.filter((p) => va(p.T)), dos = (...x) => el('div', { class: 'dos' }, x.map(([t, h]) => el('div', { class: 'bloque' }, el('h2', { class: 'tit' }, t), h)));
+    const js = D.J.map((j) => ({ j, s: sumar(j.of.filter((f) => va(D.T[f[0]]))) })).filter((x) => x.s[C.pj]);
+    const top = (k, u, f = () => true) => ranking(js.filter((x) => x.s[C[k]] > 0 && f(x)).sort((a, b) => b.s[C[k]] - a.s[C[k]] || a.s[C.pj] - b.s[C.pj]).map((x) => ({ n: x.j.n, h: `#j/${x.j.id}`, v: x.s[C[k]], u, s: k === 'pj' ? etapa(x.j) : plural(x.s[C.pj], 'partido', 'partidos') })));
+    const prom = (l, f, d, u, s) => ranking(l.map((x) => ({ x, k: f(x) })).sort((a, b) => b.k - a.k).map(({ x, k }) => ({ n: x.j.n, h: `#j/${x.j.id}`, v: dec(d < 0 ? -k : k, Math.abs(d)), u, s: s(x) })));
+    const v = {
+      jug: () => dos(['Goleadores', top('g', 'goles')], ['Más partidos', top('pj', 'PJ')], ['Mejor promedio de gol', prom(js.filter((x) => x.s[C.g] >= 10 && x.s[C.pj] >= 20), (x) => x.s[C.g] / x.s[C.pj], 2, 'por PJ', (x) => `${x.s[C.g]} goles en ${x.s[C.pj]} partidos`)], ['Goles de penal', top('pen', 'penales')], ['Más triunfos', top('gan', 'ganados')], ['Asistencias', top('a', 'asist.')], ['Más amarillas', top('ta', 'amarillas')], ['Más expulsiones', top('tr', 'rojas')]),
+      arq: () => { const l = js.filter((x) => x.j.arquero); return dos(['Vallas invictas', top('vi', 'invictas', (x) => x.j.arquero)], ['Más partidos', top('pj', 'PJ', (x) => x.j.arquero)], ['Menos goles por partido', prom(l.filter((x) => x.s[C.arq] >= 20), (x) => -x.s[C.gc] / x.s[C.arq], -2, 'por PJ', (x) => `${x.s[C.gc]} goles en ${x.s[C.arq]} partidos`)], ['Mejor % de vallas invictas', prom(l.filter((x) => x.s[C.arq] >= 20), (x) => (100 * x.s[C.vi]) / x.s[C.arq], 1, '%', (x) => `${x.s[C.vi]} en ${x.s[C.arq]} partidos`)]); },
+      marcas: () => {
+        const anio = [], uno = [], edad = [];
+        for (const x of js) for (const [a, fs] of agrupar(x.j.of.filter((f) => va(D.T[f[0]])), (f) => D.T[f[0]].anio)) { const g = sumar(fs)[C.g]; if (g > 4) anio.push({ n: x.j.n, h: `#j/${x.j.id}`, v: g, u: 'goles', s: `En ${a}` }); }
+        for (const p of ps) for (const [i, gs] of agrupar(p.goles.filter((g) => g[0] === 0 && !g[4] && typeof g[2] === 'number'), (g) => g[2])) { if (gs.length > 2) uno.push({ n: D.J[i].n, h: `#p/${p.id}`, v: gs.length, u: 'goles', s: `vs. ${p.R.n}, ${dia(p.f)}`, f: p.f }); }
+        for (const { j } of js) { if (!j.nac) continue; const l = j.ap.filter(([p, a]) => a[1] !== 2 && p.f && va(p.T)); if (!l.length) continue; const ed = (p) => (new Date(p.f) - new Date(j.nac)) / 31556952000; edad.push({ j, a: l[0][0], z: l.at(-1)[0], ea: ed(l[0][0]), ez: ed(l.at(-1)[0]), g: l.find(([p]) => golesDe(p, j.i))?.[0] }); if (edad.at(-1).g) edad.at(-1).eg = ed(edad.at(-1).g); }
+        const an = (x) => { const a = Math.floor(x), m = Math.floor((x - a) * 12); return `${a} años${m ? ` y ${m} m.` : ''}`; };
+        const r = (l, k, p) => ranking(l.map((x) => ({ n: x.j.n, h: `#p/${x[p].id}`, v: an(x[k]), s: `${dia(x[p].f)}, vs. ${x[p].R.n}${x[k] < 16 ? ' · Verificar la edad' : ''}` })));
+        return [dos(['Goles en un año', ranking(anio.sort((a, b) => b.v - a.v))], ['Goles en un partido', ranking(uno.sort((a, b) => b.v - a.v || b.f.localeCompare(a.f)))], ['Más jóvenes en jugar', r([...edad].sort((a, b) => a.ea - b.ea), 'ea', 'a')], ['Más jóvenes en convertir', r(edad.filter((x) => x.g).sort((a, b) => a.eg - b.eg), 'eg', 'g')], ['Más grandes en jugar', r([...edad].sort((a, b) => b.ez - a.ez), 'ez', 'z')]), el('p', { class: 'chica' }, 'Las edades salen solo de los jugadores con fecha de nacimiento cargada. En los más antiguos esa fecha puede tener errores.')];
+      },
+      equipo: () => {
+        const m = ps.filter((p) => p.jugado && p.gl !== null && p.gr !== null), dif = (p) => p.gl - p.gr;
+        const pp = (l) => filas(l.slice(0, 10));
+        const an = [...agrupar(ps, (p) => p.T.anio)].map(([a, x]) => [a, balance(x)]).filter((x) => x[1].pj >= 15);
+        const te = (l, f, u) => ranking(l.map(([a, b]) => ({ n: `Temporada ${a}`, h: `#temporada/${a}`, v: f(b), u, s: `${b.g}G ${b.e}E ${b.p}P` })));
+        return dos(['Mayores goleadas', pp(m.filter((p) => dif(p) > 0).sort((a, b) => dif(b) - dif(a) || b.gl - a.gl))], ['Peores derrotas', pp(m.filter((p) => dif(p) < 0).sort((a, b) => dif(a) - dif(b) || b.gr - a.gr))], ['Partidos con más goles', pp([...m].sort((a, b) => b.gl + b.gr - a.gl - a.gr))], ['Mejores temporadas', te([...an].sort((a, b) => b[1].ef - a[1].ef), (b) => `${dec(b.ef, 0)}%`, 'puntos')], ['Más goles en un año', te([...an].sort((a, b) => b[1].gf - a[1].gf), (b) => b.gf, 'goles')], ['Más triunfos en un año', te([...an].sort((a, b) => b[1].g - a[1].g), (b) => b.g, 'ganados')]);
+      },
+      rachas: () => [el('ul', { class: 'lista' }, RACHAS.map(([n, f]) => { const r = racha(ps, f); return el('li', {}, el('div', { class: 'puesto simple' }, el('div', {}, el('div', { class: 'nom' }, n), el('div', { class: 'sub' }, r.mejor.length ? [`Del ${dia(r.mejor[0].f)} al ${dia(r.mejor.at(-1).f)}`, r.iguales && `repetida ${plural(r.iguales, 'vez', 'veces')} más`, r.actual.length > 1 && `Racha actual: ${r.actual.length}`].filter(Boolean).join(' · ') : 'Sin datos')), el('div', { class: 'n' }, miles(r.mejor.length), el('small', {}, 'partidos')))); })), el('p', { class: 'chica' }, 'Cuenta solo partidos jugados y con fecha. Los definidos por penales valen como triunfo o derrota, igual que en el club.')],
+    };
+    poner(cuerpo, ps.length ? v[e.cat]() : nada('No hay partidos con esos filtros.'), fuente());
+  };
+  poner(raiz, cab('Récords', 'Elegí el período y la competencia'), modo, filtros, cuerpo); pintar();
+}
+
+// ---------- Partidos ----------
+export function partidos(raiz) {
+  const e = estado('partidos', { q: '', per: 'todo', comp: 'todas', cond: '', res: '', ord: 'nuevo' }), filtros = el('div', { class: 'filtros' }), cuerpo = el('div');
+  const caja = el('input', { type: 'search', placeholder: 'Rival o fecha (22/11/2025)', 'aria-label': 'Buscar por rival o fecha', autocomplete: 'off', spellcheck: 'false' }); caja.value = e.q; caja.addEventListener('input', () => { e.q = caja.value; pintar(); });
+  const pone = (k) => (v) => { e[k] = v; pintar(); };
+  const pintar = () => {
+    poner(filtros, lista('Período', periodos(), e.per, pone('per')), lista('Competencia', competencias(), e.comp, pone('comp')), lista('Condición', [['', 'Todas'], ...COND], e.cond, pone('cond')), lista('Resultado', [['', 'Todos'], ['G', 'Ganados'], ['E', 'Empatados'], ['P', 'Perdidos'], ['pen', 'Por penales']], e.res, pone('res')), lista('Ordenar por', [['nuevo', 'Más nuevo'], ['viejo', 'Más viejo'], ['dif', 'Mayor diferencia'], ['gol', 'Más goles']], e.ord, pone('ord')));
+    const va = filtroT(e), q = norm(e.q).trim();
+    let ps = P.filter((p) => va(p.T) && (!e.cond || p.cond === e.cond) && (!e.res || (e.res === 'pen' ? p.pl !== null : p.res === e.res)) && (!q || p.R.b.includes(q) || (/^\d/.test(q) && dia(p.f).includes(q))));
+    const b = balance(ps);
+    if (e.ord === 'viejo') ps = [...ps].reverse(); // el listado muestra de atrás para adelante
+    if (e.ord === 'dif') ps = [...ps].sort((x, y) => Math.abs((x.gl ?? 0) - (x.gr ?? 0)) - Math.abs((y.gl ?? 0) - (y.gr ?? 0)));
+    if (e.ord === 'gol') ps = [...ps].sort((x, y) => (x.gl ?? 0) + (x.gr ?? 0) - (y.gl ?? 0) - (y.gr ?? 0));
+    poner(cuerpo, ps.length ? [resumen(b), listado(ps)] : nada('No hay partidos con esos filtros.'), fuente());
+  };
+  poner(raiz, cab('Partidos', 'Todos los oficiales, con formación y goles'), el('div', { class: 'buscar chico' }, icono('buscar'), caja), filtros, cuerpo); pintar();
+}
+export function partido(raiz, id) {
+  const p = P.find((x) => x.id === id); if (!p) return false;
+  const [a, b] = equipos(p), nom = (x) => (typeof x === 'number' ? enlace(`#j/${D.J[x].id}`, D.J[x].n) : x || 'Sin dato');
+  const min = (m) => (m ? `${m}'` : '');
+  const tit = p.ap.filter((x) => x[1] === 0), ing = p.ap.filter((x) => x[1] === 1), ban = p.ap.filter((x) => x[1] === 2);
+  const alin = (l, f) => el('ul', { class: 'once' }, l.map((x) => el('li', {}, el('span', { class: 'nro' }, x[5]), el('span', {}, nom(x[0]), x[6] ? ' (C)' : ''), el('span', { class: 'sub' }, f(x)))));
+  const antes = p.R.ps.filter((x) => x.T.oficial && x.i < p.i), ant = balance(antes);
+  const eventos = [...p.goles.map((g) => ({ m: parseInt(g[1]) || 0, t: g[1], l: g[0] === 0, h: [el('b', {}, 'Gol'), ' ', nom(g[2]), g[3] ? ' (penal)' : '', g[4] ? ' (en contra)' : '', g[5] ? [' · asistió ', nom(g[5])] : ''] })), ...p.tarj.map((c) => ({ m: parseInt(c[3]) || 0, t: c[3], l: c[0] === 0, h: [el('i', { class: c[2] ? 'roja' : 'amarilla' }), c[2] ? 'Roja ' : 'Amarilla ', nom(c[1])] }))].sort((x, y) => x.m - y.m);
+  poner(raiz, el('div', { class: 'ficha marcador' }, el('p', {}, [enlace(`#t/${p.T.id}`, `${p.T.n} ${p.T.anio}`), p.inst && ` · ${p.inst}`]), el('h1', { class: 'tit' }, el('span', {}, a), el('b', {}, marcador(p)), el('span', {}, b)), el('p', {}, chip(p.res), ' ', [penales(p), p.alargue && 'Con alargue', { suspendido: 'Partido suspendido', puntos_por_escritorio: 'Puntos por escritorio', no_jugado: 'No se jugó', marcador_desconocido: 'Marcador desconocido' }[p.sit]].filter(Boolean).join(' · '))),
+    el('dl', { class: 'datos' }, dato('Fecha', [dia(p.f), p.hora].filter(Boolean).join(' · ')), dato('Estadio', p.E && enlace(`#e/${p.E.id}`, p.E.n)), dato('Árbitro', p.A && enlace(`#a/${p.A.id}`, p.A.n)), dato('Técnico de Lanús', p.DT && enlace(`#dt/${p.DT.id}`, p.DT.n)), dato('Técnico rival', p.dtRival), dato('Esquemas', [p.esq && `Lanús ${p.esq}`, p.esqR && `rival ${p.esqR}`].filter(Boolean).join(', '))),
+    eventos.length > 0 && sec('Goles y tarjetas', el('ul', { class: 'eventos' }, eventos.map((x) => el('li', { class: x.l ? 'nuestro' : 'ajeno' }, el('span', { class: 'min' }, min(x.t)), el('span', {}, x.h), el('span', { class: 'sub' }, x.l ? 'Lanús' : p.R.n))))),
+    tit.length > 0 && sec('Lanús', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Titulares'), alin(tit, (x) => (x[4] ? `salió ${x[4]}'` : ''))), el('div', {}, ing.length > 0 && [el('h3', {}, 'Ingresaron'), alin(ing, (x) => (x[3] ? `${x[3]}'` : ''))], ban.length > 0 && [el('h3', {}, 'En el banco'), alin(ban, () => '')]))),
+    p.detalle && sec('Detalle', el('p', {}, p.detalle)),
+    sec('Antes de este partido', antes.length ? [barra(ant), el('p', { class: 'chica' }, `${plural(ant.pj, 'partido', 'partidos')} contra ${p.R.n}. `, enlace(`#r/${p.R.id}`, 'Ver el historial completo'))] : el('p', {}, `Fue el primer partido oficial contra ${p.R.n}.`)), fuente());
+  return `${a} ${marcador(p)} ${b}`;
+}
+
+// ---------- Plantel, contratos, cedidos y mercado ----------
+export function plantel(raiz) {
+  const mes = (h) => { const [m, a] = h.split('/').map(Number); return a * 12 + m; }, h = new Date(), ahora = h.getFullYear() * 12 + h.getMonth() + 1;
+  const hoy = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+  const jug = D.plantel.map((p) => ({ p, j: D.J[p.j] })), s26 = (j) => sumar(j.of.filter((f) => D.T[f[0]].anio === D.anio));
+  const tabs = {
+    plantel: () => [['Arquero', 'Arqueros'], ['Defensor', 'Defensores'], ['Mediocampista', 'Mediocampistas'], ['Delantero', 'Delanteros'], ['', 'Sin posición cargada']].map(([k, t]) => { const l = jug.filter((x) => x.p.sit === 'plantel' && x.j.puesto === k).sort((a, b) => s26(b.j)[C.pj] - s26(a.j)[C.pj]); return l.length > 0 && sec(t, el('ul', { class: 'lista rank' }, l.map(({ p, j }) => { const s = s26(j); return el('li', {}, el('a', { href: `#j/${j.id}`, class: 'puesto doble' }, el('span', { class: 'nro dorsal' }, p.num), el('div', {}, el('div', { class: 'nom' }, j.n), el('div', { class: 'sub' }, [j.nac && `${edadEn(j.nac, hoy)} años`, p.hasta && `contrato ${p.hasta}`].filter(Boolean).join(' · '))), el('div', { class: 'n' }, s[C.pj], el('small', {}, `PJ ${D.anio}`)), el('div', { class: 'n' }, j.arquero ? s[C.vi] : s[C.g], el('small', {}, j.arquero ? 'invictas' : 'goles')))); }))); }),
+    contratos: () => { const con = jug.filter((x) => x.p.hasta && x.p.sit !== 'vendido').sort((a, b) => mes(a.p.hasta) - mes(b.p.hasta)), sin = jug.filter((x) => !x.p.hasta && x.p.sit !== 'vendido'); return [el('ul', { class: 'lista' }, con.map(({ p, j }) => { const q = mes(p.hasta) - ahora; return el('li', {}, el('a', { href: `#j/${j.id}`, class: 'contrato' }, el('div', {}, el('div', { class: 'nom' }, j.n), el('div', { class: 'sub' }, [p.sit === 'cedido' && `Cedido en ${p.club}.`, p.contrato].filter(Boolean).join(' '))), el('span', { class: `vence ${q <= 0 ? 'ya' : q <= 6 ? 'pronto' : ''}` }, p.hasta, el('small', {}, q < 0 ? 'vencido' : q === 0 ? 'vence este mes' : q <= 12 ? `en ${plural(q, 'mes', 'meses')}` : '')))); })), sec('Falta la fecha de vencimiento', el('p', {}, sin.map((x, i) => [i ? ', ' : '', enlace(`#j/${x.j.id}`, x.j.n)]))), el('p', { class: 'chica' }, 'Fuente: planilla de Momento Granate, leída el ', dia(D.plantelAl), '.')]; },
+    cedidos: () => [el('ul', { class: 'lista' }, D.cedidos.map(([i, n, club, min, pj, tit, ing, ban, nc, nov, est]) => el('li', {}, el(i !== null ? 'a' : 'div', { href: i !== null ? `#j/${D.J[i].id}` : null, class: 'puesto doble simple' }, el('div', {}, el('div', { class: 'nom' }, n), el('div', { class: 'sub' }, `${club} · ${tit} de titular, ${ing} desde el banco, ${ban} sin entrar, ${nc} no convocado`), nov && el('div', { class: 'sub' }, nov), est === 'VERIFICAR' && el('span', { class: 'sello duda' }, 'Verificar')), el('div', { class: 'n' }, pj, el('small', {}, 'PJ')), el('div', { class: 'n' }, miles(min), el('small', {}, 'minutos')))))), el('p', { class: 'duda' }, `Datos al ${dia(D.cedidosAl)}. Falta el cierre de temporada.`)],
+    mercado: () => [...agrupar(D.mercado, (m) => m[1])].map(([v, l]) => sec(v, el('ul', { class: 'lista' }, l.map(([f, , i, n, o, d, tipo, hasta, precio, det]) => { const llega = d === 'Lanús'; return el('li', {}, el('div', { class: 'pase' }, el('span', { class: `sello ${llega ? 'llega' : 'sale'}` }, llega ? 'Llega' : 'Se va'), el('div', {}, el('div', { class: 'nom' }, i !== null ? enlace(`#j/${D.J[i].id}`, n) : n), el('div', { class: 'sub' }, `${o} a ${d || 'sin club informado'} · ${tipo} · ${dia(f)}`), el('div', { class: 'sub' }, [precio && precio !== '$0' && `Precio: ${precio}.`, det, hasta && `Hasta el ${dia(hasta)}.`].filter(Boolean).join(' '))))); })))),
+  };
+  poner(raiz, cab('Plantel', `Temporada ${D.anio}`), pestanas('plantel', [['plantel', 'Jugadores'], ['contratos', 'Contratos'], ['cedidos', 'Cedidos'], ['mercado', 'Mercado']], (v) => tabs[v]()));
+}
+
+export function menu(raiz, secciones) {
+  poner(raiz, cab('Menú'), el('ul', { class: 'lista menu' }, secciones.map(([h, t, s]) => el('li', {}, el('a', { href: h }, el('div', { class: 'nom' }, t), el('div', { class: 'sub' }, s))))));
+}

@@ -1,0 +1,41 @@
+// Ayudas para crear pantallas. Los datos siempre entran como texto, nunca como HTML.
+export const el = (tag, props = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') { if (v) e.className = v; }
+    else if (k === 'estilo') for (const [p, x] of Object.entries(v)) e.style.setProperty(p, x);
+    else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...hijos.flat(3).filter((h) => h !== null && h !== undefined && h !== false && h !== ''));
+  return e;
+};
+export const poner = (caja, ...hijos) => caja.replaceChildren(...hijos.flat(3).filter((h) => h !== null && h !== undefined && h !== false && h !== ''));
+export const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const miles = (n) => n.toLocaleString('es-AR');
+export const dec = (n, d = 2) => n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const dia = (f) => (f ? f.split('-').reverse().join('/') : 'Sin fecha');
+export const plural = (n, a, b) => `${miles(n)} ${n === 1 ? a : b}`;
+export const signo = (n) => (n > 0 ? '+' : '') + miles(n);
+
+const TRAZOS = {
+  inicio: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6',
+  jugadores: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.5c.6-4 3.8-6 8-6s7.400 2 8 6',
+  rivales: 'M5 4h6v7.500c0 3-1.500 4.800-3 5.800-1.500-1-3-2.800-3-5.800V4ZM13 6.700h6V14c0 3-1.500 4.800-3 5.800-1-.7-2-1.700-2.500-3.200',
+  torneos: 'M7 4h10v5a5 5 0 0 1-10 0V4ZM7 5.500H3.500C3.500 9 5 10.500 7.300 10.800M17 5.500h3.500c0 3.500-1.500 5-3.800 5.300M12 14v4M8 20h8',
+  menu: 'M4 6.500h16M4 12h16M4 17.500h16',
+  buscar: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.300 15.300 20.500 20.500',
+  volver: 'M14.500 5 7.500 12l7 7',
+};
+export const icono = (nombre) => {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.classList.add('ico');
+  p.setAttribute('d', TRAZOS[nombre]); s.append(p); return s;
+};
+
+export const botones = (nombre, opciones, actual, alElegir) => el('div', { class: 'grupo', role: 'group', 'aria-label': nombre }, opciones.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === actual), onclick: () => alElegir(v) }, t)));
+// opciones: [valor, texto] o { grupo, opciones }
+export const lista = (nombre, opciones, actual, alElegir) => {
+  const op = ([v, t]) => el('option', { value: v, selected: String(v) === String(actual) }, t);
+  return el('label', { class: 'campo' }, el('span', {}, nombre), el('select', { onchange: (e) => alElegir(e.target.value) }, opciones.map((o) => (Array.isArray(o) ? op(o) : el('optgroup', { label: o.grupo }, o.opciones.map(op))))));
+};

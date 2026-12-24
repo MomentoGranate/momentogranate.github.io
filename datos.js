@@ -1,0 +1,80 @@
+// Prepara los datos y hace todas las cuentas. Nada viene sumado de antes: sale de los partidos.
+import { norm } from './util.js';
+
+export let D = null;
+export let C = {};
+export const P = []; // partidos como objetos
+const FAM = { Primera: 'Primera División', Ascenso: 'Ascenso', Nacional: 'Copas nacionales', Internacional: 'Copas internacionales' };
+export const FAMILIAS = Object.entries(FAM);
+
+const familia = (n, tipo) => /Libertadores|Sudamericana|Conmebol|Suruga/.test(n) ? 'Internacional' : tipo === 'Copa' || /^(Copa|Supercopa)/.test(n) && !/Liga Profesional|Superliga|Maradona/.test(n) ? 'Nacional' : /Primera B|División B|Nacional B|División C|Intermedia/.test(n) ? 'Ascenso' : 'Primera';
+const PUESTO = (p) => /arquero/i.test(p) ? 'Arquero' : /back|lateral|defensor|central (d|i)|líbero/i.test(p) ? 'Defensor' : /half|centroj|volante|medio|media/i.test(p) ? 'Mediocampista' : /delantero|wing|extremo|puntero/i.test(p) ? 'Delantero' : '';
+
+export function preparar(d) {
+  D = d; C = Object.fromEntries(d.campos.map((c, i) => [c, i]));
+  D.anio = +d.ultimoPartido.slice(0, 4);
+  D.T = d.torneos.map(([n, anio, cat, era, id, tipo, resultado, campania, titulo], i) => ({ i, id, n, anio, oficial: cat === 'Oficial', cat, era, tipo, resultado, campania, titulo, fam: cat === 'Oficial' ? familia(n, tipo) : '', ps: [] }));
+  const ent = (filas) => filas.map(([id, n, pais], i) => ({ i, id, n, pais, b: norm(n), ps: [] }));
+  D.R = ent(d.rivales); D.A = ent(d.arbitros); D.DT = ent(d.tecnicos); D.E = ent(d.estadios);
+  D.J = d.jugadores;
+  P.length = 0;
+  D.J.forEach((j, i) => { j.i = i; j.ap = []; j.b = norm(j.n); });
+  d.partidos.forEach((x, i) => {
+    const p = { i, id: x[0], f: x[1], hora: x[2], T: D.T[x[3]], inst: x[4], R: D.R[x[5]], cond: x[6], E: D.E[x[7]], gl: x[8], gr: x[9], sit: x[10], res: x[11], alargue: x[12], pl: x[13], pr: x[14], A: D.A[x[15]], DT: D.DT[x[16]], dtRival: x[17], esq: x[18], esqR: x[19], detalle: x[20], ap: x[21], goles: x[22], tarj: x[23] };
+    p.anio = p.f ? +p.f.slice(0, 4) : p.T.anio;
+    p.jugado = p.sit !== 'no_jugado';
+    P.push(p);
+    for (const e of [p.T, p.R, p.A, p.DT, p.E]) e?.ps.push(p);
+    for (const a of p.ap) if (typeof a[0] === 'number') D.J[a[0]].ap.push([p, a]);
+  });
+  for (const j of D.J) {
+    j.of = j.s.filter((f) => D.T[f[0]].oficial);
+    j.t = sumar(j.of);
+    j.anios = [...new Set(j.of.filter((f) => f[C.pj + 1]).map((f) => D.T[f[0]].anio))].sort((a, b) => a - b);
+    j.arquero = j.t[C.arq] > 0 ? j.t[C.arq] * 2 > j.t[C.pj] : /arquero/i.test(j.pos);
+    j.puesto = j.arquero ? 'Arquero' : PUESTO(j.pos);
+  }
+  D.plantel.forEach((p) => { if (p.j !== null) D.J[p.j].pl = p; });
+  D.puestos = { pj: posiciones((j) => j.t[C.pj]), g: posiciones((j) => (j.arquero ? 0 : j.t[C.g])) };
+}
+const posiciones = (f) => { const v = D.J.map(f).sort((a, b) => b - a), m = new Map(); v.forEach((x, i) => { if (!m.has(x)) m.set(x, i + 1); }); return m; };
+
+export const oficiales = () => P.filter((p) => p.T.oficial);
+export const vacio = () => new Array(D.campos.length).fill(0);
+export const sumar = (filas) => filas.reduce((s, f) => { for (let i = 0; i < s.length; i++) s[i] += f[i + 1]; return s; }, vacio());
+export const etapa = (j) => (!j.anios.length ? 'Sin partidos oficiales' : j.anios.length === 1 ? `${j.anios[0]}` : `${j.anios[0]} a ${j.anios.at(-1)}`);
+
+// Balance como lo cuenta el club: suma los no jugados y respeta el resultado oficial.
+export function balance(ps) {
+  const b = { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, nj: 0, sm: 0 };
+  for (const x of ps) {
+    b.pj++; b[{ G: 'g', E: 'e', P: 'p' }[x.res]]++;
+    if (!x.jugado) b.nj++; else if (x.gl === null || x.gr === null) b.sm++;
+    b.gf += x.gl ?? 0; b.gc += x.gr ?? 0;
+  }
+  b.dg = b.gf - b.gc; b.ef = b.pj ? ((3 * b.g + b.e) / (3 * b.pj)) * 100 : 0;
+  return b;
+}
+
+// Tramo más largo de partidos seguidos que cumplen una condición, y el tramo actual.
+export function racha(ps, cumple) {
+  let mejor = [], actual = [], iguales = 0;
+  for (const p of ps) { if (!p.jugado || !p.f) continue; if (cumple(p)) { actual.push(p); if (actual.length > mejor.length) { mejor = [...actual]; iguales = 0; } else if (actual.length === mejor.length && actual[0] !== mejor[0]) iguales++; } else actual = []; }
+  return { mejor, actual, iguales };
+}
+export const RACHAS = [['Triunfos seguidos', (p) => p.res === 'G'], ['Sin perder', (p) => p.res !== 'P'], ['Derrotas seguidas', (p) => p.res === 'P'], ['Sin ganar', (p) => p.res !== 'G'], ['Con goles a favor', (p) => p.gl > 0], ['Con la valla invicta', (p) => p.gr === 0]];
+
+export const golesDe = (p, i) => p.goles.filter((g) => g[0] === 0 && g[2] === i && !g[4]).length;
+// Números de cada jugador en un grupo de partidos.
+export function jugadoresEn(ps) {
+  const m = new Map(), z = (i) => m.get(i) ?? (m.set(i, { j: D.J[i], pj: 0, tit: 0, g: 0, a: 0, ta: 0, tr: 0, gan: 0, emp: 0, per: 0 }), m.get(i));
+  for (const p of ps) {
+    const jugo = new Set(p.ap.filter((a) => a[1] !== 2).map((a) => a[0]));
+    for (const a of p.ap) if (a[1] !== 2 && typeof a[0] === 'number') { const s = z(a[0]); s.pj++; if (a[1] === 0) s.tit++; s[{ G: 'gan', E: 'emp', P: 'per' }[p.res]]++; }
+    for (const g of p.goles) if (g[0] === 0) { if (typeof g[2] === 'number' && !g[4]) z(g[2]).g++; if (typeof g[5] === 'number' && g[5] !== 0) z(g[5]).a++; }
+    for (const c of p.tarj) if (c[0] === 0 && typeof c[1] === 'number' && jugo.has(c[1])) z(c[1])[c[2] ? 'tr' : 'ta']++;
+  }
+  return [...m.values()];
+}
+export const agrupar = (ps, clave) => { const m = new Map(); for (const p of ps) { const k = clave(p); if (k === undefined || k === null) continue; m.has(k) ? m.get(k).push(p) : m.set(k, [p]); } return m; };
+export const edadEn = (nac, f) => { if (!nac || !f) return null; const [a, m, d] = nac.split('-').map(Number), [A, M, X] = f.split('-').map(Number); return A - a - (M < m || (M === m && X < d) ? 1 : 0); };
