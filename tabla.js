@@ -4,15 +4,16 @@ import { mas } from './vistas.js';
 
 // cols: { k, t (título corto), n (nombre completo), v(fila) => número o null, f (cómo mostrarlo), inv (true si menos es mejor) }
 // filas: cualquier cosa; nombre(fila, puesto) arma la primera columna. e guarda { ord, asc, n } entre visitas.
-export function tablaAncha({ cols, filas, nombre, e, tope = 40, alOrdenar, titulo = 'Jugador', clase = () => '' }) {
+export function tablaAncha({ cols, filas, nombre, e, tope = 40, alOrdenar, grupos, titulo = 'Jugador', clase = () => '' }) {
   const caja = el('div', { class: 'desliza', tabindex: '0', role: 'region', 'aria-label': 'Tabla que se desliza hacia el costado' });
   e.n ??= tope; if (!cols.some((c) => c.k === e.ord)) e.ord = cols[0].k;
   const pintar = () => {
     const c = cols.find((x) => x.k === e.ord), signo = e.asc ? 1 : -1, x0 = caja.scrollLeft;
-    const l = filas.map((x) => ({ x, v: c.v(x) })).sort((a, b) => (a.v === null) - (b.v === null) || signo * (a.v - b.v) || (cols[0].v(b.x) ?? 0) - (cols[0].v(a.x) ?? 0)).map((x) => x.x);
+    const l = filas.map((x) => ({ x, v: c.v(x) })).sort((a, b) => (a.v === null) - (b.v === null) || signo * (a.v - b.v) || (cols[0].v(b.x) ?? 0) - (cols[0].v(a.x) ?? 0)).map((x) => x.x), g = grupos?.(l), orden = g ? g.flatMap((y) => y[1]) : l, abre = new Map(g?.map(([t, y]) => [y[0], t]));
+    let nro = 0;
     poner(caja, el('table', { class: 'cuadro larga' },
       el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, titulo), cols.map((h) => el('th', { scope: 'col', class: h.k === e.ord && 'activa', 'aria-sort': h.k === e.ord ? (e.asc ? 'ascending' : 'descending') : null }, el('button', { type: 'button', title: h.n, 'aria-label': `Ordenar por ${h.n}`, onclick: () => { e.asc = h.k === e.ord ? !e.asc : !!h.inv; e.ord = h.k; e.n = tope; pintar(); alOrdenar?.(); } }, h.t, el('i', { 'aria-hidden': 'true' }, h.k === e.ord ? (e.asc ? '▲' : '▼') : '')))))),
-      el('tbody', {}, l.slice(0, e.n).map((x, i) => el('tr', { class: clase(x) }, el('th', { scope: 'row' }, nombre(x, i + 1)), cols.map((h) => { const v = h.v(x); return el('td', { class: `${h.k === e.ord ? 'activa' : ''} ${!v ? 'cero' : ''}` }, v === null ? '–' : (h.f ?? miles)(v)); }))))),
+      el('tbody', {}, orden.slice(0, e.n).map((x) => [abre.has(x) && (nro = 0, el('tr', { class: 'separa' }, el('th', { scope: 'rowgroup' }, abre.get(x)), el('td', { colspan: cols.length }))), el('tr', { class: clase(x) }, el('th', { scope: 'row' }, nombre(x, ++nro)), cols.map((h) => { const v = h.v(x); return el('td', { class: `${h.k === e.ord ? 'activa' : ''} ${!v ? 'cero' : ''}` }, v === null ? '–' : (h.f ?? miles)(v)); }))]))),
     mas(l.length - e.n, () => { e.n += 60; pintar(); }));
     caja.scrollLeft = x0;
   };

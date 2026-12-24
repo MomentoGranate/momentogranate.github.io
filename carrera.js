@@ -10,11 +10,14 @@ const GENERAL = { Arquero: 0, Defensor: 4, Mediocampista: 7, Delantero: 10 };
 // El puesto en el que más veces fue titular en esos torneos; si no fue titular, el de toda su etapa en Lanús, y si no, el de la ficha.
 export function puestoDe(j, va = () => true) {
   if (j.arquero) return 0;
+  if (EN[j.pl?.pu] !== undefined) return EN[j.pl.pu]; // confirmado por Momento Granate
   const mirar = (f) => { const n = new Map(); for (const [p, a] of j.ap) { const x = a[1] === 0 && f(p.T) && D.pos[a[7]], k = x === 'Delantero' ? 9 : j.puesto === 'Delantero' && /^Volante (derecho|izquierdo)$/.test(x) ? 8 : EN[x]; // un delantero que arranca por la banda es extremo
     if (k !== undefined) n.set(k, (n.get(k) ?? 0) + 1); } return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
   return mirar((T) => T.oficial && va(T)) ?? mirar((T) => T.oficial) ?? EN[j.pos] ?? GENERAL[j.puesto] ?? 11;
 }
 // l: lista de { j }. Devuelve [título, jugadores] solo de los puestos que tienen alguien.
+export const puestoLibre = (t) => EN[t] ?? GENERAL[t] ?? 11;
+export const secPuesto = (t, ...h) => el('section', { class: 'sec por-puesto' }, el('h2', { class: 'tit' }, t), ...h);
 export const porPuesto = (l, va) => { const g = PUESTOS.map(() => []); for (const x of l) g[puestoDe(x.j, va)].push(x); return PUESTOS.map((t, i) => [t, g[i]]).filter((x) => x[1].length); };
 
 // ---------- Otros clubes y selección ----------

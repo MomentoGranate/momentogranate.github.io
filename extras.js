@@ -203,11 +203,6 @@ export function vivo(raiz, id) {
   return `En vivo: ${R.n}`;
 }
 addEventListener('hashchange', () => { document.body.classList.toggle('noche', location.hash.startsWith('#vivo')); if (!location.hash.startsWith('#vivo')) { candado?.release?.(); candado = null; } });
-export function clasico(raiz) {
-  const R = D.R.find((r) => r.id === 'banfield'), ps = R.ps.filter((p) => p.T.oficial), l = jugadoresEn(ps), px = fixture().filter((x) => x.R === R && x.f >= hoyISO()), v = D.videos.filter((y) => y[2] === 'transmision' && y[4]?.endsWith('-banfield'));
-  poner(raiz, el('div', { class: 'afiche sin clasico' }, el('div', { class: 'proximo' }, equipoCruce(null, 'Lanús', true), el('div', { class: 'cuenta' }, el('b', {}, 'vs')), equipoCruce(R, 'Banfield'), el('div', { class: 'cuando-es' }, el('b', {}, 'El clásico del sur')))), resumen(balance(ps)), actual(ps) && el('p', { class: 'chica' }, 'Racha actual, ', actual(ps)), px[0] && sec('El próximo', cruceProximo(px[0])), sec('Los hombres del clásico', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(l, 'g', 'goles')), el('div', {}, el('h3', {}, 'Más clásicos'), deJug(l, 'pj', 'PJ')))), el('div', { class: 'dos' }, extremos(ps)), sec('Local y visitante', porCancha(ps)), v.length > 0 && sec('Los clásicos por Momento Granate', videos(v)), sec('Todos los clásicos', listado(ps)));
-}
-
 // ---------- Línea de tiempo ----------
 export function historia(raiz) {
   const o = oficiales(), it = [], pr = o[0], prim = o.find((p) => p.T.fam === 'Primera' && p.T.era === 'profesional');
