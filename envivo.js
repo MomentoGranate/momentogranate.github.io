@@ -1,6 +1,6 @@
 // Números que cambian solos: la cuenta regresiva (cada segundo) y los de YouTube.
 // Con clave de YouTube se piden cada 30 segundos; sin clave, cada minuto se mira lo último que juntó la tarea automática.
-import { el, miles, quieto } from './util.js';
+import { el, miles, dia, quieto } from './util.js';
 import { D } from './datos.js';
 import { traerAhora } from './extras.js';
 import { YOUTUBE } from './claves.js';
@@ -20,7 +20,7 @@ export const cuentaAtras = (f, h) => { const hasta = Date.parse(`${f}T${h || '00
 const valor = (k) => vivo[k] ?? vivo.v[k];
 export const numeroVivo = (k, base, f = miles) => { const n = el('b', { 'data-vivo': k }); n.f = f; n.n = valor(k) ?? base; n.textContent = f(n.n); return n; };
 const contar = (n, a) => { const de = n.n; if (a === undefined || a === de) return; n.n = a; if (quieto() || document.hidden) { n.textContent = n.f(a); return; } const t0 = performance.now(), paso = (t) => { if (n.n !== a) return; const x = Math.min(1, (t - t0) / 900); n.textContent = n.f(Math.round(de + (a - de) * (1 - (1 - x) ** 3))); if (x < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
-export const textoVivo = () => { if (!vivo.t) return 'Buscando los números de ahora…'; const m = Math.round((Date.now() - vivo.t) / 6e4); return `YouTube: ${m < 1 ? 'actualizado recién' : m < 60 ? `actualizado hace ${m} min` : `actualizado hace ${Math.round(m / 60)} h`}`; };
+export const textoVivo = () => { if (!vivo.t) return `Números al ${dia(D.redesAl)}`; const m = Math.round((Date.now() - vivo.t) / 6e4); return `YouTube: ${m < 1 ? 'actualizado recién' : m < 60 ? `actualizado hace ${m} min` : `actualizado hace ${Math.round(m / 60)} h`}`; };
 export const avisoVivo = () => el('p', { class: 'vivo-aviso', 'data-aviso': true }, el('i', { 'aria-hidden': 'true' }), el('span', {}, textoVivo()));
 const repintar = () => { for (const n of document.querySelectorAll('[data-vivo]')) contar(n, valor(n.dataset.vivo)); for (const n of document.querySelectorAll('[data-aviso]')) { n.classList.toggle('fresco', !!vivo.t && Date.now() - vivo.t < 36e5); n.lastChild.textContent = textoVivo(); } };
 const pedir = async (que, id) => { const r = await fetch(`https://www.googleapis.com/youtube/v3/${que}?part=statistics&id=${id}&key=${YOUTUBE}`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return (await r.json()).items ?? []; };
