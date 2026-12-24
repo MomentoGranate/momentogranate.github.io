@@ -58,7 +58,7 @@ export const etapa = (j) => (!j.anios.length ? 'Sin partidos oficiales' : j.anio
 
 // Balance como lo cuenta el club: suma los no jugados y respeta el resultado oficial.
 let pilas = null, dePilas = null;
-export const primeros = () => { if (dePilas !== D) { dePilas = D; const c = new Map(); for (const j of D.J) { const n = j.n.split(' ')[0]; c.set(n, (c.get(n) ?? 0) + 1); } pilas = new Set([...c].filter((x) => x[1] > 2).map((x) => x[0])); } return pilas; };
+export const primeros = () => { if (dePilas !== D) { dePilas = D; const c = new Map(); for (const j of D.J) { const n = j.n.split(' ')[0]; c.set(n, (c.get(n) ?? 0) + 1); } pilas = new Set([...c].filter((x) => x[1] > 2).map((x) => x[0])).add('María'); } return pilas; };
 export function balance(ps) {
   const b = { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, nj: 0, sm: 0 };
   for (const x of ps) {
