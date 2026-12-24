@@ -23,6 +23,8 @@ const TRAZOS = {
   jugadores: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.5c.6-4 3.8-6 8-6s7.400 2 8 6',
   rivales: 'M5 4h6v7.500c0 3-1.500 4.800-3 5.800-1.500-1-3-2.800-3-5.800V4ZM13 6.700h6V14c0 3-1.500 4.800-3 5.800-1-.7-2-1.700-2.500-3.200',
   torneos: 'M7 4h10v5a5 5 0 0 1-10 0V4ZM7 5.500H3.500C3.500 9 5 10.500 7.300 10.800M17 5.500h3.500c0 3.500-1.500 5-3.800 5.300M12 14v4M8 20h8',
+  duelo: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.500 19c.4-3.500 2.500-5 5.500-5M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM21.500 19c-.4-3.500-2.500-5-5.500-5M12 4v16',
+  noticias: 'M4 5h13v14H6a2 2 0 0 1-2-2V5ZM17 9h3v8a2 2 0 0 1-2 2M7.500 9h6M7.500 12.500h6M7.500 16h4',
   menu: 'M4 6.500h16M4 12h16M4 17.500h16',
   buscar: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.300 15.300 20.500 20.500',
   volver: 'M14.500 5 7.500 12l7 7',
@@ -39,3 +41,21 @@ export const lista = (nombre, opciones, actual, alElegir) => {
   const op = ([v, t]) => el('option', { value: v, selected: String(v) === String(actual) }, t);
   return el('label', { class: 'campo' }, el('span', {}, nombre), el('select', { onchange: (e) => alElegir(e.target.value) }, opciones.map((o) => (Array.isArray(o) ? op(o) : el('optgroup', { label: o.grupo }, o.opciones.map(op))))));
 };
+
+// ---------- Imágenes ----------
+const NS_INI = (n) => n.split(/\s+/).filter((x) => /^[A-ZÁÉÍÓÚÑ]/.test(x)).map((x) => x[0]).slice(0, 2).join('');
+export const ruta = (x, chica) => `medios/${x.k}/${x.id}${chica ? '-m' : ''}.webp`;
+// Cuadradito para las listas: foto de la persona o escudo del club. Sin imagen, las iniciales.
+export const mini = (x) => el('span', { class: `mini ${x.k === 'r' ? 'esc' : ''}`, 'aria-hidden': 'true' }, x.foto ? el('img', { src: ruta(x, true), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.replaceWith(NS_INI(x.n)) }) : NS_INI(x.n));
+export const imagen = (x, clase = '', alt = '') => (x.foto ? el('img', { src: ruta(x), class: clase, alt, decoding: 'async', onerror: (e) => e.target.remove() }) : null);
+export const escudoLanus = (clase) => el('img', { src: 'medios/lanus/actual.webp', class: clase, alt: '', onerror: (e) => e.target.remove() });
+export const azar = (l) => l[Math.floor(Math.random() * l.length)];
+export const mezclar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Número estable para cada día: todos ven el mismo dato.
+export const delDia = (n, salto = 0) => { const h = new Date(), x = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) / 864e5 + salto; return n ? ((Math.imul(x, 2654435761) >>> 0) % n) : 0; };
+export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function papelitos() {
+  if (quieto()) return;
+  const c = el('div', { class: 'papelitos', 'aria-hidden': 'true' }, Array.from({ length: 60 }, (_, i) => el('i', { estilo: { left: `${Math.random() * 100}%`, 'animation-delay': `${Math.random() * 0.9}s`, 'animation-duration': `${1.8 + Math.random() * 1.6}s`, background: ['#7A1F2B', '#fff', '#FFAC33', '#A33A47'][i % 4], '--giro': `${Math.random() * 900 - 450}deg` } })));
+  document.body.append(c); setTimeout(() => c.remove(), 4500);
+}

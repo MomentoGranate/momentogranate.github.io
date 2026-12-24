@@ -14,11 +14,11 @@ export function preparar(d) {
   D = d; C = Object.fromEntries(d.campos.map((c, i) => [c, i]));
   D.anio = +d.ultimoPartido.slice(0, 4);
   D.T = d.torneos.map(([n, anio, cat, era, id, tipo, resultado, campania, titulo], i) => ({ i, id, n, anio, oficial: cat === 'Oficial', cat, era, tipo, resultado, campania, titulo, fam: cat === 'Oficial' ? familia(n, tipo) : '', ps: [] }));
-  const ent = (filas) => filas.map(([id, n, pais], i) => ({ i, id, n, pais, b: norm(n), ps: [] }));
-  D.R = ent(d.rivales); D.A = ent(d.arbitros); D.DT = ent(d.tecnicos); D.E = ent(d.estadios);
+  const ent = (filas, k) => filas.map(([id, n, pais, foto], i) => ({ i, id, n, pais, foto, k, b: norm(n), ps: [] }));
+  D.R = ent(d.rivales, 'r'); D.A = ent(d.arbitros, 'a'); D.DT = ent(d.tecnicos, 'dt'); D.E = ent(d.estadios, 'e');
   D.J = d.jugadores;
   P.length = 0;
-  D.J.forEach((j, i) => { j.i = i; j.ap = []; j.b = norm(j.n); });
+  D.J.forEach((j, i) => { j.i = i; j.k = 'j'; j.ap = []; j.b = norm(j.n); });
   d.partidos.forEach((x, i) => {
     const p = { i, id: x[0], f: x[1], hora: x[2], T: D.T[x[3]], inst: x[4], R: D.R[x[5]], cond: x[6], E: D.E[x[7]], gl: x[8], gr: x[9], sit: x[10], res: x[11], alargue: x[12], pl: x[13], pr: x[14], A: D.A[x[15]], DT: D.DT[x[16]], dtRival: x[17], esq: x[18], esqR: x[19], detalle: x[20], ap: x[21], goles: x[22], tarj: x[23] };
     p.anio = p.f ? +p.f.slice(0, 4) : p.T.anio;

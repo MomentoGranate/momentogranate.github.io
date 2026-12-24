@@ -1,6 +1,8 @@
-import { el, poner, icono } from './util.js';
+import { el, poner, icono, quieto } from './util.js';
 import { D, preparar } from './datos.js';
 import * as V from './vistas.js';
+import * as X from './extras.js';
+import { trivia, once } from './juegos.js';
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista'), cabecera = $('#cabecera'), abajo = $('#abajo');
@@ -13,11 +15,25 @@ async function deRed() {
   const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
   try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
-const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 2 ? d : null; } catch { return null; } };
+const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 3 ? d : null; } catch { return null; } };
 
 // ---------- Secciones ----------
-const SECCIONES = [
-  ['#inicio', 'Inicio', 'Buscador, temporada actual y efemérides'],
+const GRUPOS = [['Hoy', [
+  ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
+  ['#proximo', 'Próximos partidos', 'Fixture 2027 y previas'],
+  ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
+  ['#mg', 'Momento Granate', 'Transmisiones, programas y entrevistas'],
+  ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire'],
+]], ['Para jugar y compartir', [
+  ['#duelo', 'Mano a mano', 'Jugadores, técnicos, temporadas y rivales'],
+  ['#album', 'Figuritas', 'El álbum granate'],
+  ['#trivia', 'Trivia', 'Quién es, cuánto salió, quién hizo más'],
+  ['#once', 'Once ideal', 'Armá tu equipo y compartilo'],
+  ['#datos', 'Datos de color', 'Curiosidades listas para redes'],
+]], ['Lanús', [
+  ['#clasico', 'El clásico', 'Todo contra Banfield'],
+  ['#historia', 'La historia', 'Línea de tiempo con escudos y figuras'],
+  ['#hitos', 'Cerca de un récord', 'Lo que está por pasar'],
   ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús, con filtros'],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, cedidos y mercado'],
   ['#rivales', 'Rivales', 'Historial contra cada equipo'],
@@ -28,7 +44,8 @@ const SECCIONES = [
   ['#tecnicos', 'Técnicos', 'Rendimiento de cada uno'],
   ['#arbitros', 'Árbitros', 'Cómo le fue a Lanús con cada árbitro'],
   ['#estadios', 'Estadios', 'Resultados en cada cancha'],
-];
+]]];
+const SECCIONES = GRUPOS.flatMap((g) => g[1]);
 const RUTAS = {
   inicio: [V.inicio, '#inicio'], jugadores: [V.jugadores, '#jugadores'], j: [V.jugador, '#jugadores'], plantel: [V.plantel, '#plantel'],
   rivales: [(r) => V.entidades(r, 'r'), '#rivales'], r: [(r, id) => V.entidadFicha(r, 'r', id), '#rivales'],
@@ -37,24 +54,32 @@ const RUTAS = {
   estadios: [(r) => V.entidades(r, 'e'), '#estadios'], e: [(r, id) => V.entidadFicha(r, 'e', id), '#estadios'],
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
-  menu: [(r) => V.menu(r, SECCIONES), '#menu'],
+  menu: [(r) => V.menu(r, GRUPOS), '#menu'],
+  duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [X.clasico, '#clasico'],
+  proximo: [X.calendario, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#vivo'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
 };
-const BARRA = [['#inicio', 'Inicio', 'inicio'], ['#jugadores', 'Jugadores', 'jugadores'], ['#rivales', 'Rivales', 'rivales'], ['#torneos', 'Torneos', 'torneos'], ['#menu', 'Menú', 'menu']];
+const BARRA = [['#inicio', 'Inicio', 'inicio'], ['#jugadores', 'Jugadores', 'jugadores'], ['#duelo', 'Comparar', 'duelo'], ['#noticias', 'Noticias', 'noticias'], ['#menu', 'Menú', 'menu']];
+
+// Al entrar a una pantalla los números suben y las secciones aparecen. Con "reducir movimiento" queda todo quieto.
+function animar(raiz) {
+  if (quieto()) return;
+  for (const b of [...raiz.querySelectorAll('.cifra b')].slice(0, 8)) { const fin = b.textContent, n = Number(fin.replaceAll('.', '')); if (!/^[\d.]+$/.test(fin) || n < 8) continue; const t0 = performance.now(), paso = (t) => { if (!b.isConnected) return; const k = Math.min(1, (t - t0) / 650); b.textContent = k < 1 ? Math.round(n * (1 - (1 - k) ** 3)).toLocaleString('es-AR') : fin; if (k < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); setTimeout(() => { b.textContent = fin; }, 900); }
+}
 
 const alturas = new Map(); let donde = null, pasos = 0;
 function ruta() {
   if (!D) return;
   document.body.classList.add('activa');
-  const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'), [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
+  const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
   const raiz = el('div', { class: 'hoja' }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
-  poner(vista, raiz);
+  poner(vista, raiz); animar(raiz);
   const titulo = typeof nombre === 'string' ? nombre : SECCIONES.find((s) => s[0] === seccion)?.[1] ?? 'Menú';
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
   const enBarra = BARRA.some((b) => b[0] === seccion) ? seccion : '#menu', interna = id !== undefined;
   poner(cabecera, interna ? el('button', { class: 'redondo', type: 'button', 'aria-label': 'Volver', onclick: () => (pasos > 0 ? history.back() : (location.hash = seccion)) }, icono('volver')) : null,
     el('a', { href: '#inicio', class: 'nombre', 'aria-label': 'Momento Granate, ir al inicio' }, el('img', { src: 'logo.png', alt: '', width: 40 }), el('span', { class: 'tit' }, 'Momento Granate')),
-    el('nav', { class: 'lateral', 'aria-label': 'Secciones' }, SECCIONES.map(([h, t]) => el('a', { href: h, 'aria-current': h === seccion ? 'page' : null }, t))),
+    el('nav', { class: 'lateral', 'aria-label': 'Secciones' }, GRUPOS.map(([g, l]) => [el('small', {}, g), l.map(([h, t]) => el('a', { href: h, 'aria-current': h === seccion ? 'page' : null }, t))])),
     el('button', { class: 'redondo lupa', type: 'button', 'aria-label': 'Buscar', onclick: () => { if (location.hash.slice(1).split('/')[0] !== 'inicio') { history.pushState(null, '', '#inicio'); pasos++; donde = '#inicio'; ruta(); } scrollTo(0, 0); $('#buscar')?.focus(); } }, icono('buscar')));
   poner(abajo, BARRA.map(([h, t, i]) => el('a', { href: h, 'aria-current': h === enBarra ? 'page' : null }, icono(i), el('span', {}, t))));
 }
