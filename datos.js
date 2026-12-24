@@ -10,7 +10,16 @@ export const FAMILIAS = Object.entries(FAM);
 const familia = (n, tipo) => /Libertadores|Sudamericana|Conmebol|Suruga/.test(n) ? 'Internacional' : tipo === 'Copa' || /^(Copa|Supercopa)/.test(n) && !/Liga Profesional|Superliga|Maradona/.test(n) ? 'Nacional' : /Primera B|División B|Nacional B|División C|Intermedia/.test(n) ? 'Ascenso' : 'Primera';
 const PUESTO = (p) => /arquero/i.test(p) ? 'Arquero' : /back|lateral|defensor|central (d|i)|líbero/i.test(p) ? 'Defensor' : /half|centroj|volante|medio|media/i.test(p) ? 'Mediocampista' : /delantero|wing|extremo|puntero/i.test(p) ? 'Delantero' : '';
 
+// Época elegida en el selector: cambia qué torneos cuentan como oficiales y rehace las sumas.
+export let era = 'todo';
+export function fijarEra(v) {
+  if (v === era) return; era = v;
+  for (const t of D.T) t.oficial = t.cat === 'Oficial' && (v === 'todo' || (v === 'prof') === (t.era === 'profesional'));
+  sumarTodo();
+}
+
 export function preparar(d) {
+  era = 'todo';
   D = d; C = Object.fromEntries(d.campos.map((c, i) => [c, i]));
   D.anio = +d.ultimoPartido.slice(0, 4);
   D.T = d.torneos.map(([n, anio, cat, era, id, tipo, resultado, campania, titulo], i) => ({ i, id, n, anio, oficial: cat === 'Oficial', cat, era, tipo, resultado, campania, titulo, fam: cat === 'Oficial' ? familia(n, tipo) : '', ps: [] }));
@@ -27,6 +36,10 @@ export function preparar(d) {
     for (const e of [p.T, p.R, p.A, p.DT, p.E]) e?.ps.push(p);
     for (const a of p.ap) if (typeof a[0] === 'number') D.J[a[0]].ap.push([p, a]);
   });
+  sumarTodo();
+  D.plantel.forEach((p) => { if (p.j !== null) D.J[p.j].pl = p; });
+}
+function sumarTodo() {
   for (const j of D.J) {
     j.of = j.s.filter((f) => D.T[f[0]].oficial);
     j.t = sumar(j.of);
@@ -34,7 +47,6 @@ export function preparar(d) {
     j.arquero = j.t[C.arq] > 0 ? j.t[C.arq] * 2 > j.t[C.pj] : /arquero/i.test(j.pos);
     j.puesto = j.arquero ? 'Arquero' : PUESTO(j.pos);
   }
-  D.plantel.forEach((p) => { if (p.j !== null) D.J[p.j].pl = p; });
   D.puestos = { pj: posiciones((j) => j.t[C.pj]), g: posiciones((j) => (j.arquero ? 0 : j.t[C.g])) };
 }
 const posiciones = (f) => { const v = D.J.map(f).sort((a, b) => b - a), m = new Map(); v.forEach((x, i) => { if (!m.has(x)) m.set(x, i + 1); }); return m; };

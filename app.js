@@ -1,5 +1,6 @@
 import { el, poner, icono, quieto } from './util.js';
-import { D, preparar } from './datos.js';
+import { D, preparar, era, fijarEra } from './datos.js';
+import { traerOtros } from './otros.js';
 import * as V from './vistas.js';
 import * as X from './extras.js';
 import { trivia, once } from './juegos.js';
@@ -15,7 +16,7 @@ async function deRed() {
   const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
   try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
-const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 3 ? d : null; } catch { return null; } };
+const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 4 ? d : null; } catch { return null; } };
 
 // ---------- Secciones ----------
 const GRUPOS = [['Hoy', [
@@ -60,6 +61,12 @@ const RUTAS = {
 };
 const BARRA = [['#inicio', 'Inicio', 'inicio'], ['#jugadores', 'Jugadores', 'jugadores'], ['#duelo', 'Comparar', 'duelo'], ['#noticias', 'Noticias', 'noticias'], ['#menu', 'Menú', 'menu']];
 
+// Pantallas históricas: llevan el selector de época. Las del presente cuentan siempre todo.
+const CON_EPOCA = new Set(['jugadores', 'j', 'rivales', 'r', 'tecnicos', 'dt', 'arbitros', 'a', 'estadios', 'e', 'torneos', 'c', 'titulos', 'records', 'partidos', 'duelo', 'clasico', 'datos', 'album']);
+let epoca = 'todo'; try { epoca = localStorage.getItem('mg-epoca') ?? 'todo'; } catch { /* sin permiso para guardar */ }
+const EPOCAS = [['todo', 'Todo'], ['prof', 'Profesionalismo'], ['amat', 'Amateurismo']];
+const selector = () => el('div', { class: `epoca ${era}`, role: 'group', 'aria-label': 'Época' }, EPOCAS.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === era), onclick: () => { epoca = v; V.olvidarPeriodos(); try { localStorage.setItem('mg-epoca', v); } catch { /* sin permiso para guardar */ } ruta(); scrollTo(0, 0); } }, t)));
+
 // Al entrar a una pantalla los números suben y las secciones aparecen. Con "reducir movimiento" queda todo quieto.
 function animar(raiz) {
   if (quieto()) return;
@@ -71,9 +78,10 @@ function ruta() {
   if (!D) return;
   document.body.classList.add('activa');
   const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
+  const conEpoca = CON_EPOCA.has(clave); fijarEra(conEpoca && EPOCAS.some((x) => x[0] === epoca) ? epoca : 'todo');
   const raiz = el('div', { class: 'hoja' }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
-  poner(vista, raiz); animar(raiz);
+  poner(vista, conEpoca && selector(), raiz); animar(raiz);
   const titulo = typeof nombre === 'string' ? nombre : SECCIONES.find((s) => s[0] === seccion)?.[1] ?? 'Menú';
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
   const enBarra = BARRA.some((b) => b[0] === seccion) ? seccion : '#menu', interna = id !== undefined;
@@ -113,7 +121,7 @@ async function arrancar() {
   if (d) { preparar(d); ruta(); donde = location.hash; }
   await actualizar(t);
   donde = location.hash;
-  if (!D) sinDatos();
+  if (!D) sinDatos(); else setTimeout(traerOtros, 4000); // queda guardado para usarlo sin señal
 }
 let ultima = Date.now();
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); actualizar(await local().catch(() => null)); } });
