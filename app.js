@@ -7,6 +7,7 @@ import { rendimiento } from './rendimiento.js';
 import { torneos27 } from './temporada27.js';
 import { goles } from './goles.js';
 import { taller } from './taller.js';
+import { arrancar as numerosVivos } from './envivo.js';
 import { trivia, once } from './juegos.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,7 +21,7 @@ async function deRed() {
   const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
   try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
-const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 4 ? d : null; } catch { return null; } };
+const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 5 ? d : null; } catch { return null; } };
 
 // ---------- Secciones ----------
 const GRUPOS = [['Hoy', [
@@ -132,6 +133,7 @@ async function arrancar() {
   if (d) { preparar(d); ruta(); donde = location.hash; }
   await actualizar(t);
   donde = location.hash;
+  numerosVivos();
   if (!D) sinDatos(); else setTimeout(traerOtros, 4000); // queda guardado para usarlo sin señal
 }
 let ultima = Date.now();

@@ -2,6 +2,7 @@
 import { el, poner, norm, miles, dec, dia, plural, signo, botones, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
 import { D, C, P, era, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn } from './datos.js';
 import { cab, sec, nada, enlace, chip, cifra, dato, barra, resumen, fila, filas, listado, ranking, deJug, pestanas, estado, marcador, equipos, saldo, porCancha, extremos, actual, mas } from './vistas.js';
+import { cuentaAtras, numeroVivo, avisoVivo } from './envivo.js';
 import { otros, traerOtros, hayOtros, tecnicoDe, balanceM, jugadorPorRival, pieM, LANUS, ALCANCE } from './otros.js';
 import { placa, figurita as figuritaImg, enviar } from './compartir.js';
 
@@ -163,11 +164,11 @@ export function sumaOtros(R, nombre, corto) {
 }
 
 // ---------- Próximos partidos, previa y modo transmisión ----------
-export const fixture = () => D.fixture.map(([f, t, i, r, n, c, e], k) => ({ k, f, t, i, R: r === null ? null : D.R[r], n, c, e }));
+export const fixture = () => D.fixture.map(([f, t, i, r, n, c, e, h], k) => ({ k, f, t, i, R: r === null ? null : D.R[r], n, c, e, h }));
 export const proximo = () => fixture().find((x) => x.f && x.f >= hoyISO());
 const faltan = (f) => Math.round((Date.parse(f) - Date.parse(hoyISO())) / 864e5);
 const equipoCruce = (R, n, propio) => el('div', { class: 'lado' }, propio ? escudoLanus('esc-g') : R?.foto ? imagen(R, 'esc-g') : el('span', { class: 'esc-g letra' }, n[0]), el('b', { class: 'tit' }, n));
-export const cruceProximo = (x) => { const d = x.f && faltan(x.f), L = equipoCruce(null, 'Lanús', true), V = equipoCruce(x.R, x.n); return el('a', { href: `#previa/${x.k}`, class: 'proximo' }, x.c === 'V' ? V : L, el('div', { class: 'cuenta' }, !x.f ? el('b', {}, 'vs') : d > 0 ? [el('b', {}, d), el('span', {}, d > 1 ? 'días' : 'día')] : el('b', { class: 'hoy' }, 'Hoy')), x.c === 'V' ? L : V, el('div', { class: 'cuando-es' }, el('b', {}, `${x.t} · ${x.i}`), el('span', {}, x.f ? `Domingo ${dia(x.f)}, a confirmar` : 'Fecha y sede a confirmar'))); };
+export const cruceProximo = (x) => { const L = equipoCruce(null, 'Lanús', true), V = equipoCruce(x.R, x.n); return el('a', { href: `#previa/${x.k}`, class: 'proximo' }, x.c === 'V' ? V : L, x.f ? cuentaAtras(x.f, x.h) : el('div', { class: 'cuenta' }, el('b', {}, 'vs')), x.c === 'V' ? L : V, el('div', { class: 'cuando-es' }, el('b', {}, `${x.t} · ${x.i}`), el('span', {}, x.f ? (x.h ? `${dia(x.f)}, ${x.h} h` : `Domingo ${dia(x.f)}, día y hora a confirmar`) : 'Fecha y sede a confirmar'))); };
 export function calendario(raiz) {
   const f = fixture(); poner(raiz, cab('Fixture 2027', 'Liga Profesional y Copa Argentina'), el('div', { class: 'acciones' }, enlace('#torneos27', 'Tablas, cuadros y simulador', 'boton')), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), 'La fecha es la del domingo de cada jornada. El día y la hora exactos se definen más cerca. Falta sumar la Sudamericana.'),
     ['Torneo Apertura', 'Copa Argentina', 'Torneo Clausura'].map((t) => sec(t, el('ul', { class: 'lista' }, f.filter((x) => x.t === t).map((x) => { const b = x.R && balance(x.R.ps.filter((p) => p.T.oficial)); return el('li', {}, el('a', { href: `#previa/${x.k}`, class: 'hito' }, x.R ? mini(x.R) : el('span', { class: 'mini' }, x.n[0]), el('div', {}, el('div', { class: 'nom' }, x.c === 'V' ? `${x.n} vs. Lanús` : `Lanús vs. ${x.n}`), el('div', { class: 'sub' }, `${x.i} · ${x.f ? dia(x.f) : 'fecha a confirmar'} · ${b?.pj ? `${b.g}G ${b.e}E ${b.p}P, saldo ${signo(b.g - b.p)}` : 'nunca se enfrentaron'}`)), el('div', { class: 'n' }, x.c))); })))));
@@ -234,13 +235,13 @@ export const textuales = (l) => el('ul', { class: 'textuales' }, l.map((v) => { 
 export const cuadroVideo = (id, t, lista2) => el('iframe', { src: lista2 ? `https://www.youtube-nocookie.com/embed/videoseries?list=${lista2}` : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, title: t, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy' });
 const CANALES = [['Momento Granate', 'UCUtMxevjOKrHWaWqk7bj_Aw', '@momentogranate'], ['Fortaleza Granate', 'UCwGYCGUd1Xb5yt3MZqIr2VA', '@FGranaTV'], ['Sintonía Granate', 'UC704TSnWMwuMrZgenkEXRBQ', '@SintoniaGranate'], ['Lanús 2000', 'UCzPBSBlmsmauCI6u9DGMIWA', '@lanus2000tv'], ['Grana Deportivo', 'UCKZp0Mk2NzcygpTrK5ajTPA', '@Granadeportiv']];
 const ultimos = (c) => el('div', { class: 'pantalla' }, cuadroVideo('', `Últimos videos de ${c[0]}`, 'UU' + c[1].slice(2)));
-export const contadores = () => el('div', { class: 'redes' }, D.redes.filter((r) => r[0] === 'Momento Granate').map(([, , red, cuenta, u, n]) => el('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, el('b', {}, n >= 10000 ? `${dec(n / 1000, 1)} mil` : miles(n)), el('span', {}, red === 'YouTube' ? 'suscriptores' : 'seguidores'), el('small', {}, `${red} · ${cuenta}`))));
+export const contadores = () => el('div', { class: 'redes' }, D.redes.filter((r) => r[0] === 'Momento Granate').map(([, , red, cuenta, u, n]) => el('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, red === 'YouTube' ? numeroVivo('subs', n) : el('b', {}, n >= 10000 ? `${dec(n / 1000, 1)} mil` : miles(n)), el('span', {}, red === 'YouTube' ? 'suscriptores' : 'seguidores'), el('small', {}, `${red} · ${cuenta}`))), el('a', { href: 'https://www.youtube.com/@momentogranate', target: '_blank', rel: 'noopener noreferrer', class: 'ancha' }, numeroVivo('vistas', 2700230), el('span', {}, 'vistas en el canal'), el('small', {}, 'YouTube, todos los videos')));
 export function mg(raiz) {
   const de = (...t) => D.videos.filter((v) => t.includes(v[2])), charlas = [...de('entrevista'), ...de('programa').filter((v) => v[7])], g = [...agrupar(charlas.flatMap((v) => v[8].map((id) => [id, v])), (x) => x[0])].map(([id]) => D.J.find((x) => x.id === id)).filter(Boolean);
   const total = D.redes.filter((r) => r[0] === 'Momento Granate').reduce((s, r) => s + r[5], 0);
   // Lista con orden a elección, que se abre de a poco.
   const lista2 = (clave, l, antes) => { const e = estado('mg' + clave, { ord: 'vistas', n: 24 }), caja = el('div'); const pintar = () => { const o = e.ord === 'vistas' ? porVistas(l) : l; poner(caja, antes, botones('Ordenar', [['vistas', 'Más vistos'], ['nuevo', 'Más nuevos']], e.ord, (v) => { e.ord = v; e.n = 24; pintar(); }), videos(o.slice(0, e.n), true), mas(l.length - e.n, () => { e.n += 48; pintar(); })); }; pintar(); return caja; };
-  const T = { inicio: () => [sec('Nuestra comunidad', contadores(), el('p', { class: 'chica' }, `${miles(total)} sumando las cuatro cuentas, al ${dia(D.redesAl)}.`)), sec('Lo último del canal', ultimos(CANALES[0]), enlace('https://www.youtube.com/@momentogranate?sub_confirmation=1', 'Suscribite en YouTube', 'boton')),
+  const T = { inicio: () => [sec('Nuestra comunidad', contadores(), avisoVivo(), el('p', { class: 'chica' }, `${miles(total)} sumando las cuatro cuentas. Instagram, TikTok y X son del ${dia(D.redesAl)}: esas redes no dejan leerlos solos.`)), sec('Lo último del canal', ultimos(CANALES[0]), enlace('https://www.youtube.com/@momentogranate?sub_confirmation=1', 'Suscribite en YouTube', 'boton')),
       sec('Transmisiones más vistas', videos(porVistas(de('transmision')).slice(0, 4))), sec('Programas más vistos', videos(porVistas(de('programa')).slice(0, 4))), sec('Cortos más vistos', videos(porVistas(de('corto')).slice(0, 6))), sec('Pasaron por Momento Granate', el('div', { class: 'caras' }, g.map((j) => el('a', { href: `#j/${j.id}` }, j.foto ? imagen(j) : el('span', { class: 'letra' }, j.n[0]), el('span', {}, j.n)))))],
     transmisiones: () => { const l = de('transmision'), b = balance([...new Set(l.map((v) => v[4]).filter(Boolean))].map((id) => P.find((p) => p.id === id)).filter((p) => p.T.oficial)); return lista2('t', l, [el('p', {}, `Así le fue a Lanús en los ${b.pj} partidos oficiales transmitidos por el canal:`), resumen(b)]); },
     programas: () => lista2('p', de('programa')), entrevistas: () => lista2('e', charlas), textuales: () => textuales(D.videos.filter((v) => v[10])), cortos: () => lista2('c', de('corto')), partido: () => lista2('x', de('conferencia', 'reaccion', 'analisis', 'zona mixta', 'especial')),
@@ -253,9 +254,9 @@ const URL_NOTICIAS = 'https://raw.githubusercontent.com/MomentoGranate/momentogr
 let ahora = null;
 export const traerNoticias = async () => (await traerAhora())?.notas ?? [];
 // Lo que la tarea automática junta cada media hora: titulares y resultados de la liga.
-export async function traerAhora() {
-  if (ahora) return ahora; const c = await caches.open('mg-datos').catch(() => null);
-  try { const r = await fetch(URL_NOTICIAS, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); const t = await r.text(); ahora = JSON.parse(t); c?.put('noticias.json', new Response(t)); return ahora; } catch { const g = await c?.match('noticias.json'); return g ? g.json() : null; }
+export async function traerAhora(otraVez) {
+  if (ahora && !otraVez) return ahora; const c = await caches.open('mg-datos').catch(() => null);
+  try { const r = await fetch(URL_NOTICIAS, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); const t = await r.text(); ahora = JSON.parse(t); c?.put('noticias.json', new Response(t)); return ahora; } catch { const g = await c?.match('noticias.json'); return ahora ?? (g ? g.json() : null); }
 }
 const cuando = (f) => { const h = (Date.now() - new Date(f)) / 36e5; return h < 1 ? 'recién' : h < 24 ? `hace ${Math.floor(h)} h` : h < 48 ? 'ayer' : new Date(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }); };
 export const listaNoticias = (l) => el('ul', { class: 'noticias' }, l.map((n) => el('li', {}, el('a', { href: n.u, target: '_blank', rel: 'noopener noreferrer' }, el('span', { class: 'medio' }, n.m, el('small', {}, cuando(n.f))), el('b', {}, n.t)))));

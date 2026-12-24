@@ -13,7 +13,7 @@ const MEDIOS = [
 const limpio = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const campo = (x, c) => limpio(x.match(new RegExp(`<${c}[^>]*>([\\s\\S]*?)</${c}>`))?.[1] ?? '');
 const ARCHIVO = process.argv[2] ?? 'noticias.json';
-let antes = [], viejos = {}; try { const j = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')); antes = j.notas; viejos = j.resultados ?? {}; } catch {}
+let antes = [], viejos = {}, ytViejo = null; try { const j = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')); antes = j.notas; viejos = j.resultados ?? {}; ytViejo = j.yt ?? null; } catch {}
 const m = new Map(antes.map((n) => [n.u, n])), estado = {};
 await Promise.all(MEDIOS.map(async ([medio, url, todo]) => {
   try {
@@ -46,5 +46,14 @@ for (const [t, n] of cerca) {
     estado[`fecha ${t}${n}`] = 'ok';
   } catch (e) { estado[`fecha ${t}${n}`] = 'error ' + e.message; }
 }
+// Números públicos del canal de YouTube, tal como figuran en su página.
+let yt = ytViejo;
+try {
+  const r = await fetch('https://www.youtube.com/@momentogranate/about?hl=en', { headers: { 'user-agent': 'MomentoGranateNoticias/1.0', 'accept-language': 'en' }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(r.status);
+  const h = await r.text(), n = (k) => { const m = h.match(new RegExp(`"${k}":"([\\d.,]+) ?([KM]?)`)); return m ? Math.round(m[2] ? parseFloat(m[1].replace(',', '.')) * (m[2] === 'K' ? 1e3 : 1e6) : +m[1].replace(/\D/g, '')) : null; };
+  const y = { subs: n('subscriberCountText'), vistas: n('viewCountText'), videos: n('videoCountText') };
+  if (!y.subs || !y.vistas) throw new Error('sin números'); yt = { ...y, t: Date.now() }; estado.YouTube = y;
+} catch (e) { estado.YouTube = 'error ' + e.message; }
 console.log(estado, notas.length, Object.keys(resultados).length);
-if (JSON.stringify([notas, resultados]) !== JSON.stringify([antes, viejos])) fs.writeFileSync(ARCHIVO, JSON.stringify({ notas, resultados }));
+if (JSON.stringify([notas, resultados, yt]) !== JSON.stringify([antes, viejos, ytViejo])) fs.writeFileSync(ARCHIVO, JSON.stringify({ notas, resultados, yt }));
