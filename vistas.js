@@ -389,5 +389,5 @@ export function plantel(raiz) {
 }
 
 export function menu(raiz, grupos) {
-  poner(raiz, cab('Menú'), grupos.map(([g, l]) => sec(g, el('ul', { class: 'lista menu' }, l.map(([h, t, s]) => el('li', {}, el('a', { href: h }, el('div', { class: 'nom' }, t), el('div', { class: 'sub' }, s))))))));
+  poner(raiz, cab('Menú'), grupos.map(([g, l]) => sec(g, el('ul', { class: 'lista menu' }, l.map(([h, t, s, subs]) => el('li', {}, el('a', { href: h }, el('div', { class: 'nom' }, t), el('div', { class: 'sub' }, s)), subs && el('div', { class: 'atajos' }, subs.map(([x, n]) => el('a', { href: x }, n)))))))));
 }

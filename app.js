@@ -24,40 +24,27 @@ async function deRed() {
 const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 5 ? d : null; } catch { return null; } };
 
 // ---------- Secciones ----------
+// Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
-  ['#proximo', 'Próximos partidos', 'Fixture 2027 y previas'],
-  ['#torneos27', 'Torneos 2027', 'Tablas, promedios, cuadros y simulador'],
-  ['#goles', 'Los goles', 'Resúmenes en video de cada partido'],
+  ['#proximo', 'Temporada 2027', 'Partidos de Lanús, tablas y simulador', [['#proximo', 'Partidos de Lanús'], ['#torneos27', 'Tablas y torneos']]],
+  ['#plantel', 'Plantel y contratos', 'Vencimientos, cedidos y mercado'],
   ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
   ['#mg', 'Momento Granate', 'Transmisiones, programas y entrevistas'],
-]], ['Para trabajar', [
-  ['#taller', 'Taller', 'Guion, textos, placas, zócalos y calendario'],
-  ['#taller/planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'],
-  ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire'],
-]], ['Para jugar y compartir', [
-  ['#duelo', 'Mano a mano', 'Jugadores, técnicos, temporadas y rivales'],
-  ['#album', 'Figuritas', 'El álbum granate'],
-  ['#trivia', 'Trivia', 'Quién es, cuánto salió, quién hizo más'],
-  ['#once', 'Once ideal', 'Armá tu equipo y compartilo'],
-  ['#datos', 'Datos de color', 'Curiosidades listas para redes'],
 ]], ['Lanús', [
-  ['#clasico', 'El clásico', 'Todo contra Banfield'],
-  ['#historia', 'La historia', 'Línea de tiempo con escudos y figuras'],
-  ['#hitos', 'Cerca de un récord', 'Lo que está por pasar'],
-  ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús, con filtros'],
-  ['#rendimiento', 'Rendimiento', 'Todas las estadísticas, para ordenar'],
-  ['#plantel', 'Plantel y contratos', 'Vencimientos, cedidos y mercado'],
-  ['#rivales', 'Rivales', 'Historial contra cada equipo'],
-  ['#torneos', 'Campeonatos', 'Torneos, temporadas y competencias'],
-  ['#titulos', 'Títulos', 'Títulos, ascensos y subcampeonatos'],
-  ['#records', 'Récords', 'Goleadores, goleadas, rachas y marcas'],
-  ['#partidos', 'Partidos', 'Todos los partidos, con formación y goles'],
-  ['#tecnicos', 'Técnicos', 'Rendimiento de cada uno'],
-  ['#arbitros', 'Árbitros', 'Cómo le fue a Lanús con cada árbitro'],
-  ['#estadios', 'Estadios', 'Resultados en cada cancha'],
+  ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús y sus números', [['#jugadores', 'Jugadores'], ['#rendimiento', 'Rendimiento']]],
+  ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video']]],
+  ['#rivales', 'Rivales', 'Historial contra cada equipo', [['#rivales', 'Rivales'], ['#clasico', 'El clásico']]],
+  ['#tecnicos', 'Técnicos, árbitros y estadios', 'Cómo le fue a Lanús con cada uno', [['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
+  ['#historia', 'Historia', 'Línea de tiempo, torneos y títulos', [['#historia', 'Línea de tiempo'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos']]],
+  ['#records', 'Récords', 'Marcas, lo que está por pasar y curiosidades', [['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#datos', 'Datos de color']]],
+]], ['Nosotros', [
+  ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#taller/planilla', 'Planilla en vivo'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
+  ['#duelo', 'Juegos', 'Para jugar y compartir', [['#duelo', 'Mano a mano'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],
 ]]];
-const SECCIONES = GRUPOS.flatMap((g) => g[1]);
+const SECCIONES = GRUPOS.flatMap((g) => g[1]), categoria = (h) => SECCIONES.find((s) => s[0] === h || s[3]?.some((x) => x[0] === h));
+const nombreDe = (h) => categoria(h)?.[3]?.find((x) => x[0] === h)?.[1] ?? categoria(h)?.[1] ?? 'Menú';
+const subnav = (c, h) => el('nav', { class: 'subnav', 'aria-label': c[1] }, el('div', {}, c[3].map(([x, t]) => el('a', { href: x, 'aria-current': x === h ? 'page' : null }, t))));
 const RUTAS = {
   inicio: [V.inicio, '#inicio'], jugadores: [V.jugadores, '#jugadores'], j: [V.jugador, '#jugadores'], plantel: [V.plantel, '#plantel'],
   rivales: [(r) => V.entidades(r, 'r'), '#rivales'], r: [(r, id) => V.entidadFicha(r, 'r', id), '#rivales'],
@@ -69,7 +56,7 @@ const RUTAS = {
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
   menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [X.clasico, '#clasico'],
-  proximo: [X.calendario, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#vivo'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
+  proximo: [X.calendario, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
 };
 const BARRA = [['#inicio', 'Inicio', 'inicio'], ['#jugadores', 'Jugadores', 'jugadores'], ['#duelo', 'Comparar', 'duelo'], ['#noticias', 'Noticias', 'noticias'], ['#menu', 'Menú', 'menu']];
 
@@ -93,13 +80,14 @@ function ruta() {
   const conEpoca = CON_EPOCA.has(clave); fijarEra(conEpoca && EPOCAS.some((x) => x[0] === epoca) ? epoca : 'todo');
   const raiz = el('div', { class: 'hoja' }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
-  poner(vista, conEpoca && selector(), raiz); animar(raiz);
-  const titulo = typeof nombre === 'string' ? nombre : SECCIONES.find((s) => s[0] === seccion)?.[1] ?? 'Menú';
+  const cat = categoria(seccion);
+  poner(vista, conEpoca && selector(), id === undefined && cat?.[3] && cat[0] !== '#taller' && subnav(cat, seccion), raiz); animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
+  const titulo = typeof nombre === 'string' ? nombre : nombreDe(seccion);
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
-  const enBarra = BARRA.some((b) => b[0] === seccion) ? seccion : '#menu', interna = id !== undefined;
+  const enBarra = BARRA.some((b) => b[0] === seccion) ? seccion : cat?.[0] === '#jugadores' ? '#jugadores' : '#menu', interna = id !== undefined || clave === 'vivo';
   poner(cabecera, interna ? el('button', { class: 'redondo', type: 'button', 'aria-label': 'Volver', onclick: () => (pasos > 0 ? history.back() : (location.hash = seccion)) }, icono('volver')) : null,
     el('a', { href: '#inicio', class: 'nombre', 'aria-label': 'Momento Granate, ir al inicio' }, el('img', { src: 'logo.png', alt: '', width: 40 }), el('span', { class: 'tit' }, 'Momento Granate')),
-    el('nav', { class: 'lateral', 'aria-label': 'Secciones' }, GRUPOS.map(([g, l]) => [el('small', {}, g), l.map(([h, t]) => el('a', { href: h, 'aria-current': h === seccion ? 'page' : null }, t))])),
+    el('nav', { class: 'lateral', 'aria-label': 'Secciones' }, GRUPOS.map(([g, l]) => [el('small', {}, g), l.map(([h, t]) => el('a', { href: h, 'aria-current': h === cat?.[0] ? 'page' : null }, t))])),
     el('button', { class: 'redondo lupa', type: 'button', 'aria-label': 'Buscar', onclick: () => { if (location.hash.slice(1).split('/')[0] !== 'inicio') { history.pushState(null, '', '#inicio'); pasos++; donde = '#inicio'; ruta(); } scrollTo(0, 0); $('#buscar')?.focus(); } }, icono('buscar')));
   poner(abajo, BARRA.map(([h, t, i]) => el('a', { href: h, 'aria-current': h === enBarra ? 'page' : null }, icono(i), el('span', {}, t))));
 }
