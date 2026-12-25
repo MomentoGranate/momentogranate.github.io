@@ -1,4 +1,4 @@
-// Mapas de tiros y de calor. Los datos los marca Momento Granate tocando la cancha (Taller > Mapas): no hay una fuente abierta que los dé.
+// Mapas de tiros y de calor. Los tiros de 2026 son de Sofascore; el resto lo marca Momento Granate tocando la cancha (Taller > Mapas).
 // Medidas: x de 0 a 100, de izquierda a derecha mirando al arco que se ataca; y: 0 es ese arco y 100 el propio.
 import { el, poner, dia, plural, lista, botones, apellido } from './util.js';
 import { D, P, primeros, agrupar } from './datos.js';
@@ -15,7 +15,7 @@ const cerca = (a, b) => a && b && Math.abs(Date.parse(a) - Date.parse(b)) <= 10 
 const propias = (p, T = todos()) => T[p.id] ?? Object.values(T).find((x) => !x.id_partido && x.id_rival === p.R.id && x.torneo === p.T.n && cerca(x.fecha, p.f));
 export function marcasDe(p, T) {
   const t = D.tiros?.[p.id], c = D.toques?.[p.id], m = t && c ? null : propias(p, T), i = (id) => D.J.findIndex((j) => j.id === id);
-  return { tiros: t?.map(([eq, j, tipo, min, x, y]) => ({ eq, j, tipo, m: min, x, y })) ?? (m?.tiros ?? []).map((v) => ({ ...v, j: v.j ? i(v.j) : null })), toques: c?.map(([j, x, y]) => ({ j, x, y })) ?? (m?.toques ?? []).map((v) => ({ ...v, j: i(v.j) })), local: !t && !c && !!m };
+  return { tiros: t?.map(([eq, j, tipo, min, x, y, so]) => ({ eq, j, tipo, m: min, x, y, so })) ?? (m?.tiros ?? []).map((v) => ({ ...v, j: v.j ? i(v.j) : null })), toques: c?.map(([j, x, y]) => ({ j, x, y })) ?? (m?.toques ?? []).map((v) => ({ ...v, j: i(v.j) })), local: !t && !c && !!m };
 }
 
 // ---------- La cancha ----------
@@ -52,12 +52,12 @@ export function mapasPartido(p) {
   const pintar = () => { const l = tiros.filter((t) => String(t.eq) === e.eq && (!e.j || e.eq === '1' || String(t.j) === e.j)), quienes = [...agrupar(tiros.filter((t) => t.eq === 0 && t.j !== null && t.j >= 0), (t) => t.j)].sort((x, y) => y[1].length - x[1].length);
     if (tiros.length) poner(a, el('h3', {}, 'Tiros'), botones('Equipo', [['0', 'Lanús'], ['1', p.R.n]], e.eq, (v) => { e.eq = v; pintar(); }), e.eq === '0' && quienes.length > 1 && lista('Jugador', [['', 'Todos'], ...quienes.map(([j, x]) => [String(j), `${D.J[j].n} (${x.length})`])], e.j, (v) => { e.j = v; pintar(); }), l.length ? mapaTiros(l) : nada('Sin tiros marcados.'), l.length > 0 && el('div', { class: 'acciones' }, compartirBoton('Compartir el mapa', () => placaMapa({ titulo: e.eq === '1' ? p.R.n : e.j ? D.J[+e.j].n : 'Tiros de Lanús', sub: `${p.cond === 'V' ? `${p.R.n} ${p.gr}-${p.gl} Lanús` : `Lanús ${p.gl}-${p.gr} ${p.R.n}`}, ${dia(p.f)}`, pie: resumenTiros(l), tiros: l }), `tiros-${p.id}`)));
     const con = [...agrupar(toques, (t) => t.j)]; if (con.length) { e.jc ||= String(con[0][0]); const m = toques.filter((t) => String(t.j) === e.jc); poner(b, el('h3', {}, 'Mapa de calor'), lista('Jugador', con.map(([j, x]) => [String(j), `${D.J[j].n} (${x.length})`]), e.jc, (v) => { e.jc = v; pintar(); }), mapaCalor(m), el('div', { class: 'acciones' }, compartirBoton('Compartir el mapa', () => placaMapa({ titulo: D.J[+e.jc].n, sub: `Mapa de calor, ${dia(p.f)} contra ${p.R.n}`, pie: plural(m.length, 'toque', 'toques'), calor: calor(m) }), `calor-${p.id}`))); } };
-  pintar(); return sec('Mapas', avisoLocal(local), el('div', { class: 'dos' }, tiros.length > 0 && a, toques.length > 0 && b), el('p', { class: 'chica' }, 'Marcados por Momento Granate mirando el partido.'));
+  pintar(); return sec('Mapas', avisoLocal(local), el('div', { class: 'dos' }, tiros.length > 0 && a, toques.length > 0 && b), el('p', { class: 'chica' }, tiros.some((t) => t.so) ? 'Tiros: según Sofascore. El arco de arriba es el que ataca cada equipo.' : 'Marcados por Momento Granate mirando el partido.'));
 }
 export function mapasJugador(j, ps) {
   const T = todos(), l = ps.map((p) => marcasDe(p, T)), tiros = l.flatMap((m) => m.tiros.filter((t) => t.eq === 0 && t.j === j.i)), toques = l.flatMap((m) => m.toques.filter((t) => t.j === j.i)), n = (k) => l.filter((m) => m[k].some((t) => t.j === j.i && !t.eq)).length; if (!tiros.length && !toques.length) return null;
   const caja = (t, m, titulo, datos) => el('div', {}, el('h3', {}, titulo), m, el('p', { class: 'chica' }, t), el('div', { class: 'acciones' }, compartirBoton('Compartir el mapa', () => placaMapa({ titulo: j.n, sub: titulo, pie: t, ...datos() }), `${titulo.toLowerCase().replaceAll(' ', '-')}-${j.id}`)));
-  return sec('Mapas', avisoLocal(l.some((m) => m.local)), el('div', { class: 'dos' }, tiros.length > 0 && caja(`${resumenTiros(tiros)}, en ${plural(n('tiros'), 'partido marcado', 'partidos marcados')}`, mapaTiros(tiros), 'Mapa de tiros', () => ({ tiros })), toques.length > 0 && caja(`En ${plural(n('toques'), 'partido marcado', 'partidos marcados')}`, mapaCalor(toques), 'Mapa de calor', () => ({ calor: calor(toques) }))));
+  return sec('Mapas', avisoLocal(l.some((m) => m.local)), el('div', { class: 'dos' }, tiros.length > 0 && caja(`${resumenTiros(tiros)}, en ${plural(n('tiros'), 'partido', 'partidos')}`, mapaTiros(tiros), 'Mapa de tiros', () => ({ tiros })), toques.length > 0 && caja(`En ${plural(n('toques'), 'partido marcado', 'partidos marcados')}`, mapaCalor(toques), 'Mapa de calor', () => ({ calor: calor(toques) }))), tiros.some((t) => t.so) && el('p', { class: 'chica' }, 'Tiros: según Sofascore, desde 2026.'));
 }
 
 // ---------- Taller: marcar ----------
