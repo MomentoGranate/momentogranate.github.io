@@ -26,7 +26,7 @@ export function porAnio(j) {
 // ---------- Lo que hizo cada uno en el partido: pelota, botín, tarjetas y cambio ----------
 const dibujo = (clase, nombre, formas) => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', nombre); s.setAttribute('class', `dib ${clase}`); for (const [f, c] of formas) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', f); p.setAttribute('class', c); s.append(p); } return s; };
 export const pelota = (contra) => dibujo(contra ? 'pelota contra' : 'pelota', contra ? 'Gol en contra' : 'Gol', [['M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21Z', 'aro'], ['M12 7.200l4.600 3.300-1.800 5.400H9.200l-1.800-5.400ZM12 2v5M16.600 10.500l5-1.700M14.800 15.900l3 4.300M9.200 15.900l-3 4.300M7.400 10.500l-5-1.700', 'gajo']]);
-const botin = () => dibujo('botin', 'Asistencia', [['M1.500 7.500c1.800 1 3.800.8 5.500-.7l5.200 3.900c2.300 1.500 4.700 1.700 7 2.200 2.500.6 3.500 1.900 3.300 3.900H2.300c-.8-3-.9-6-.8-9.300Z', 'cuero'], ['M9.300 11.300l1.700-1.700M11.700 12.800l1.500-1.800', 'cordon'], ['M3 17.600h2.200l-.5 2.400H3.500ZM7 17.600h2.200l-.5 2.400H7.500ZM14 17.600h2.200l-.5 2.400h-1.200ZM18.500 17.600h2.200l-.5 2.400H19Z', 'tapon']]);
+const botin = () => dibujo('botin', 'Asistencia', [['M2 3.500h6.500l.8 3.600 4 4.400c1.600 1.500 3.600 1.900 5.600 2.300 2.300.5 3.600 1.800 3.600 4H2Z', 'cuero'], ['M9.700 11l2.600-2.200M12.300 13.200l2-2.400', 'cordon'], ['M3 18.600h3v2.400H3ZM8.500 18.600h3v2.400h-3ZM17.500 18.600h3v2.400h-3Z', 'tapon']]);
 export function loHizo(p, a) {
   const i = a[0], es = typeof i === 'number', c = [], veces = (n, f, t) => { if (n) c.push(el('span', { title: t }, f(), n > 1 && el('b', {}, `×${n}`))); };
   if (es) {
@@ -37,6 +37,15 @@ export function loHizo(p, a) {
   const sale = a[4] || (es && p.ap.some((x) => x[8] === i && x[1] === 1));
   if (sale) c.push(el('span', { class: 'sale', title: 'Salió' }, '▼', a[4] ? `${a[4]}'` : ''));
   return c.length ? el('span', { class: 'hizo' }, c) : null;
+}
+
+// Totales con dibujo: goles, asistencias, amarillas y rojas (y vallas invictas en los arqueros, con texto).
+export const totales = (s) => { const c = [[s[C.g], () => pelota(), 'goles'], [s[C.a], botin, 'asistencias'], [s[C.ta], () => el('i', { class: 'amarilla' }), 'amarillas'], [s[C.tr], () => el('i', { class: 'roja' }), 'rojas']].filter((x) => x[0]); return c.length ? el('span', { class: 'hechos' }, c.map(([n, f, t]) => el('span', { title: `${n} ${t}`, 'aria-label': `${n} ${t}` }, f(), miles(n)))) : null; };
+// Lo que pasó en un partido, en un renglón: quién hizo los goles de Lanús y cuántas tarjetas hubo.
+export function hechos(p) {
+  const g = [...agrupar(p.goles.filter((x) => x[0] === 0), (x) => x[2] || '')].map(([k, l]) => [typeof k === 'number' ? apellido(D.J[k].n, primeros()) : k, l]), t = p.tarj.filter((x) => x[0] === 0), am = t.filter((x) => !x[2]).length, ro = t.length - am;
+  if (!g.length && !t.length) return null;
+  return el('div', { class: 'hechos' }, g.map(([n, l]) => el('span', {}, pelota(l.every((x) => x[4])), `${n || 'Sin dato'}${l.length > 1 ? ` ×${l.length}` : ''}`)), am > 0 && el('span', { 'aria-label': `${am} amarillas de Lanús` }, el('i', { class: 'amarilla' }), am), ro > 0 && el('span', { 'aria-label': `${ro} rojas de Lanús` }, el('i', { class: 'roja' }), ro));
 }
 
 // Dónde va cada posición, de 0 a 100. Lanús ataca hacia arriba.

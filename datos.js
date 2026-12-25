@@ -57,14 +57,15 @@ const posiciones = (f) => { const v = D.J.map(f).sort((a, b) => b - a), m = new 
 export const oficiales = () => P.filter((p) => p.T.oficial);
 export const vacio = () => new Array(D.campos.length).fill(0);
 export const sumar = (filas) => filas.reduce((s, f) => { for (let i = 0; i < s.length; i++) s[i] += f[i + 1]; return s; }, vacio());
-// Ciclos en Lanús: se corta uno cuando pasa un año entero sin figurar en ningún partido oficial (ni en el banco),
-// o cuando entre dos partidos hay casi un año y en el medio figura en otro club.
+// Ciclos en Lanús: se corta uno cuando falta un año entero (ni en el banco) y figura en otro club, o cuando faltan dos o más.
+// Un año solo sin otro club se toma como lesión o falta de minutos (Loaiza, 2025). También corta casi un año sin jugar con otro club en el medio.
 export function ciclos(j) {
   const l = j.ap.filter(([p]) => p.T.oficial).map(([p]) => [p.anio, p.f]).sort((a, b) => a[0] - b[0] || (a[1] ?? '').localeCompare(b[1] ?? '')), r = [];
   let ant = null;
   for (const [a, f] of l) {
     const lejos = ant && a > ant[0] && f && ant[1] && new Date(f) - new Date(ant[1]) > 300 * 864e5 && j.otros.some(([n, de, ha]) => !/^Lanús/.test(n) && de && +de >= ant[0] && +(ha || de) <= a);
-    if (!ant || a - ant[0] > 1 || lejos) r.push([a, a]); else r.at(-1)[1] = a;
+    const falta = ant ? a - ant[0] - 1 : 0, otro = falta === 1 && j.otros.some(([n, de, ha]) => !/^Lanús/.test(n) && (!de || (+de <= a - 1 && +(ha || de) >= a - 1)));
+    if (!ant || falta > 1 || otro || lejos) r.push([a, a]); else r.at(-1)[1] = a;
     ant = [a, f];
   }
   return r;

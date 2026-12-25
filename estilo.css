@@ -416,3 +416,8 @@ textarea, .entrada { width: 100%; font: inherit; color: inherit; border: 1px sol
 .larga .nro.dorsal { color: var(--granate); font: 700 17px/1 var(--titulo); width: 24px; }
 .botin .cordon { stroke: #fff; stroke-width: 1.300; fill: none; } .entra { color: var(--gano); }
 @media (max-width: 350px) { .formada { aspect-ratio: 1 / 1.550; } }
+
+/* Escudos y dibujos en las listas */
+.partido .cruce { display: grid; grid-template-columns: 24px 1fr auto; gap: 3px 9px; align-items: center; margin-bottom: 4px; } .partido .cruce b { margin: 0; min-width: 20px; text-align: right; } .partido .cruce .mini { width: 24px; height: 24px; font-size: 12px; flex: none; background: none; } .partido .cruce .mini img { width: 100%; height: 100%; object-fit: contain; }
+.hechos { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; font-size: 14px; color: var(--tinta); } .hechos span { display: inline-flex; align-items: center; gap: 4px; } .hechos .dib { width: 16px; height: 16px; } .hechos i { margin: 0; width: 10px; height: 13px; } .sub .hizo { background: none; padding: 0 0 0 4px; gap: 6px; }
+.cuadro td a:has(.mini) { display: flex; align-items: center; gap: 8px; } .cuadro td .mini { width: 26px; height: 26px; font-size: 12px; flex: none; }
