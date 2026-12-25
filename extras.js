@@ -7,7 +7,7 @@ import { otros, traerOtros, hayOtros, tecnicoDe, balanceM, jugadorPorRival, pieM
 import { placa, figurita as figuritaImg, enviar } from './compartir.js';
 import { mesNoticias } from './meses.js';
 import { filtrar } from './piezas.js';
-import { comoLlega } from './temporada27.js';
+import { comoLlega, contraRival } from './temporada27.js';
 import { publicaciones, listaPosteos, propios } from './publicaciones.js';
 
 export const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
@@ -191,7 +191,7 @@ export function previa(raiz, k) {
   const x = fixture()[+k] ?? proximo(); if (!x) return false; const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j));
   const vid = D.videos.filter((v) => v[2] === 'transmision' && v[4] && ps.some((p) => p.id === v[4])).slice(0, 6), enPl = jugadoresEn(ps).filter((y) => act.has(y.j.i));
   poner(raiz, el('div', { class: 'afiche sin' }, cruceProximo(x)), cab('La previa', `${x.t} · ${x.i} · ${{ L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c]}`), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? 'Falta árbitro y TV.' : 'Falta día y hora exactos, árbitro y TV.'),
-    ps.length ? [resumen(balance(ps)), R && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', el('ul', { class: 'frases' }, frases(R, x.c).map((t) => el('li', {}, t)))), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), sumaOtros(R, x.n)], vid.length > 0 && sec('Nuestras transmisiones', videos(vid)));
+    ps.length ? [resumen(balance(ps)), R && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', el('ul', { class: 'frases' }, frases(R, x.c).map((t) => el('li', {}, t)))), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), contraRival(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), contraRival(R), sumaOtros(R, x.n)], vid.length > 0 && sec('Nuestras transmisiones', videos(vid)));
   return `Previa con ${x.n}`;
 }
 let candado = null;

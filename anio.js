@@ -5,11 +5,10 @@ import { cab, sec, nada, enlace, cifra, barra, fila, filas, filaT, ranking, marc
 import { afiche, compartirBoton } from './extras.js';
 import { promedio } from './estadisticas.js';
 import { placaLista } from './compartir.js';
+import { TRAMOS, tramo } from './tramos.js';
 
 // ---------- Cuentas (sin pantalla, para poder controlarlas aparte) ----------
-export const TRAMOS = ['1 a 15', '16 a 30', '31 a 45', '46 a 60', '61 a 75', '76 a 90', 'Alargue'];
 const minuto = (g) => (g[1] ? parseInt(g[1], 10) : null);
-const tramo = (m) => (m > 90 ? 6 : Math.max(0, Math.ceil(m / 15) - 1));
 export function cuentas(a) {
   const ps = P.filter((p) => p.T.oficial && p.T.anio === a), con = ps.filter((p) => p.jugado && p.gl !== null && p.gr !== null);
   const js = D.J.map((j) => ({ j, s: sumar(j.of.filter((f) => D.T[f[0]].anio === a)) })).filter((x) => x.s[C.pj]);

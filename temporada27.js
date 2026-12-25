@@ -84,3 +84,20 @@ export function comoLlega(R) {
   if (!l.length) return null;
   return sec(`Cómo llega ${R.n}`, el('div', { class: 'ultimos' }, l.map((x) => { const deL = club(x.l).R === R, d = deL ? x.gl - x.gv : x.gv - x.gl; return el('div', {}, chip(d > 0 ? 'G' : d < 0 ? 'P' : 'E'), escudo(club(deL ? x.v : x.l), 'mini'), el('b', {}, `${x.gl}-${x.gv}`), el('small', {}, dia(x.f).slice(0, 5))); })), el('p', { class: 'chica' }, 'Sus últimos partidos en la liga 2027.'));
 }
+
+// Lanús contra el rival, dato por dato: la liga 2026 (tablas de zonas y anual) o la 2027 cuando los dos hayan jugado.
+const de27 = (R) => { const l = partidos().filter((x) => x.gl !== null && x.gv !== null && x.de !== 'sim'), s = { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, ceros: 0, sin: 0, loc: [0, 0], vis: [0, 0] };
+  for (const x of l) for (const [i, a, b, k] of [[x.l, x.gl, x.gv, 'loc'], [x.v, x.gv, x.gl, 'vis']]) { const c = club(i); if (R ? c.R !== R : !c.yo) continue; s.pj++; s.gf += a; s.gc += b; const pt = a > b ? 3 : a === b ? 1 : 0; s[a > b ? 'g' : a === b ? 'e' : 'p']++; s[k][0] += pt; s[k][1] += 3; if (!b) s.ceros++; if (!a) s.sin++; }
+  s.puesto = posiciones(l).findIndex((x) => (R ? x.c.R === R : x.c.yo)) + 1; return s; };
+const de26 = (R) => { const i = R ? D.R.indexOf(R) : null, z = D.zonas26.filter((x) => (R ? x[3] === i : x[2] === 'Lanús')), s = { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0 }; for (const x of z) ['pj', 'g', 'e', 'p', 'gf', 'gc'].forEach((k, n) => { s[k] += x[4 + n]; }); s.puesto = D.anual26.findIndex((x) => (R ? x[1] === i : x[0] === 'Lanús')) + 1; return s; };
+export function contraRival(R) {
+  if (!R) return null;
+  const a27 = de27(null), b27 = de27(R), hay27 = a27.pj > 0 && b27.pj > 0, hay26 = D.zonas26.some((x) => x[3] === D.R.indexOf(R)); if (!hay27 && !hay26) return null;
+  const e = estado('contra-rival', { t: '' }), caja = el('div');
+  const pintar = () => { const t = hay27 && e.t !== '26' ? '27' : hay26 ? '26' : '27', [a, b] = t === '27' ? [a27, b27] : [de26(null), de26(R)], pts = (s) => s.g * 3 + s.e, x1 = (k) => (s) => s[k] / s.pj, pc = (v) => dec(v, 0) + '%';
+    // menos: true si gana el que tiene menos
+    const L = [['Puesto', (s) => s.puesto || null, (v) => v + '°', true], ['Puntos', pts, String], ['% de los puntos', (s) => (100 * pts(s)) / (3 * s.pj), pc], ['Ganados', (s) => s.g, String], ['Empatados', (s) => s.e, String, null], ['Perdidos', (s) => s.p, String, true], ['Goles por partido', x1('gf'), (v) => dec(v)], ['Recibidos por partido', x1('gc'), (v) => dec(v), true], ...(t === '27' ? [['Vallas invictas', (s) => s.ceros, String], ['Partidos sin hacer goles', (s) => s.sin, String, true], ['% de puntos de local', (s) => (s.loc[1] ? (100 * s.loc[0]) / s.loc[1] : null), pc], ['% de puntos de visitante', (s) => (s.vis[1] ? (100 * s.vis[0]) / s.vis[1] : null), pc]] : [])];
+    poner(caja, hay27 && hay26 && botones('Torneo', [['27', 'Liga 2027'], ['26', 'Liga 2026']], t, (v) => { e.t = v; pintar(); }), el('div', { class: 'stats' }, el('div', { class: 'stats-cab' }, el('span', {}, 'Lanús'), el('span', {}, R.n)), el('ul', {}, L.map(([n, f, m, menos]) => { const x = f(a), y = f(b); if (x === null || y === null) return null; const s = x + y, w = s ? (menos === true && n === 'Puesto' ? y : x) / s * 100 : 50, g = menos === null || x === y ? 0 : (x > y) !== (menos === true) ? 1 : 2; return el('li', {}, el('b', { class: g === 1 && 'gana' }, m(x)), el('span', {}, n), el('b', { class: g === 2 && 'gana' }, m(y)), el('div', { class: 'par2', 'aria-hidden': 'true' }, el('i', { estilo: { width: w + '%' } }), el('i', { estilo: { width: 100 - w + '%' } }))); }))),
+      el('p', { class: 'chica' }, t === '26' ? `Fase regular del Apertura y el Clausura 2026${a.pj === b.pj ? `, ${a.pj} partidos cada uno` : ''}. El puesto es el de la tabla anual. En negrita, el que está mejor.` : `Liga 2027: Lanús jugó ${a.pj} y ${R.n}, ${b.pj}. En negrita, el que está mejor.`)); };
+  pintar(); return sec(`Lanús y ${R.n}, dato por dato`, caja);
+}
