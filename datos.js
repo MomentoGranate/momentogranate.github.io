@@ -127,3 +127,21 @@ export function jugadoresEn(ps) {
 }
 export const agrupar = (ps, clave) => { const m = new Map(); for (const p of ps) { const k = clave(p); if (k === undefined || k === null) continue; m.has(k) ? m.get(k).push(p) : m.set(k, [p]); } return m; };
 export const edadEn = (nac, f) => { if (!nac || !f) return null; const [a, m, d] = nac.split('-').map(Number), [A, M, X] = f.split('-').map(Number); return A - a - (M < m || (M === m && X < d) ? 1 : 0); };
+
+// Los rivales que más goles le hicieron a Lanús. El club los escribe de varias maneras (con y sin acento o segundo nombre):
+// se juntan las que son seguro la misma persona. Un mismo nombre con más de diez años sin goles en el medio se toma como dos personas
+// (los De la Mata, padre e hijo), y el que figura solo con el apellido no se junta entre clubes distintos.
+const MISMO = { 'carlos desiderio peucelle': 'Carlos Peucelle', 'angel amadeo labruna': 'Ángel Labruna', 'angel labruna': 'Ángel Labruna', 'adolfo alfredo pedernera': 'Adolfo Pedernera', 'ermindo angel onega': 'Ermindo Onega', 'jose luis calderon': 'José Luis Calderón', 'jose l. calderon': 'José Luis Calderón', 'miguel converti': 'Miguel A. Converti', 'jose manuel moreno': 'José Moreno' };
+export function verdugos(ps) {
+  const m = new Map();
+  for (const p of ps) for (const g of p.goles) if (g[0] === 1 && !g[4] && typeof g[2] === 'string' && g[2]) { const n = MISMO[norm(g[2])] ?? g[2], k = / /.test(n) ? norm(n) : norm(n) + '|' + p.R.id; (m.get(k) ?? m.set(k, []).get(k)).push([n, p]); }
+  const r = [];
+  for (const l of m.values()) {
+    let t = [];
+    const cierra = () => { if (!t.length) return; const formas = porClave(t, (x) => x[0]), clubes = porClave(t, (x) => x[1].R); r.push({ n: formas.sort((a, b) => /[^\x00-\x7f]/.test(b[0]) - /[^\x00-\x7f]/.test(a[0]) || b[1] - a[1])[0][0], g: t.length, clubes, a: t[0][1].anio, z: t.at(-1)[1].anio, ps: [...new Set(t.map((x) => x[1]))] }); t = []; };
+    for (const x of l) { if (t.length && x[1].anio - t.at(-1)[1].anio > 10) cierra(); t.push(x); }
+    cierra();
+  }
+  return r.sort((a, b) => b.g - a.g || a.ps.length - b.ps.length || b.z - a.z);
+}
+const porClave = (l, f) => [...agrupar(l, f)].map(([k, x]) => [k, x.length]).sort((a, b) => b[1] - a[1]);

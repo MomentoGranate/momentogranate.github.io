@@ -2,7 +2,7 @@
 // los que llegan solos por internet y los que cada uno inventa en el simulador (quedan solo en su dispositivo).
 import { el, poner, dec, dia, signo, botones, lista, escudoLanus, mini } from './util.js';
 import { D } from './datos.js';
-import { cab, sec, nada, estado, pestanas, enlace } from './vistas.js';
+import { cab, sec, nada, chip, estado, pestanas, enlace } from './vistas.js';
 import { traerAhora, compartirBoton, hoyISO } from './extras.js';
 import { tablaAncha } from './tabla.js';
 import { tablaImg } from './compartir.js';
@@ -75,4 +75,12 @@ function cuadroCopa() {
       sec('El cuadro', el('p', { class: 'chica' }, 'Deslizá para ver las rondas. Tocá un equipo para hacerlo pasar y armá tu pronóstico: queda guardado solo en tu dispositivo.'), el('div', { class: 'grupo rondas', role: 'group', 'aria-label': 'Ir a una ronda' }, RONDAS.map(([, t], k) => el('button', { type: 'button', onclick: () => { const r = cq.children[k], l = r.querySelector('.llave.yo') ?? r.querySelector('.llave'); cq.scrollTo({ left: r.offsetLeft - cq.offsetLeft - 16 }); scrollTo(0, l.getBoundingClientRect().top + scrollY - innerHeight * 0.3); } }, t))), campeon && el('p', { class: 'duda' }, el('b', {}, `Tu campeón: ${campeon}`)), cq, Object.keys(sim).length > 0 && el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'boton claro', onclick: () => { sim = {}; guardar(COPA, sim); pintar(); } }, 'Borrar mi pronóstico'))), el('p', { class: 'chica' }, 'Sorteo del 22/12/2026. Fuentes: Mundo Ascenso y El Esquiú.')); cq.scrollLeft = x0;
   };
   pintar(); return caja;
+}
+
+// Los últimos cinco del rival en la liga 2027, cuando ya haya resultados cargados.
+export function comoLlega(R) {
+  if (!R) return null;
+  const l = partidos().filter((x) => x.gl !== null && x.gv !== null && x.de !== 'sim' && (club(x.l).R === R || club(x.v).R === R)).sort((a, b) => a.f.localeCompare(b.f)).slice(-5).reverse();
+  if (!l.length) return null;
+  return sec(`Cómo llega ${R.n}`, el('div', { class: 'ultimos' }, l.map((x) => { const deL = club(x.l).R === R, d = deL ? x.gl - x.gv : x.gv - x.gl; return el('div', {}, chip(d > 0 ? 'G' : d < 0 ? 'P' : 'E'), escudo(club(deL ? x.v : x.l), 'mini'), el('b', {}, `${x.gl}-${x.gv}`), el('small', {}, dia(x.f).slice(0, 5))); })), el('p', { class: 'chica' }, 'Sus últimos partidos en la liga 2027.'));
 }

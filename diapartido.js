@@ -2,11 +2,12 @@
 // (la fecha sin hora es la del domingo de la jornada y puede no ser la real). Para verlo antes: #inicio/partido
 import { el, poner, miles, plural, dia, mini, imagen, escudoLanus } from './util.js';
 import { D, C, P, oficiales, balance, jugadoresEn, agrupar } from './datos.js';
-import { sec, enlace, barra, filas, deJug, chip, marcador, equipos, actual, nada, cifra } from './vistas.js';
+import { sec, enlace, barra, filas, deJug, ultimos, listaVerdugos, marcador, equipos, actual, nada, cifra } from './vistas.js';
 import { fixture, proximo, cruceProximo, frases, hitosDe, filaHito, sumaOtros, traerNoticias, listaNoticias, hoyISO } from './extras.js';
 import { contadorYT } from './envivo.js';
 import { resumenesDe, tarjetas } from './goles.js';
 import { percha } from './museo.js';
+import { comoLlega } from './temporada27.js';
 
 export const partidoDeHoy = () => fixture().find((x) => x.f === hoyISO() && x.h) ?? null;
 // Bajas cargadas y amarillas del torneo en curso. Con cinco en el mismo torneo se cumple una fecha (regla de 2025; la de 2027 no se publicó).
@@ -34,7 +35,7 @@ function enfrentados(R, n, ps, b, cond) {
 
 export function diaDePartido(prueba) {
   const x = prueba ? proximo() : partidoDeHoy(); if (!x) return null;
-  const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], b = balance(ps), fin = P.find((p) => p.f === hoyISO() && p.T.oficial), act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j)), js = jugadoresEn(ps).filter((y) => act.has(y.j.i)), ult = oficiales().slice(-5).reverse();
+  const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], b = balance(ps), fin = P.find((p) => p.f === hoyISO() && p.T.oficial), act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j)), js = jugadoresEn(ps).filter((y) => act.has(y.j.i)), ult = oficiales();
   const gol = [...js].sort((a, c) => c.g - a.g || a.pj - c.pj)[0], vid = resumenesDe((p) => p.R === R && p.res === 'G').slice(0, 3), noti = el('div'), pasado = ps.filter((p) => p.gl > p.gr).at(-1), nueva = D.C.filter((c) => c.hasta > D.anio && c.para === 'Jugador');
   traerNoticias().then((l) => { const n = l.filter((y) => !['basquet', 'femenino', 'inferiores', 'otros'].includes(y.c)); if (n.length) poner(noti, sec('Lo último', listaNoticias(n.slice(0, 5)), enlace('#noticias', 'Todas las noticias', 'ver'))); });
   return [prueba && el('p', { class: 'duda' }, el('b', {}, 'Es una muestra. '), 'Así se va a ver el inicio el día que juegue Lanús. Se prende solo cuando se carga la hora del partido.'),
@@ -43,7 +44,7 @@ export function diaDePartido(prueba) {
     contadorYT(), el('div', { class: 'acciones' }, el('a', { class: 'boton', href: 'https://www.youtube.com/@momentogranate/live', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir nuestra transmisión'), enlace(`#previa/${x.k}`, 'La previa completa', 'boton claro')),
     ps.length > 0 && sec(`Contra ${x.n}`, enfrentados(R, x.n, ps, b, x.c), actual(ps) && el('p', {}, el('b', {}, 'Racha actual: '), actual(ps), '.'), b.nj > 0 && el('p', { class: 'chica' }, `Incluye ${plural(b.nj, 'partido no jugado', 'partidos no jugados')}, como los cuenta el club.`), enlace(`#r/${R.id}`, 'Ver el historial completo', 'ver')),
     R && sec('Para contar', el('ul', { class: 'frases' }, frases(R, x.c).slice(2).map((t) => el('li', {}, t)))),
-    sec('Cómo llega Lanús', el('div', { class: 'ultimos' }, ult.map((p) => el('a', { href: `#p/${p.id}`, 'aria-label': `${equipos(p)[0]} ${marcador(p)} ${equipos(p)[1]}` }, chip(p.res), mini(p.R), el('b', {}, marcador(p))))), el('p', { class: 'chica' }, `Los últimos cinco partidos oficiales, del más nuevo al más viejo. Último: ${dia(ult[0].f)}.`)),
+    sec('Cómo llega Lanús', ultimos(ult), comoLlega(R)),
     hitosDe(6).length > 0 && sec('Lo que puede pasar hoy', el('ul', { class: 'lista' }, hitosDe(6).map(filaHito))),
     js.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(js, 'pj', 'PJ', 5)))),
     verDisponibles().slice(0, 2), sumaOtros(R, x.n),
