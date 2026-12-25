@@ -50,9 +50,7 @@ function sumarTodo() {
     j.arquero = j.t[C.arq] > 0 ? j.t[C.arq] * 2 > j.t[C.pj] : /arquero/i.test(j.pos);
     j.puesto = j.arquero ? 'Arquero' : PUESTO(j.pos);
   }
-  D.puestos = { pj: posiciones((j) => j.t[C.pj]), g: posiciones((j) => (j.arquero ? 0 : j.t[C.g])) };
 }
-const posiciones = (f) => { const v = D.J.map(f).sort((a, b) => b - a), m = new Map(); v.forEach((x, i) => { if (!m.has(x)) m.set(x, i + 1); }); return m; };
 
 export const oficiales = () => P.filter((p) => p.T.oficial);
 export const vacio = () => new Array(D.campos.length).fill(0);

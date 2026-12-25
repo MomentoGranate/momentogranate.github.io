@@ -1,6 +1,6 @@
 // Las estadísticas de cada jugador en cada partido: todos los de un partido, y todos los partidos de uno.
 import { el, poner, miles, dia, signo, lista, mini, plural } from './util.js';
-import { D } from './datos.js';
+import { D, P, FAMILIAS, agrupar, balance } from './datos.js';
 import { sec, nada, estado, chip, marcador } from './vistas.js';
 import { mientras } from './ficha.js';
 import { tablaAncha, bajar, aCsv } from './tabla.js';
@@ -21,15 +21,20 @@ export function jugadoresDe(p) {
   return sec('Jugador por jugador', tablaAncha({ cols, filas: l, e, grupos: (o) => [['Titulares', o.filter((x) => x.tit)], ['Ingresaron', o.filter((x) => !x.tit)]].filter((g) => g[1].length), nombre: (x) => el('a', { href: `#j/${n(x).id}` }, el('span', { class: 'nro dorsal' }, x.a[5]), mini(n(x)), el('span', {}, n(x).n)) }), siglas(cols));
 }
 
-export function partidoAPartido(j) {
-  const anios = [...new Set(j.ap.filter(([p, a]) => p.T.oficial && a[1] !== 2).map(([p]) => p.anio))].reverse(); if (!anios.length) return nada('Sin partidos oficiales.');
-  const e = estado(`pap-${j.id}`, { per: String(anios[0]) }), caja = el('div');
+// per: con qué período abre. Sin eso, el último año que jugó.
+export function partidoAPartido(j, per) {
+  const todos = j.ap.filter(([p, a]) => p.T.oficial && a[1] !== 2), anios = [...new Set(todos.map(([p]) => p.anio))].reverse(); if (!anios.length) return nada('Sin partidos oficiales.');
+  const e = estado(`pap-${per ?? ''}${j.id}`, { per: per ?? String(anios[0]), comp: '', cond: '', riv: '' }), caja = el('div'), pone = (k) => (v) => { e[k] = v; e.n = 40; pintar(); };
+  const rivales = [...agrupar(todos, ([p]) => p.R)].sort((a, b) => a[0].n.localeCompare(b[0].n, 'es')), comps = FAMILIAS.filter(([k]) => todos.some(([p]) => p.T.fam === k));
   const pintar = () => {
-    const l = j.ap.filter(([p, a]) => p.T.oficial && a[1] !== 2 && (e.per === 'todo' || p.anio === +e.per)).map(([p, a]) => hoja(p, a)), datos = conDatos(l), cols = [{ k: 'f', t: 'FECHA', n: 'Fecha', v: (x) => x.p.i, f: (i) => { const f = l.find((x) => x.p.i === i).p.f; return e.per === 'todo' ? dia(f) : dia(f).slice(0, 5); } }, ...datos];
-    poner(caja, anios.length > 1 && lista('Período', [['todo', 'Toda su etapa en Lanús'], ...anios.map((a) => [String(a), String(a)])], e.per, (v) => { e.per = v; e.n = 40; pintar(); }),
-      el('p', { class: 'chica' }, `${plural(l.length, 'partido', 'partidos')}. Deslizá la tabla para ver todo.`),
-      tablaAncha({ cols, filas: l, e, titulo: 'Partido', nombre: (x) => el('a', { href: `#p/${x.p.id}`, class: 'contra' }, mini(x.p.R), el('span', {}, `${x.p.cond === 'V' ? 'en ' : ''}${x.p.R.n}`, el('small', {}, chip(x.p.res), ` ${marcador(x.p)} · ${x.tit ? 'titular' : 'ingresó'}`))) }),
-      siglas(datos), el('button', { type: 'button', class: 'boton claro', onclick: () => bajar(`${j.id}-${e.per}.csv`, aCsv(datos, [...l].reverse(), (x) => `${x.p.f} ${x.p.R.n} ${marcador(x.p)}`)) }, 'Bajar para Excel'));
+    const l = todos.filter(([p]) => (e.per === 'todo' || p.anio === +e.per) && (!e.comp || p.T.fam === e.comp) && (!e.cond || p.cond === e.cond) && (!e.riv || p.R.id === e.riv)).map(([p, a]) => hoja(p, a)), datos = conDatos(l), s = (k) => l.reduce((n, x) => n + (x[k] ?? 0), 0), b = balance(l.map((x) => x.p));
+    const cols = [{ k: 'f', t: 'FECHA', n: 'Fecha', v: (x) => x.p.i, f: (i) => { const f = P[i].f; return e.per === 'todo' ? dia(f) : dia(f).slice(0, 5); } }, ...datos];
+    poner(caja, el('div', { class: 'filtros' }, lista('Período', [['todo', 'Todo en Lanús'], ...anios.map((a) => [String(a), String(a)])], e.per, pone('per')), lista('Rival', [['', 'Todos'], ...rivales.map(([r, q]) => [r.id, `${r.n} (${q.length})`])], e.riv, pone('riv')),
+      comps.length > 1 && lista('Competencia', [['', 'Todas'], ...comps], e.comp, pone('comp')), lista('Cancha', [['', 'Todas'], ['L', 'De local'], ['V', 'De visitante'], ['N', 'Neutral']], e.cond, pone('cond'))),
+      !l.length ? nada('No jugó partidos con esos filtros.') : [
+        el('p', {}, el('b', {}, plural(l.length, 'partido', 'partidos')), `: ${b.g} ganados, ${b.e} empatados y ${b.p} perdidos. `, j.arquero ? plural(l.filter((x) => x.p.gr === 0).length, 'partido sin goles en contra', 'partidos sin goles en contra') : `${plural(s('g'), 'gol', 'goles')} y ${plural(s('as'), 'asistencia', 'asistencias')}`, '.'),
+        tablaAncha({ cols, filas: l, e, titulo: 'Partido', nombre: (x) => el('a', { href: `#p/${x.p.id}`, class: 'contra' }, mini(x.p.R), el('span', {}, `${x.p.cond === 'V' ? 'en ' : ''}${x.p.R.n}`, el('small', {}, chip(x.p.res), ` ${marcador(x.p)} · ${x.tit ? 'titular' : 'ingresó'}`))) }),
+        siglas(datos), el('button', { type: 'button', class: 'boton claro', onclick: () => bajar(`${j.id}-${e.per}.csv`, aCsv(datos, [...l].reverse(), (x) => `${x.p.f} ${x.p.R.n} ${marcador(x.p)}`)) }, 'Bajar para Excel')]);
   };
   pintar(); return caja;
 }

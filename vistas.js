@@ -1,5 +1,6 @@
 import { susGoles, estadisticasDe } from './ficha.js';
 import { mapasPartido, mapasJugador } from './mapas.js';
+import { enLaHistoria } from './puestos.js';
 import { jugadoresDe, partidoAPartido } from './porpartido.js';
 import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
 import { D, C, P, era, FAMILIAS, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, filaEn, verdugos } from './datos.js';
@@ -193,7 +194,6 @@ export function jugador(raiz, id) {
   };
   const vs = [...agrupar(of, ([p]) => p.R)].map(([r, x]) => { const q = x.map((y) => y[0]); return { r, q, b: balance(q), g: q.reduce((s, p) => s + golesDe(p, j.i), 0) }; });
   const victima = [...vs].sort((a, b) => b.g - a.g || a.q.length - b.q.length)[0];
-  const puesto = (k, v, txt) => { const n = D.puestos[k].get(v); return v > 0 && n <= 50 ? `${n}° ${txt}` : null; };
   const suma = (x) => (x ? `${dia(x.f)}, vs. ${x.R.n}` : null);
   const notas = porVistas(D.videos.filter((v) => v[8].includes(j.id))).sort((a, b) => (b[2] === 'entrevista' || b[2] === 'programa') - (a[2] === 'entrevista' || a[2] === 'programa')), dichos = notas.filter((v) => v[10] && v[8].length === 1), victimaDe = () => (victima?.r ?? D.R[0]).id;
   const enVideo = deJugador(j), jugo = of.filter(([, a]) => a[1] !== 2), m5 = new Map(jugo);
@@ -204,11 +204,11 @@ export function jugador(raiz, id) {
     mg: () => { const caja = el('div'); let n = 12; const pintar = () => poner(caja, dichos.length > 0 && sec('Lo que dijo', textuales(dichos)), sec('Videos', videos(notas.slice(0, n)), mas(notas.length - n, () => { n += 24; pintar(); }))); pintar(); return caja; },
     resumen: () => [
       ...j.rev.map((r) => el('p', { class: 'duda' }, el('b', {}, 'Verificar. '), r + '.')),
+      enLaHistoria(j),
       ganados.length > 0 && sec('Títulos y ascensos', el('div', { class: 'estrellas' }, ganados.sort((a, b) => a.anio - b.anio).map((x) => enlace(`#t/${x.id}`, [el('b', {}, x.anio), el('span', {}, x.n)], x.titulo))), el('p', { class: 'chica' }, 'Torneos ganados en los que jugó al menos un partido.')),
       j.pl?.sit === 'plantel' && jugo.length > 4 && sec('Sus últimos cinco', ultimos(jugo.map((x) => x[0]), (p) => { const a = m5.get(p); return el('small', {}, a[2] ? `${a[2]}'` : a[1] === 0 ? 'Titular' : 'Ingresó', ' ', loHizo(p, a)); })),
       j.anios.length > 2 && sec('Año por año', porAnio(j)),
       sec('Números', el('dl', { class: 'datos' },
-        dato('En la historia', [puesto('pj', t[C.pj], 'en partidos'), !A && puesto('g', t[C.g], 'en goles')].filter(Boolean).join(' y ')),
         dato('Minutos', t[C.min] ? miles(t[C.min]) + (t[C.sinMin] ? ' (incompleto)' : '') : null), dato(A ? 'Recibidos por partido' : 'Goles por partido', t[C.pj] ? dec(t[A ? C.gc : C.g] / t[C.pj]) : null),
         !A && t[C.g] ? dato('Minutos por gol', !t[C.sinMin] && miles(Math.round(t[C.min] / t[C.g]))) : null, t[C.pen] ? dato('Goles de penal', miles(t[C.pen])) : null, dato('Penales errados', j.penErrados && miles(j.penErrados)), dato('Veces capitán', j.capitan && miles(j.capitan)), A && t[C.g] ? dato('Goles', miles(t[C.g])) : null, A ? dato('% de vallas invictas', t[C.arq] ? dec((100 * t[C.vi]) / t[C.arq], 0) + '%' : null) : null,
         t[C.pj] > 0 && dato('Tarjetas', `${plural(t[C.ta], 'amarilla', 'amarillas')}, ${plural(t[C.tr], 'roja', 'rojas')}`), t[C.pj] > 0 && dato('Ingresó desde el banco', miles(t[C.pj] - t[C.tit])),

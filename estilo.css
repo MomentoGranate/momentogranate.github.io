@@ -442,3 +442,14 @@ textarea, .entrada { width: 100%; font: inherit; color: inherit; border: 1px sol
 /* Partido por partido */
 .cuadro.larga .contra small { display: block; margin-top: 3px; color: var(--suave); font-size: 13px; font-weight: 400; }
 .cuadro.larga .contra .chip { width: 20px; height: 20px; font-size: 13px; line-height: 20px; border-radius: 4px; }
+
+/* Puestos en la historia y plantel en Rendimiento */
+.lugares { display: grid; gap: 8px; } @media (min-width: 900px) { .lugares { grid-template-columns: 1fr 1fr; align-items: start; } }
+.lugares details { background: #fff; border-left: 5px solid var(--granate); } .lugares summary { display: grid; grid-template-columns: 62px 1fr 14px; gap: 10px; align-items: center; padding: 10px 12px; cursor: pointer; list-style: none; } .lugares summary::-webkit-details-marker { display: none; }
+.lugares summary::after { content: ''; width: 8px; height: 8px; border: solid var(--granate); border-width: 0 2px 2px 0; transform: rotate(45deg); } .lugares details[open] summary::after { transform: rotate(-135deg); }
+.lugares summary > .tit { font-size: 34px; line-height: 1; color: var(--granate); } .lugares small { display: block; margin-top: 2px; color: var(--suave); font-size: 14px; }
+.lugares ol { list-style: none; margin: 0; padding: 0 12px 8px; } .lugares li { display: grid; grid-template-columns: 38px 32px 1fr auto; gap: 8px; align-items: center; min-height: 44px; border-top: 1px solid var(--linea); } .lugares li .mini { width: 30px; height: 30px; } .lugares li.suyo { color: var(--granate); } .lugares details .chica { margin: 0; padding: 0 12px 10px; }
+.marca { padding: 10px 12px; border-left: 5px solid var(--oro); background: #fff; font-weight: 600; }
+.elige { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.15; text-align: left; cursor: pointer; }
+.elegido { display: flex; align-items: center; gap: 12px; margin: 14px 0 8px; } .elegido h2 { flex: 1; margin: 0; }
+.marca { margin: 0 0 8px; }

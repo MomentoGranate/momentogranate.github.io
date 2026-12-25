@@ -5,6 +5,7 @@ import { cab, nada, estado } from './vistas.js';
 import { PUESTOS, porPuesto, puestoDe } from './carrera.js';
 import { filtrar } from './piezas.js';
 import { enCancha } from './ficha.js';
+import { partidoAPartido } from './porpartido.js';
 import { tablaAncha, bajar, aCsv } from './tabla.js';
 
 const pct = (v) => `${dec(v, 0)}%`, d2 = (v) => dec(v, 2);
@@ -22,10 +23,30 @@ const columnas = (arq, modo, x0 = true) => {
 const dorsal = (j, va, hoy) => { if (hoy && j.pl?.num) return j.pl.num; const m = new Map(); for (const [p, a] of j.ap) if (a[1] !== 2 && a[5] && va(p)) m.set(a[5], (m.get(a[5]) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
 const AGR = [['si', 'Por posición'], ['no', 'Todos juntos']];
 // l: [{ j, s }]. va: qué torneos mirar para saber de qué jugó cada uno.
-const tabla = (l, cols, e, va, vaP, hoy) => tablaAncha({ cols, filas: l, e, grupos: e.agr === 'si' ? (o) => porPuesto(o, va) : null, nombre: (x) => el('a', { href: `#j/${x.j.id}` }, el('span', { class: 'nro dorsal' }, (x.d ??= dorsal(x.j, vaP, hoy))), mini(x.j), el('span', {}, x.j.n)) });
+const tabla = (l, cols, e, va, vaP, hoy, elegir) => tablaAncha({ cols, filas: l, e, grupos: e.agr === 'si' ? (o) => porPuesto(o, va) : null, nombre: (x) => el(elegir ? 'button' : 'a', elegir ? { type: 'button', class: 'elige', onclick: () => elegir(x.j) } : { href: `#j/${x.j.id}` }, el('span', { class: 'nro dorsal' }, (x.d ??= dorsal(x.j, vaP, hoy))), mini(x.j), el('span', {}, x.j.n)) });
 const siglas = (cols) => el('p', { class: 'chica' }, cols.map((x) => `${x.t}: ${x.n.toLowerCase()}`).join('. '), '. A la izquierda, el dorsal que más usó.');
 
+// El plantel actual con todo lo que jugó en Lanús. Al elegir a uno se ven sus partidos, uno por uno.
+function delPlantel() {
+  const e = estado('rend-plantel', { j: '', comp: '', dt: '', modo: 'total', agr: 'si' }), caja = el('div'), pone = (k) => (v) => { e[k] = v; pintar(); };
+  const pl = D.J.filter((j) => j.pl?.sit === 'plantel' && j.t[C.pj]).sort((a, b) => a.n.localeCompare(b.n, 'es')), sin = D.plantel.filter((p) => p.sit === 'plantel').length - pl.length;
+  const dts = [...agrupar(pl.flatMap((j) => j.ap.filter(([p, a]) => p.T.oficial && a[1] !== 2).map(([p]) => p)), (p) => p.DT)].filter(([d]) => d).sort((a, b) => Math.max(...b[1].map((p) => p.i)) - Math.max(...a[1].map((p) => p.i)));
+  const pintar = () => {
+    const j = pl.find((x) => x.id === e.j), quien = lista('Jugador', [['', 'Todo el plantel'], ...pl.map((x) => [x.id, `${x.n} (${x.t[C.pj]})`])], j ? e.j : '', pone('j'));
+    if (j) { poner(caja, el('div', { class: 'elegido' }, mini(j), el('h2', { class: 'tit' }, j.n), el('a', { href: `#j/${j.id}`, class: 'ver' }, 'Ver su ficha')), quien, partidoAPartido(j, 'todo')); return; }
+    const va = (t) => t.oficial && (!e.comp || t.fam === e.comp), vaP = (p) => va(p.T) && (!e.dt || p.DT?.id === e.dt), l = pl.map((x) => ({ j: x, va: vaP, s: filaEn(x, vaP) })).filter((x) => x.s[C.pj]), cols = columnas(false, e.modo);
+    poner(caja, el('div', { class: 'filtros' }, quien, lista('Competencia', [['', 'Todas'], ...FAMILIAS], e.comp, pone('comp')), lista('Técnico', [['', 'Todos'], ...dts.map(([d]) => [d.id, d.n])], e.dt, pone('dt')), lista('Mostrar', [['total', 'Totales'], ['pj', 'Por partido'], ['90', 'Cada 90 minutos']], e.modo, pone('modo'))),
+      botones('Orden', AGR, e.agr, pone('agr')), el('p', { class: 'chica' }, `${plural(l.length, 'jugador', 'jugadores')}, con todos sus partidos oficiales en Lanús. Tocá un nombre para verlos uno por uno.`),
+      l.length ? tabla(l, cols, e, va, vaP, true, (x) => { e.j = x.id; pintar(); caja.scrollIntoView({ block: 'start' }); }) : nada('No hay jugadores con esos filtros.'), siglas(cols), sin > 0 && el('p', { class: 'chica' }, `${sin === 1 ? 'Falta uno del plantel que todavía no jugó' : `Faltan ${sin} del plantel que todavía no jugaron`} partidos oficiales en Lanús.`));
+  };
+  pintar(); return caja;
+}
+
 export function rendimiento(raiz) {
+  const v = estado('rend-vista', { v: 'temp' }), caja = el('div'), ver = () => poner(caja, botones('Qué ver', [['temp', 'Por temporada'], ['plantel', 'Plantel actual']], v.v, (x) => { v.v = x; ver(); }), v.v === 'plantel' ? delPlantel() : porTemporada());
+  poner(raiz, cab('Rendimiento', `Partidos oficiales en Lanús, hasta el ${dia(D.ultimoPartido)}`), caja); ver();
+}
+function porTemporada() {
   const e = estado('rend', { per: String(D.anio), quien: 'todos', comp: '', modo: 'total', pos: '', dt: '', agr: 'si' }), filtros = el('div', { class: 'filtros' }), arriba = el('div'), cuerpo = el('div');
   const pone = (k) => (v) => { e[k] = v; if (k === 'dt' && v) e.per = 'todo'; if (k === 'per' && v !== 'todo') e.dt = ''; e.n = 40; pintar(); };
   const anios = [...new Set(D.T.filter((t) => t.oficial).map((t) => t.anio))].sort((a, b) => b - a), dts = [...agrupar(oficiales(), (p) => p.DT)].sort((a, b) => b[1].at(-1).i - a[1].at(-1).i);
@@ -46,7 +67,7 @@ export function rendimiento(raiz) {
       siglas(cols), e.per === 'todo' && el('p', { class: 'chica' }, 'En los años viejos faltan asistencias, tarjetas y algunos minutos: un guion marca que el dato está incompleto.'),
       l.length > 0 && el('button', { type: 'button', class: 'boton claro', onclick: () => bajar(`rendimiento-${e.dt || (e.per === 'todo' ? 'historico' : e.per)}-${arq ? 'arqueros' : 'jugadores'}.csv`, aCsv(cols, [...l].sort((a, b) => b.s[C.pj] - a.s[C.pj]), (x) => x.j.n)) }, 'Bajar para Excel'));
   };
-  poner(raiz, cab('Rendimiento', `Partidos oficiales en Lanús, hasta el ${dia(D.ultimoPartido)}`), arriba, filtrar(filtros), cuerpo); pintar();
+  pintar(); return el('div', {}, arriba, filtrar(filtros), cuerpo);
 }
 
 // La tabla de todos los que jugaron en un grupo de partidos: se usa en la ficha de cada técnico.
