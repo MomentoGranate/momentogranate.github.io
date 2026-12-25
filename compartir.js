@@ -55,10 +55,10 @@ export async function placaCruce(formato, { rotulo, L, V, centro, lineas = [] })
   let y = y0 + T + (an ? 170 : 210); for (const l of lineas.filter(Boolean)) y = letra(x, l, an ? 44 : 50, W / 2, y, { alinear: 'center', peso: 600, color: '#F3E3E5', ancho: W - 180, max: 3, alto: 1.15 }) + 14;
   await firma(x, W, H); return c;
 }
-export async function placaLista(formato, titulo, sub, filas) { // filas: [texto, valores, resaltada]
+export async function placaLista(formato, titulo, sub, filas, sinNro) { // filas: [texto, valores, resaltada]
   const [, W, H] = FORMATOS[formato], [c, x] = base(W, H); let y = letra(x, titulo.toUpperCase(), 92, 60, 56, { ancho: W - 120, max: 2 }); y = letra(x, sub, 40, 60, y + 8, { peso: 500, color: '#F3E3E5', ancho: W - 120, max: 1 }) + 24;
   const libre = H - y - 190, alto = Math.min(104, libre / Math.max(filas.length, 1)), px = Math.min(56, alto * 0.62);
-  filas.forEach(([t, vs, yo], i) => { const Y = y + i * alto; x.fillStyle = yo ? '#FFAC33' : i % 2 ? '#5C1520' : '#4E1019'; x.fillRect(60, Y, W - 120, alto - 4); const col = yo ? '#2B0A10' : '#fff', by = Y + (alto - 4 - px) / 2 + px * 0.08; letra(x, String(i + 1), px, 84, by, { color: col, max: 1 }); letra(x, t, px, 160, by, { color: col, max: 1, ancho: W - 300 - vs.length * 130 }); vs.forEach((v, k) => letra(x, String(v), px, W - 90 - (vs.length - 1 - k) * 140, by, { color: col, alinear: 'right', max: 1 })); });
+  filas.forEach(([t, vs, yo], i) => { const Y = y + i * alto; x.fillStyle = yo ? '#FFAC33' : i % 2 ? '#5C1520' : '#4E1019'; x.fillRect(60, Y, W - 120, alto - 4); const col = yo ? '#2B0A10' : '#fff', by = Y + (alto - 4 - px) / 2 + px * 0.08; if (!sinNro) letra(x, String(i + 1), px, 84, by, { color: col, max: 1 }); letra(x, t, px, sinNro ? 90 : 160, by, { color: col, max: 1, ancho: W - 300 - vs.length * 130 }); vs.forEach((v, k) => letra(x, String(v), px, W - 90 - (vs.length - 1 - k) * 140, by, { color: col, alinear: 'right', max: 1 })); });
   await firma(x, W, H); return c;
 }
 export const tablaImg = (titulo, sub, filas) => placaLista('post', titulo, `${sub} · puntos, partidos y diferencia`, filas.map(([n, a, b, d, yo]) => [n, [a, b, d], yo]));
