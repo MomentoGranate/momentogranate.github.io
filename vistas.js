@@ -3,6 +3,7 @@ import { enLaHistoria } from './puestos.js';
 import { jugadoresDe, partidoAPartido } from './porpartido.js';
 import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
 import { D, C, P, era, FAMILIAS, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, filaEn, verdugos } from './datos.js';
+import { botonFotos } from './fotos.js';
 import { afiche, curiosidades, datoDelDia, tarjetaDato, hitosDe, filaHito, proximo, fixture, cruceProximo, traerNoticias, listaNoticias, videos, porVistas, textuales, vistas, contadores, cuadroVideo, compartirFigurita } from './extras.js';
 import { deUnPartido, promedio } from './estadisticas.js';
 import { numeroVivo, contadorYT, seguir } from './envivo.js';
@@ -225,7 +226,7 @@ export function jugador(raiz, id) {
       pl.datos && sec('Más datos', el('p', {}, pl.datos)), pl.pj !== null && j.fuera.length > 0 && el('p', { class: 'chica' }, `En la planilla de Momento Granate su carrera suma ${plural(pl.pj, 'partido', 'partidos')}${A ? '' : ` y ${plural(pl.g ?? 0, 'gol', 'goles')}`}.`)],
   };
   poner(raiz, afiche(j, pl?.num && el('span', { class: 'dorsalote', 'aria-hidden': 'true' }, pl.num), el('h1', { class: 'tit' }, j.n), j.honor && el('span', { class: 'sello principal' }, `${j.honor} del club`), el('p', {}, [j.apodo && `“${j.apodo}”`, j.pos, edad && `${edad} años`, etapa(j), pl?.sit === 'cedido' && `Cedido en ${pl.club}`].filter(Boolean).join(' · ')), el('div', { class: 'cifras' }, cifra(t[C.pj], 'partidos'), ...(A ? [cifra(t[C.gc], 'goles recibidos'), cifra(t[C.vi], 'vallas invictas')] : [cifra(t[C.g], 'goles'), cifra(t[C.a], 'asistencias')]), cifra(t[C.tit], 'de titular'))),
-    el('div', { class: 'acciones' }, enlace(`#duelo/jj|${j.id}|${j.id === 'jose-sand' ? 'lautaro-acosta' : 'jose-sand'}`, 'Comparar', 'boton'), enlace(`#duelo/jr|${j.id}|${victimaDe(j)}`, 'Contra cada equipo', 'boton claro'), j.foto > 0 && compartirFigurita(j)),
+    el('div', { class: 'acciones' }, enlace(`#duelo/jj|${j.id}|${j.id === 'jose-sand' ? 'lautaro-acosta' : 'jose-sand'}`, 'Comparar', 'boton'), enlace(`#duelo/jr|${j.id}|${victimaDe(j)}`, 'Contra cada equipo', 'boton claro'), j.foto > 0 && compartirFigurita(j), botonFotos(j.id)),
     pestanas('jugador', [['resumen', 'Resumen'], ...(ps.length ? [['pap', 'Partido por partido'], ['est', 'Estadísticas']] : []), ...(t[C.g] + t[C.a] > 0 ? [['suyos', 'Goles']] : []), ['carrera', 'Otros clubes y selección'], ['temporadas', 'Temporadas'], ['tecnicos', 'Técnicos'], ['rivales', 'Rivales'], ['partidos', 'Partidos'], ...(enVideo.length ? [['goles', 'Goles en video']] : []), ...(pl ? [['contrato', 'Contrato']] : []), ...(notas.length ? [['mg', 'En Momento Granate']] : [])], (v) => tabs[v]()), fuente());
   return j.n;
 }
@@ -276,7 +277,7 @@ export function entidadFicha(raiz, letra, id) {
   const clasico = letra === 'r' && id === 'banfield', px = clasico && fixture().find((y) => y.R === x && y.f >= hoyISO());
   poner(raiz, afiche(x, el('h1', { class: 'tit' }, letra === 'r' ? `Lanús vs. ${x.n}` : x.n), el('p', {}, { r: clasico ? 'El clásico del sur' : x.pais, dt: 'Técnico de Lanús', a: 'Árbitro', e: x.pais }[letra])),
     letra === 'r' && todos.length > 0 && el('div', { class: 'acciones' }, enlace(`#vivo/${x.id}`, 'Modo transmisión', 'boton'), enlace(`#duelo/dr|mauricio-pellegrino|${x.id}`, 'Pellegrino contra este rival', 'boton claro')),
-    letra === 'dt' && todos.length > 0 && el('div', { class: 'acciones' }, enlace(`#duelo/dd|${x.id}|${x.id === 'mauricio-pellegrino' ? 'ramon-cabrero' : 'mauricio-pellegrino'}`, 'Comparar con otro técnico', 'boton'), enlace(`#duelo/dr|${x.id}|${porCantidad(agrupar(todos, (p) => p.R))[0][0].id}`, 'Contra cada equipo', 'boton claro')),
+    letra === 'dt' && todos.length > 0 && el('div', { class: 'acciones' }, enlace(`#duelo/dd|${x.id}|${x.id === 'mauricio-pellegrino' ? 'ramon-cabrero' : 'mauricio-pellegrino'}`, 'Comparar con otro técnico', 'boton'), enlace(`#duelo/dr|${x.id}|${porCantidad(agrupar(todos, (p) => p.R))[0][0].id}`, 'Contra cada equipo', 'boton claro'), botonFotos(x.id, 'dt')),
     caja, px && sec('El próximo clásico', cruceProximo(px)), letra === 'r' && resumenesDe((p) => p.R === x).length > 0 && sec('Resúmenes en video', tarjetas(resumenesDe((p) => p.R === x).slice(0, 6)), enlace('#goles', 'Todos los goles', 'ver')), nos.length > 0 && sec('En Momento Granate', videos(nos.slice(0, 6)))); pintar();
   return x.n;
 }

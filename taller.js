@@ -4,6 +4,7 @@ import { D, C, P, oficiales, sumar, balance, racha, RACHAS, golesDe, jugadoresEn
 import { cab, sec, nada, estado, enlace, marcador, equipos } from './vistas.js';
 import { fixture, proximo, frases, hitosDe, datoDelDia, hoyISO, compartirBoton } from './extras.js';
 import { copiar, botonCopiar, bajar, bajarIcs } from './tabla.js';
+import { fotosTaller } from './fotos.js';
 import { contador } from './contador.js';
 import { FORMATOS, placaCruce, placaLista, placaTexto, zocalo, enviarPng } from './compartir.js';
 
@@ -17,7 +18,7 @@ const elegirCruce = (e, fn) => lista('Partido', fixture().filter((x) => !x.f || 
 const TABS = [['guion', 'Guion', 'El partido que viene, armado para leer'], ['planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['textos', 'Textos', 'Posteos listos para copiar'], ['placas', 'Placas', 'Imágenes para redes y transmisión'], ['zocalos', 'Zócalos', 'Nombres en pantalla, sin fondo'], ['calendario', 'Calendario', 'Efemérides, cumpleaños y vencimientos'], ['preguntas', 'Preguntas', 'Disparadores para conferencias y notas'], ['contador', 'Contador de suscriptores', 'El número exacto para mostrar en vivo']];
 export function taller(raiz, tab) {
   const V = { guion, planilla, textos, placas, zocalos, calendario, preguntas, contador }, t = TABS.find((x) => x[0] === tab);
-  if (!t) { poner(raiz, cab('Taller', 'Herramientas para preparar, transmitir y publicar'), el('div', { class: 'urgentes' }, [['#taller/planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire']].map(([h, n, s]) => el('a', { href: h }, el('b', { class: 'tit' }, n), el('span', {}, s)))), el('div', { class: 'accesos' }, TABS.filter((x) => x[0] !== 'planilla').map(([k, n, s]) => el('a', { href: `#taller/${k}` }, el('b', { class: 'tit' }, n), el('span', {}, s))))); return; }
+  if (!t) { poner(raiz, cab('Taller', 'Herramientas para preparar, transmitir y publicar'), el('div', { class: 'urgentes' }, [['#taller/planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire']].map(([h, n, s]) => el('a', { href: h }, el('b', { class: 'tit' }, n), el('span', {}, s)))), el('div', { class: 'accesos' }, TABS.filter((x) => x[0] !== 'planilla').map(([k, n, s]) => el('a', { href: `#taller/${k}` }, el('b', { class: 'tit' }, n), el('span', {}, s)))), fotosTaller()); return; }
   poner(raiz, cab(t[1], t[2]), V[t[0]]()); return t[1];
 }
 
