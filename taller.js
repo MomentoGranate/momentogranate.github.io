@@ -1,5 +1,4 @@
 // El taller de Momento Granate: herramientas para preparar, transmitir y publicar.
-import { marcarMapas } from './mapas.js';
 import { el, poner, miles, dec, dia, plural, lista, botones, mini, ruta, signo, apellido } from './util.js';
 import { D, C, P, oficiales, sumar, balance, racha, RACHAS, golesDe, jugadoresEn, primeros } from './datos.js';
 import { cab, sec, nada, estado, enlace, marcador, equipos } from './vistas.js';
@@ -15,9 +14,9 @@ const aLanus = { n: 'Lanús', src: 'medios/lanus/actual.webp' }, club = (R, n) =
 const goleadores = (p) => p.goles.filter((g) => g[0] === 0).map((g) => `${typeof g[2] === 'number' ? D.J[g[2]].n : g[2] || 'sin dato'}${g[1] ? ` ${g[1]}'` : ''}${g[3] ? ' (penal)' : ''}${g[4] ? ' (en contra)' : ''}`);
 const elegirCruce = (e, fn) => lista('Partido', fixture().filter((x) => !x.f || x.f >= hoyISO()).map((x) => [x.k, `${x.f ? dia(x.f).slice(0, 5) : 'Sin fecha'} · ${cruce(x)}`]), e.k, (v) => { e.k = +v; fn(); });
 
-const TABS = [['guion', 'Guion', 'El partido que viene, armado para leer'], ['planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['mapas', 'Mapas de tiros y calor', 'Se marcan tocando la cancha'], ['textos', 'Textos', 'Posteos listos para copiar'], ['placas', 'Placas', 'Imágenes para redes y transmisión'], ['zocalos', 'Zócalos', 'Nombres en pantalla, sin fondo'], ['calendario', 'Calendario', 'Efemérides, cumpleaños y vencimientos'], ['preguntas', 'Preguntas', 'Disparadores para conferencias y notas'], ['contador', 'Contador de suscriptores', 'El número exacto para mostrar en vivo']];
+const TABS = [['guion', 'Guion', 'El partido que viene, armado para leer'], ['planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['textos', 'Textos', 'Posteos listos para copiar'], ['placas', 'Placas', 'Imágenes para redes y transmisión'], ['zocalos', 'Zócalos', 'Nombres en pantalla, sin fondo'], ['calendario', 'Calendario', 'Efemérides, cumpleaños y vencimientos'], ['preguntas', 'Preguntas', 'Disparadores para conferencias y notas'], ['contador', 'Contador de suscriptores', 'El número exacto para mostrar en vivo']];
 export function taller(raiz, tab) {
-  const V = { guion, planilla, mapas: marcarMapas, textos, placas, zocalos, calendario, preguntas, contador }, t = TABS.find((x) => x[0] === tab);
+  const V = { guion, planilla, textos, placas, zocalos, calendario, preguntas, contador }, t = TABS.find((x) => x[0] === tab);
   if (!t) { poner(raiz, cab('Taller', 'Herramientas para preparar, transmitir y publicar'), el('div', { class: 'urgentes' }, [['#taller/planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire']].map(([h, n, s]) => el('a', { href: h }, el('b', { class: 'tit' }, n), el('span', {}, s)))), el('div', { class: 'accesos' }, TABS.filter((x) => x[0] !== 'planilla').map(([k, n, s]) => el('a', { href: `#taller/${k}` }, el('b', { class: 'tit' }, n), el('span', {}, s))))); return; }
   poner(raiz, cab(t[1], t[2]), V[t[0]]()); return t[1];
 }

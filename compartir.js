@@ -78,13 +78,3 @@ export async function zocalo(nombre, rol) {
   letra(x, nombre.toUpperCase(), 84, 226, 852, { ancho: w - 190, max: 1 }); if (rol) letra(x, rol, 44, 226, 953, { ancho: w - 280, max: 1, peso: 600, color: '#7A1F2B' }); return c;
 }
 export const enviarPng = async (c, nombre) => { const b = await new Promise((r) => c.toBlob(r, 'image/png')), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${nombre}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
-// Mapa de tiros o de calor sobre la cancha entera o la mitad. tiros: { tipo, x, y }; calor: lienzo ya pintado.
-export async function placaMapa({ titulo, sub, pie, tiros, calor }) {
-  const [, W, H] = FORMATOS.post, [c, x] = base(W, H); let y = letra(x, titulo.toUpperCase(), 84, 60, 50, { ancho: W - 120, max: 1 }); y = letra(x, sub, 40, 60, y + 8, { peso: 500, color: '#F3E3E5', ancho: W - 120, max: 1 }) + 34;
-  const media = !calor && tiros.every((t) => t.y <= 50), largo = media ? 52.5 : 105, e = Math.min((W - 120) / 68, (H - y - 260) / largo), X0 = (W - 68 * e) / 2, T = (a, b) => [X0 + (a / 100) * 68 * e, y + (b / 100) * 105 * e];
-  x.fillStyle = '#FBF6F4'; x.fillRect(X0 - 14, y - 14, 68 * e + 28, largo * e + 28); if (calor) { x.imageSmoothingQuality = 'high'; x.drawImage(calor, X0, y, 68 * e, 105 * e); }
-  x.save(); x.translate(X0, y); x.scale(e, e); x.strokeStyle = '#A33A47'; x.lineWidth = 0.28; const r = (...a) => x.strokeRect(...a), arco = (...a) => { x.beginPath(); x.arc(...a); x.stroke(); }, q = Math.asin(5.5 / 9.15);
-  r(0, 0, 68, largo); r(13.84, 0, 40.32, 16.5); r(24.84, 0, 18.32, 5.5); arco(34, 11, 9.15, q, Math.PI - q); if (media) arco(34, 52.5, 9.15, Math.PI, 0); else { r(0, 0, 68, 52.5); arco(34, 52.5, 9.15, 0, 7); r(13.84, 88.5, 40.32, 16.5); r(24.84, 99.5, 18.32, 5.5); arco(34, 94, 9.15, Math.PI + q, -q); } x.restore();
-  for (const t of tiros ?? []) { const [a, b] = T(t.x, t.y), R = media ? 17 : 13; x.beginPath(); if (t.tipo === 'tapado') x.rect(a - R * 0.85, b - R * 0.85, R * 1.7, R * 1.7); else if (t.tipo === 'palo') { x.moveTo(a, b - R * 1.2); x.lineTo(a + R * 1.2, b); x.lineTo(a, b + R * 1.2); x.lineTo(a - R * 1.2, b); x.closePath(); } else x.arc(a, b, t.tipo === 'gol' ? R * 1.25 : R, 0, 7); x.fillStyle = { gol: '#FFAC33', arco: '#7A1F2B', palo: '#221518', tapado: '#A79A9C', afuera: '#FBF6F4' }[t.tipo]; x.fill(); x.lineWidth = 4; x.strokeStyle = t.tipo === 'gol' ? '#221518' : t.tipo === 'afuera' ? '#7A1F2B' : '#fff'; x.stroke(); }
-  letra(x, pie, 40, 60, y + largo * e + 28, { peso: 600, color: '#FFAC33', ancho: W - 120, max: 1 }); await firma(x, W, H); return c;
-}

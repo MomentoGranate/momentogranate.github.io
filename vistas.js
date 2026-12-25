@@ -1,5 +1,4 @@
 import { susGoles, estadisticasDe } from './ficha.js';
-import { mapasPartido, mapasJugador } from './mapas.js';
 import { enLaHistoria } from './puestos.js';
 import { jugadoresDe, partidoAPartido } from './porpartido.js';
 import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
@@ -199,7 +198,7 @@ export function jugador(raiz, id) {
   const enVideo = deJugador(j), jugo = of.filter(([, a]) => a[1] !== 2), m5 = new Map(jugo);
   const prendas = [...new Set(ps.flatMap((p) => p.cam))].filter((c) => (c.para === 'Arquero') === A).reverse();
   const tabs = {
-    pap: () => partidoAPartido(j), suyos: () => susGoles(j), est: () => [estadisticasDe(j), mapasJugador(j, ps)],
+    pap: () => partidoAPartido(j), suyos: () => susGoles(j), est: () => estadisticasDe(j),
     goles: () => { const caja = el('div'); let n = 8; const pintar = () => poner(caja, el('p', { class: 'chica' }, `${plural(enVideo.length, 'partido', 'partidos')} con goles suyos. Son los resúmenes completos.`), tarjetas(enVideo.slice(0, n)), mas(enVideo.length - n, () => { n += 16; pintar(); })); pintar(); return caja; },
     mg: () => { const caja = el('div'); let n = 12; const pintar = () => poner(caja, dichos.length > 0 && sec('Lo que dijo', textuales(dichos)), sec('Videos', videos(notas.slice(0, n)), mas(notas.length - n, () => { n += 24; pintar(); }))); pintar(); return caja; },
     resumen: () => [
@@ -409,7 +408,7 @@ export function partido(raiz, id) {
     cancha(p) && sec('Así formó Lanús', cancha(p), ing.length > 0 && el('div', { class: 'entraron' }, el('h3', {}, 'Ingresaron'), el('ul', { class: 'lista' }, [...ing].sort((x, y) => (x[3] ?? 999) - (y[3] ?? 999)).map((x) => { const j = D.J[x[0]], sale = typeof x[8] === 'number' ? D.J[x[8]] : null; return el('li', {}, el('div', { class: 'entro' }, el('span', { class: 'nro' }, x[5]), j ? mini(j) : el('span'), el('div', {}, el('div', { class: 'nom' }, nom(x[0])), el('div', { class: 'sub' }, x[3] && el('b', { class: 'entra' }, `▲ ${x[3]}' `), sale && `por ${sale.n}`)), loHizo(p, x))); })))),
     el('dl', { class: 'datos' }, dato('Fecha', [dia(p.f), p.hora].filter(Boolean).join(' · ')), dato('Estadio', p.E && enlace(`#e/${p.E.id}`, p.E.n)), dato('Árbitro', p.A && enlace(`#a/${p.A.id}`, p.A.n)), dato('Técnico de Lanús', p.DT && enlace(`#dt/${p.DT.id}`, p.DT.n)), dato('Técnico rival', p.dtRival), dato('Esquemas', [p.esq && `Lanús ${p.esq}`, p.esqR && `rival ${p.esqR}`].filter(Boolean).join(', '))),
     eventos.length > 0 && sec('Goles y tarjetas', el('ul', { class: 'eventos' }, eventos.map((x) => el('li', { class: x.l ? 'nuestro' : 'ajeno' }, el('span', { class: 'min' }, min(x.t)), el('span', {}, x.h), el('span', { class: 'sub' }, x.l ? 'Lanús' : p.R.n))))),
-    deUnPartido(p, [a, b]), jugadoresDe(p), mapasPartido(p),
+    deUnPartido(p, [a, b]), jugadoresDe(p),
     delPartido(p).length > 0 && sec('El resumen', tarjetas(delPartido(p))), vid.length > 0 && sec('Este partido en Momento Granate', videos(vid)),
     p.cam.length > 0 && sec('La camiseta', percha(p.cam)),
     tit.length > 0 && sec('Lanús', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Titulares'), alin(tit, (x) => (x[4] ? `salió ${x[4]}'` : ''))), el('div', {}, ing.length > 0 && [el('h3', {}, 'Ingresaron'), alin(ing, (x) => (x[3] ? `${x[3]}'` : ''))], ban.length > 0 && [el('h3', {}, 'En el banco'), alin(ban, () => '')]))),
