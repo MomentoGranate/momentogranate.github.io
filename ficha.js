@@ -20,12 +20,19 @@ export function golesDeJugador(j) {
   return r;
 }
 // Goles de los dos equipos mientras estuvo en la cancha, en los partidos donde se sabe cuándo entró, cuándo salió y todos los goles.
+// En un partido. null: no se sabe.
+export function mientras(p, a) {
+  if (a[1] === 2 || a[2] === null || !completo(p) || (a[1] === 1 && a[3] === null)) return null;
+  const de = a[1] === 0 ? 0 : a[3], ha = a[4] ?? (a[1] === 0 && a[2] < 90 ? a[2] : 999), s = { gf: 0, gc: 0 };
+  for (const g of p.goles) { const m = min(g)[0]; if ((de === 0 || m > de) && m <= ha) g[0] === 0 ? s.gf++ : s.gc++; }
+  return s;
+}
+// En muchos.
 export function enCancha(j, va = (p) => p.T.oficial) {
   const s = { pj: 0, min: 0, gf: 0, gc: 0, total: 0 };
   for (const [p, a] of j.ap) {
-    if (a[1] === 2 || !va(p) || a[2] === null || !completo(p) || (a[1] === 1 && a[3] === null)) continue;
-    const de = a[1] === 0 ? 0 : a[3], ha = a[4] ?? (a[1] === 0 && a[2] < 90 ? a[2] : 999); s.pj++; s.min += a[2]; s.total += p.gl;
-    for (const g of p.goles) { const m = min(g)[0]; if ((de === 0 || m > de) && m <= ha) g[0] === 0 ? s.gf++ : s.gc++; }
+    const c = va(p) && mientras(p, a); if (!c) continue;
+    s.pj++; s.min += a[2]; s.total += p.gl; s.gf += c.gf; s.gc += c.gc;
   }
   return s;
 }

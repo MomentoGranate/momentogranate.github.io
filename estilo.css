@@ -438,3 +438,7 @@ textarea, .entrada { width: 100%; font: inherit; color: inherit; border: 1px sol
 .m-gol { fill: var(--oro); stroke: var(--tinta); stroke-width: .5; } .m-arco { fill: var(--granate); stroke: #fff; stroke-width: .3; } .m-palo { fill: var(--tinta); stroke: #fff; stroke-width: .3; } .m-tapado { fill: #A79A9C; stroke: #fff; stroke-width: .3; } .m-afuera { fill: #FBF6F4; stroke: var(--granate); stroke-width: .5; }
 .llave-mapa { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0 0; margin: 0; list-style: none; font-size: 15px; } .llave-mapa svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 5px; } .mapa figcaption { font-size: 14px; color: var(--suave); padding-top: 8px; } .marcar .campo-svg { cursor: crosshair; } .campo.corto { max-width: 170px; } .marcar > * { margin-block: 12px; }
 .ex-club { display: flex; align-items: center; gap: 7px; font-weight: 600; margin: 2px 0; } .ex-club .mini { width: 24px; height: 24px; flex: none; font-size: 11px; } .hito.ex .n small { white-space: nowrap; }
+
+/* Partido por partido */
+.cuadro.larga .contra small { display: block; margin-top: 3px; color: var(--suave); font-size: 13px; font-weight: 400; }
+.cuadro.larga .contra .chip { width: 20px; height: 20px; font-size: 13px; line-height: 20px; border-radius: 4px; }
