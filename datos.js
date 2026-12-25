@@ -57,7 +57,21 @@ const posiciones = (f) => { const v = D.J.map(f).sort((a, b) => b - a), m = new 
 export const oficiales = () => P.filter((p) => p.T.oficial);
 export const vacio = () => new Array(D.campos.length).fill(0);
 export const sumar = (filas) => filas.reduce((s, f) => { for (let i = 0; i < s.length; i++) s[i] += f[i + 1]; return s; }, vacio());
-export const etapa = (j) => (!j.anios.length ? 'Sin partidos oficiales' : j.anios.length === 1 ? `${j.anios[0]}` : `${j.anios[0]} a ${j.anios.at(-1)}`);
+// Ciclos en Lanús: se corta uno cuando pasa un año entero sin figurar en ningún partido oficial (ni en el banco),
+// o cuando entre dos partidos hay casi un año y en el medio figura en otro club.
+export function ciclos(j) {
+  const l = j.ap.filter(([p]) => p.T.oficial).map(([p]) => [p.anio, p.f]).sort((a, b) => a[0] - b[0] || (a[1] ?? '').localeCompare(b[1] ?? '')), r = [];
+  let ant = null;
+  for (const [a, f] of l) {
+    const lejos = ant && a > ant[0] && f && ant[1] && new Date(f) - new Date(ant[1]) > 300 * 864e5 && j.otros.some(([n, de, ha]) => !/^Lanús/.test(n) && de && +de >= ant[0] && +(ha || de) <= a);
+    if (!ant || a - ant[0] > 1 || lejos) r.push([a, a]); else r.at(-1)[1] = a;
+    ant = [a, f];
+  }
+  return r;
+}
+// De cada ciclo, el primer y el último año en que jugó. Va por la fecha del partido: un torneo 2018/19 se pudo jugar en 2019.
+const jugados = (j) => { const v = new Set(j.ap.filter(([p, a]) => p.T.oficial && a[1] !== 2).map(([p]) => p.anio)); return ciclos(j).map(([a, b]) => [...v].filter((x) => x >= a && x <= b).sort((x, y) => x - y)).filter((l) => l.length).map((l) => [l[0], l.at(-1)]); };
+export const etapa = (j) => { const c = jugados(j); if (!c.length) return 'Sin partidos oficiales'; const hoy = j.pl?.sit === 'plantel', t = c.map(([a, b], i) => (hoy && i === c.length - 1 ? `${a} a la actualidad` : a === b ? `${a}` : `${a} a ${b}`)); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0]; };
 
 // Los mismos números que sumar(), pero de los partidos que cumplan una condición (por ejemplo, los de un técnico).
 export function filaEn(j, va) {

@@ -23,10 +23,26 @@ export function porAnio(j) {
   return el('figure', { class: 'columnas anios', role: 'group', 'aria-label': 'Partidos por año' }, el('ul', {}, l.map(([a, s]) => el('li', { 'aria-label': `${a}: ${plural(s[C.pj], 'partido', 'partidos')}` }, el('b', {}, s[C.pj] || ''), s[C.pj] > 0 && el('i', { estilo: { '--h': s[C.pj] / top } }), el('span', {}, `’${String(a).slice(2)}`), el('em', {}, s[C[k]] || '–')))), el('figcaption', {}, el('span', {}, el('i'), 'Partidos'), el('span', {}, j.arquero ? 'Abajo, vallas invictas' : 'Abajo, goles')));
 }
 
+// ---------- Lo que hizo cada uno en el partido: pelota, botín, tarjetas y cambio ----------
+const dibujo = (clase, nombre, formas) => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', nombre); s.setAttribute('class', `dib ${clase}`); for (const [f, c] of formas) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', f); p.setAttribute('class', c); s.append(p); } return s; };
+export const pelota = (contra) => dibujo(contra ? 'pelota contra' : 'pelota', contra ? 'Gol en contra' : 'Gol', [['M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21Z', 'aro'], ['M12 7.200l4.600 3.300-1.800 5.400H9.200l-1.800-5.400ZM12 2v5M16.600 10.500l5-1.700M14.800 15.900l3 4.300M9.200 15.900l-3 4.300M7.400 10.500l-5-1.700', 'gajo']]);
+const botin = () => dibujo('botin', 'Asistencia', [['M1.500 7.500c1.800 1 3.800.8 5.500-.7l5.200 3.900c2.300 1.500 4.700 1.700 7 2.200 2.500.6 3.500 1.900 3.300 3.900H2.300c-.8-3-.9-6-.8-9.300Z', 'cuero'], ['M9.300 11.300l1.700-1.700M11.700 12.800l1.500-1.800', 'cordon'], ['M3 17.600h2.200l-.5 2.400H3.500ZM7 17.600h2.200l-.5 2.400H7.500ZM14 17.600h2.200l-.5 2.400h-1.200ZM18.500 17.600h2.200l-.5 2.400H19Z', 'tapon']]);
+export function loHizo(p, a) {
+  const i = a[0], es = typeof i === 'number', c = [], veces = (n, f, t) => { if (n) c.push(el('span', { title: t }, f(), n > 1 && el('b', {}, `×${n}`))); };
+  if (es) {
+    veces(p.goles.filter((g) => g[0] === 0 && g[2] === i && !g[4]).length, () => pelota(), 'Gol'); veces(p.goles.filter((g) => g[0] === 1 && g[2] === i && g[4]).length, () => pelota(true), 'Gol en contra');
+    veces(p.goles.filter((g) => g[0] === 0 && i > 0 && g[5] === i).length, botin, 'Asistencia');
+    for (const t of p.tarj) if (t[0] === 0 && t[1] === i) c.push(el('i', { class: t[2] ? 'roja' : 'amarilla', role: 'img', 'aria-label': t[2] ? 'Roja' : 'Amarilla' }));
+  }
+  const sale = a[4] || (es && p.ap.some((x) => x[8] === i && x[1] === 1));
+  if (sale) c.push(el('span', { class: 'sale', title: 'Salió' }, '▼', a[4] ? `${a[4]}'` : ''));
+  return c.length ? el('span', { class: 'hizo' }, c) : null;
+}
+
 // Dónde va cada posición, de 0 a 100. Lanús ataca hacia arriba.
 const DONDE = { Arquero: [50, 91], 'Back derecho': [70, 75], 'Back izquierdo': [30, 75], 'Half derecho': [84, 55], 'Centrojás': [50, 57], 'Half izquierdo': [16, 55], 'Wing derecho': [89, 17], 'Delantero interior derecho': [70, 31], 'Delantero centro': [50, 13], 'Delantero interior izquierdo': [30, 31], 'Wing izquierdo': [11, 17], 'Lateral Derecho': [88, 69], 'Central derecho': [64, 76], 'Central izquierdo': [36, 76], 'Lateral Izquierdo': [12, 69], 'Defensor Central': [50, 77], 'Líbero': [50, 79], 'Volante Central': [50, 56], 'Volante interno derecho': [70, 48], 'Volante interno izquierdo': [30, 48], 'Volante Interno': [50, 48], 'Volante derecho': [88, 38], 'Volante izquierdo': [12, 38], 'Carrilero derecho': [89, 52], 'Carrilero izquierdo': [11, 52], 'Volante Ofensivo': [50, 33], Mediapunta: [50, 33], 'Extremo derecho': [87, 20], 'Extremo izquierdo': [13, 20], Extremo: [50, 20], 'Puntero derecho': [87, 20], Delantero: [50, 13], Defensor: [50, 74], Mediocampista: [50, 48] };
 export function cancha(p) {
   const tit = p.ap.filter((a) => a[1] === 0), con = tit.map((a) => [a, D.pos[a[7]]]); if (tit.length !== 11 || con.some(([, x]) => !DONDE[x])) return null;
   const g = [...agrupar(con, (x) => x[1]).values()].flatMap((l) => l.map(([a, x], i) => { const [cx, y] = DONDE[x], paso = l.length > 3 ? 78 / (l.length - 1) : l.length === 3 ? 30 : 28; return { a, x: cx + (i - (l.length - 1) / 2) * paso, y }; }));
-  return el('div', { class: 'cancha formada', role: 'group', 'aria-label': 'Formación de Lanús' }, g.map(({ a, x, y }) => { const j = typeof a[0] === 'number' ? D.J[a[0]] : { n: a[0] || 'Sin dato', foto: 0, k: 'j' }; return el(j.id ? 'a' : 'div', { href: j.id ? `#j/${j.id}` : null, class: 'lugar', 'aria-label': j.n, estilo: { left: `${Math.min(90, Math.max(10, x))}%`, top: `${y}%` } }, mini(j), a[5] && el('small', {}, a[5]), el('b', {}, apellido(j.n, primeros()))); }));
+  return el('div', { class: 'cancha formada', role: 'group', 'aria-label': 'Formación de Lanús' }, g.map(({ a, x, y }) => { const j = typeof a[0] === 'number' ? D.J[a[0]] : { n: a[0] || 'Sin dato', foto: 0, k: 'j' }; return el(j.id ? 'a' : 'div', { href: j.id ? `#j/${j.id}` : null, class: 'lugar', 'aria-label': j.n, estilo: { left: `${Math.min(90, Math.max(10, x))}%`, top: `${y}%` } }, loHizo(p, a), mini(j), a[5] && el('small', {}, a[5]), el('b', {}, apellido(j.n, primeros()))); }));
 }

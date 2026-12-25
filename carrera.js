@@ -1,6 +1,6 @@
 // Los números de cada jugador fuera de Lanús y el orden por puesto en la cancha.
 import { el, miles, dia, plural, mini, escudoLanus } from './util.js';
-import { D, C, sumar } from './datos.js';
+import { D, C, etapa, sumar } from './datos.js';
 import { sec } from './vistas.js';
 
 // ---------- Orden por puesto: del arco al ataque ----------
@@ -34,7 +34,7 @@ export function carrera(j) {
   const usados = new Set(), t = j.t, suma = (i) => club.reduce((s, x) => s + (x[i] ?? 0), 0);
   const filas = club.map((x) => { const l = j.otros.filter((o) => o[3] && o[3] === x[2]); l.forEach((o) => usados.add(o)); return fila(escudo(x[2], x[1]), x[1], aniosDe(l), nums(x)); });
   const resto = j.otros.filter((o) => !usados.has(o) && !/^Lanús/.test(o[0]) && !club.some((x) => x[1] === o[0]));
-  const lanus = t[C.pj] > 0 && fila(escudoLanus('esc-c'), 'Lanús', j.anios.length > 1 ? `${j.anios[0]} a ${j.anios.at(-1)}` : j.anios[0], [num(t[C.pj], 'PJ'), A ? num(t[C.gc], 'recibidos') : num(t[C.g], 'goles'), A ? num(t[C.vi], 'invictas') : num(t[C.a], 'asist.')], 'yo');
+  const lanus = t[C.pj] > 0 && fila(escudoLanus('esc-c'), 'Lanús', etapa(j), [num(t[C.pj], 'PJ'), A ? num(t[C.gc], 'recibidos') : num(t[C.g], 'goles'), A ? num(t[C.vi], 'invictas') : num(t[C.a], 'asist.')], 'yo');
   const total = club.length > 0 && fila(el('span'), 'Total', null, [num(t[C.pj] + suma(3), 'PJ'), A ? num(t[C.gc] + suma(6), 'recibidos') : num(t[C.g] + suma(4), 'goles'), A ? num(t[C.vi] + suma(7), 'invictas') : num(t[C.a] + suma(5), 'asist.')], 'total');
   const seleccion = (l) => el('ul', { class: 'lista clubera' }, l.map((x) => fila(bandera(x[1]), x[1], x[11] && `Debutó el ${dia(x[11])}`, [num(x[3], 'PJ'), !A && num(x[4], 'goles')])));
   return [
