@@ -1,5 +1,5 @@
 // Rendimiento de los jugadores: una tabla con todo, ordenada por puesto, que se desliza y se ordena por cualquier columna.
-import { el, poner, miles, dec, dia, signo, lista, botones, mini, plural } from './util.js';
+import { el, poner, miles, dec, dia, lista, botones, mini, plural } from './util.js';
 import { D, C, FAMILIAS, agrupar, filaEn, oficiales, sumar } from './datos.js';
 import { cab, nada, estado } from './vistas.js';
 import { PUESTOS, porPuesto, puestoDe } from './carrera.js';
@@ -10,15 +10,15 @@ import { partidoAPartido } from './porpartido.js';
 import { tablaAncha, bajar, aCsv } from './tabla.js';
 
 const pct = (v) => `${dec(v, 0)}%`, d2 = (v) => dec(v, 2);
-const columnas = (arq, modo, x0 = true) => {
+const columnas = (arq, modo) => {
   const q = (k) => (x) => x.s[C[k]], mins = (x) => (x.s[C.sinMin] ? null : x.s[C.min]), sobre = (f) => (x) => { const v = f(x); if (v === null || modo === 'total') return v; if (modo === 'pj') return v / x.s[C.pj]; const m = mins(x); return m ? (v / m) * 90 : null; };
   const fm = modo === 'total' ? miles : d2, ga = (x) => x.s[C.g] + x.s[C.a], c = (k, t, n, v, f, inv) => ({ k, t, n, v, f, inv });
   const PJ = c('pj', 'PJ', 'Partidos', q('pj')), TIT = c('tit', 'TIT', 'De titular', q('tit')), MIN = c('min', 'MIN', 'Minutos', mins), PTS = c('ef', '%PTS', 'Porcentaje de puntos con él en cancha', (x) => ((3 * x.s[C.gan] + x.s[C.emp]) / (3 * x.s[C.pj])) * 100, pct), GAN = c('gan', 'GAN', 'Partidos ganados', q('gan')), TA = c('ta', 'TA', 'Amarillas', sobre(q('ta')), fm), TR = c('tr', 'TR', 'Rojas', sobre(q('tr')), fm);
-  // Goles del equipo mientras estuvo en la cancha: por partido, para poder comparar.
-  const en = (x) => (x.en ??= enCancha(x.j, x.va)), por = (f) => (x) => (en(x).min ? (f(en(x)) / en(x).min) * 90 : null), EC = x0 ? [c('ecf', 'GF EN', 'Goles de Lanús cada 90 minutos con él en cancha', por((s) => s.gf), d2), c('ecc', 'GC EN', 'Goles recibidos cada 90 minutos con él en cancha', por((s) => s.gc), d2, true), c('ecd', '± EN', 'Diferencia de gol con él en cancha', (x) => (en(x).pj ? en(x).gf - en(x).gc : null), signo)] : [];
+  // Goles de Lanús mientras estuvo en la cancha: solo para %GOL.
+  const en = (x) => (x.en ??= enCancha(x.j, x.va));
   return arq
-    ? [PJ, TIT, MIN, c('gc', 'GR', 'Goles recibidos', sobre(q('gc')), fm, true), c('gcp', 'GR/PJ', 'Goles recibidos por partido', (x) => (x.s[C.arq] ? x.s[C.gc] / x.s[C.arq] : null), d2, true), c('vi', 'VI', 'Vallas invictas', q('vi')), c('pvi', '%VI', 'Porcentaje de vallas invictas', (x) => (x.s[C.arq] ? (100 * x.s[C.vi]) / x.s[C.arq] : null), pct), c('g', 'G', 'Goles', sobre(q('g')), fm), PTS, GAN, ...EC, TA, TR]
-    : [PJ, TIT, c('ing', 'ING', 'Ingresó desde el banco', (x) => x.s[C.pj] - x.s[C.tit]), MIN, c('g', 'G', 'Goles', sobre(q('g')), fm), c('a', 'A', 'Asistencias', sobre(q('a')), fm), c('ga', 'G+A', 'Goles más asistencias', sobre(ga), fm), c('mg', 'MIN/GA', 'Minutos por gol o asistencia', (x) => { const m = mins(x); return ga(x) && m ? m / ga(x) : null; }, (v) => miles(Math.round(v)), true), c('part', '%GOL', 'Porcentaje de los goles de Lanús con él en cancha en los que participó', (x) => (en(x).gf ? (100 * ga(x)) / en(x).gf : null), pct), c('pen', 'PEN', 'Goles de penal', sobre(q('pen')), fm), PTS, GAN, ...EC, TA, TR, c('gc', 'GR', 'Goles recibidos (arqueros)', (x) => (x.j.arquero ? sobre(q('gc'))(x) : null), fm, true), c('vi', 'VI', 'Vallas invictas (arqueros)', (x) => (x.j.arquero ? x.s[C.vi] : null))];
+    ? [PJ, TIT, MIN, c('gc', 'GR', 'Goles recibidos', sobre(q('gc')), fm, true), c('gcp', 'GR/PJ', 'Goles recibidos por partido', (x) => (x.s[C.arq] ? x.s[C.gc] / x.s[C.arq] : null), d2, true), c('vi', 'VI', 'Vallas invictas', q('vi')), c('pvi', '%VI', 'Porcentaje de vallas invictas', (x) => (x.s[C.arq] ? (100 * x.s[C.vi]) / x.s[C.arq] : null), pct), c('g', 'G', 'Goles', sobre(q('g')), fm), PTS, GAN, TA, TR]
+    : [PJ, TIT, c('ing', 'ING', 'Ingresó desde el banco', (x) => x.s[C.pj] - x.s[C.tit]), MIN, c('g', 'G', 'Goles', sobre(q('g')), fm), c('a', 'A', 'Asistencias', sobre(q('a')), fm), c('ga', 'G+A', 'Goles más asistencias', sobre(ga), fm), c('mg', 'MIN/GA', 'Minutos por gol o asistencia', (x) => { const m = mins(x); return ga(x) && m ? m / ga(x) : null; }, (v) => miles(Math.round(v)), true), c('part', '%GOL', 'Porcentaje de los goles de Lanús con él en cancha en los que participó', (x) => (en(x).gf ? (100 * ga(x)) / en(x).gf : null), pct), c('pen', 'PEN', 'Goles de penal', sobre(q('pen')), fm), PTS, GAN, TA, TR, c('gc', 'GR', 'Goles recibidos (arqueros)', (x) => (x.j.arquero ? sobre(q('gc'))(x) : null), fm, true), c('vi', 'VI', 'Vallas invictas (arqueros)', (x) => (x.j.arquero ? x.s[C.vi] : null))];
 };
 // Las de Sofascore: PJ y minutos cuentan solo los partidos con esos datos.
 const det = (x) => (x.det ??= sumaDe(x.j, x.j.ap.filter(([p]) => x.va(p)))), deDetalle = (que, modo) => [{ k: 'xpj', t: 'PJ', n: 'Partidos con estos datos', v: (x) => det(x).n || null }, { k: 'xmin', t: 'MIN', n: 'Minutos en esos partidos', v: (x) => det(x).min || null }, ...columnasDe(que, det, modo)];
