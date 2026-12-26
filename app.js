@@ -1,4 +1,5 @@
 import { el, poner } from './util.js';
+import { lugar } from './puestos.js';
 import { armarSitio, marcarSitio, animar, pasar } from './sitio.js';
 import { D, preparar, era, fijarEra } from './datos.js';
 import { traerOtros } from './otros.js';
@@ -59,7 +60,7 @@ const RUTAS = {
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
-  anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
+  lugar: [lugar, '#records'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
   proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],

@@ -8,6 +8,7 @@ import { placa, figurita as figuritaImg, enviar } from './compartir.js';
 import { mesNoticias } from './meses.js';
 import { filtrar, plegar } from './piezas.js';
 import { comoLlega, contraRival } from './temporada27.js';
+import { porFecha } from './efemerides.js';
 import { publicaciones, listaPosteos, propios } from './publicaciones.js';
 
 export const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
@@ -34,7 +35,7 @@ export function curiosidades() {
   for (const x of D.J) {
     if (x.t[C.pj] < 40) continue;
     const ap = x.ap.filter(([p, a]) => a[1] !== 2 && p.T.oficial).map((y) => y[0]), por = [...agrupar(ap.filter((p) => golesDe(p, x.i)), (p) => p.R)].map(([q, ps]) => [q, ps.reduce((s, p) => s + golesDe(p, x.i), 0)]).sort((a, b) => b[1] - a[1])[0];
-    if (por?.[1] >= 6) pon(`${por[0].n} fue la víctima preferida de ${x.n}: le hizo ${por[1]} goles con la camiseta de Lanús.`, `#j/${x.id}`, x);
+    if (por?.[1] >= 6) pon(`${por[0].n} fue la víctima preferida de ${x.n}: le hizo ${por[1]} goles en ${ap.filter((p) => p.R === por[0]).length} partidos con la camiseta de Lanús.`, `#j/${x.id}`, x);
     if (!x.arquero && x.t[C.pj] >= 120 && !x.t[C.g]) pon(`${x.n} jugó ${x.t[C.pj]} partidos en Lanús y nunca hizo un gol.`, `#j/${x.id}`, x);
     if (x.arquero && x.t[C.g]) pon(`${x.n} era arquero y convirtió ${plural(x.t[C.g], 'gol', 'goles')} en Lanús.`, `#j/${x.id}`, x);
     if (golesDe(ap[0], x.i)) pon(`${x.n} debutó en Lanús con gol: fue ante ${ap[0].R.n}, el ${dia(ap[0].f)}.`, `#j/${x.id}`, x);
@@ -54,7 +55,7 @@ export function datosColor(raiz) {
   const e = estado('color', { q: '', n: 12 }), caja = el('div'), c = curiosidades();
   const b = el('input', { type: 'search', placeholder: 'Jugador, rival o árbitro', 'aria-label': 'Buscar datos', autocomplete: 'off' }); b.value = e.q; b.addEventListener('input', () => { e.q = b.value; e.n = 12; pintar(); });
   const pintar = () => { const q = norm(e.q).trim(), l = q ? c.filter((x) => norm(x.t).includes(q)) : salteado(c); const u = [...new Set(l)]; poner(caja, el('p', { class: 'chica' }, `${miles(u.length)} datos`), u.length ? el('div', { class: 'mural' }, u.slice(0, e.n).map(tarjetaDato)) : nada('No hay datos con esa búsqueda.'), mas(u.length - e.n, () => { e.n += 24; pintar(); })); };
-  poner(raiz, cab('Datos de color', 'Listos para contar o compartir'), el('div', { class: 'buscar chico' }, b), caja); pintar();
+  poner(raiz, cab('Datos de color', 'Listos para contar o compartir'), porFecha(), sec('Todos los datos', el('div', { class: 'buscar chico' }, b), caja)); pintar();
 }
 
 // ---------- Cerca de un récord ----------

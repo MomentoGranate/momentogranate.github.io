@@ -1,7 +1,7 @@
 // El lugar de cada jugador en la historia de Lanús: partidos, goles, vallas invictas y más, con empates.
-import { el, poner, miles, dec, plural, mini } from './util.js';
+import { el, poner, miles, dec, plural, mini, norm } from './util.js';
 import { D, C, era } from './datos.js';
-import { sec, mas } from './vistas.js';
+import { sec, mas, cab, enlace, nada } from './vistas.js';
 import { puestoDe } from './carrera.js';
 
 const suma = (j, k, va) => j.of.reduce((s, f) => s + (va(D.T[f[0]]) ? f[C[k] + 1] : 0), 0);
@@ -44,7 +44,7 @@ export function puestosDe(j) {
     const l = orden(t, x.grupo ? x.grupo(j) : ''), i = l.findIndex((y) => y.j === j), v = l[i].v; if (v < min) continue;
     const lugar = l.findIndex((y) => y.v === v) + 1; if (lugar > tope || (lugar > 10 && k !== 'pj' && k !== 'g' && l.filter((y) => y.v === v).length > 5)) continue; // un 14° compartido por quince no dice nada
     const base = x.sobre && r.find((y) => y.k === x.sobre); if (base && base.lugar <= lugar) continue;
-    r.push({ k, lugar, v, l, x, u, n: typeof n === 'function' ? n(j) : n, con: l.filter((y) => y.v === v && y.j !== j).map((y) => y.j), arriba: lugar > 1 ? l[lugar - 2] : null });
+    r.push({ k: k + (x.grupo ? `-${x.grupo(j)}` : ''), lugar, v, l, x, u, n: typeof n === 'function' ? n(j) : n, con: l.filter((y) => y.v === v && y.j !== j).map((y) => y.j), arriba: lugar > 1 ? l[lugar - 2] : null });
   }
   return r.sort((a, b) => a.lugar - b.lugar);
 }
@@ -60,9 +60,25 @@ export function enLaHistoria(j) {
     const con = o.con.length === 1 ? `Comparte el puesto con ${o.con[0].n}.` : o.con.length ? `Comparte el puesto con otros ${o.con.length}.` : '';
     const falta = sigue && o.arriba && !o.x.f ? `Está a ${miles(o.arriba.v - o.v)} de ${o.arriba.j.n}.` : '';
     return el('details', {}, el('summary', {}, el('b', { class: 'tit' }, `${o.lugar}°`), el('span', {}, el('b', {}, o.n), el('small', {}, [`${texto(o)}.`, con, falta].filter(Boolean).join(' ')))),
-      el('ol', {}, cerca.map((y) => el('li', { class: y.j === j && 'suyo' }, el('span', {}, `${puestoEn(o, y)}°`), mini(y.j), y.j === j ? el('b', {}, y.j.n) : el('a', { href: `#j/${y.j.id}` }, y.j.n), el('b', {}, o.x.f ? o.x.f(y.v) : miles(y.v))))), o.x.nota && el('p', { class: 'chica' }, o.x.nota));
+      el('ol', {}, cerca.map((y) => el('li', { class: y.j === j && 'suyo' }, el('span', {}, `${puestoEn(o, y)}°`), mini(y.j), y.j === j ? el('b', {}, y.j.n) : el('a', { href: `#j/${y.j.id}` }, y.j.n), el('b', {}, o.x.f ? o.x.f(y.v) : miles(y.v))))), enlace(`#lugar/${o.k}~${j.id}`, 'Ver toda la lista', 'ver'), o.x.nota && el('p', { class: 'chica' }, o.x.nota));
   };
   const pintar = () => poner(caja, el('div', { class: 'lugares' }, l.slice(0, n).map(fila)), mas(l.length - n, () => { n = 99; pintar(); }));
   pintar();
   return sec(era === 'todo' ? 'En la historia de Lanús' : era === 'prof' ? 'En el profesionalismo' : 'En el amateurismo', marcas.map((m) => el('p', { class: 'marca' }, m)), caja, l.length > 0 && el('p', { class: 'chica' }, 'Partidos oficiales. Tocá uno para ver la tabla.'));
 }
+
+// ---------- Pantalla: la lista completa de un récord (#lugar/pj, o #lugar/pj~nahuel-losada para ir a su puesto) ----------
+const GRUPO = ['defensores', 'mediocampistas'], mayus = (s) => s[0].toUpperCase() + s.slice(1);
+const tablas = () => T.flatMap((t) => (t[7]?.grupo ? GRUPO.map((g) => ({ k: `${t[0]}-${g}`, t, g, n: `Goles, entre los ${g}` })) : [{ k: t[0], t, g: '', n: mayus(t[1].replace(/^en /, '')) }]));
+export function lugar(raiz, id = 'pj') {
+  const [k, quien] = id.split('~'), todas = tablas(), a = todas.find((x) => x.k === k); if (!a) return false;
+  const [, , , u, , , , x = {}] = a.t, l = orden(a.t, a.g).filter((y) => x.inv || y.v > 0), puestos = new Map(); l.forEach((y, i) => { if (!puestos.has(y.v)) puestos.set(y.v, i + 1); });
+  const caja = el('div'), yo = l.findIndex((y) => y.j.id === quien); let q = '', n = 50;
+  const fila = (y) => el('li', { class: y.j.id === quien && 'suyo' }, el('span', {}, `${puestos.get(y.v)}°`), mini(y.j), el('a', { href: `#j/${y.j.id}` }, y.j.n), el('b', {}, x.f ? x.f(y.v) : miles(y.v)));
+  const pintar = () => { const v = q ? l.filter((y) => norm(y.j.n).includes(q)) : l; poner(caja, !q && yo >= n && el('ol', { class: 'aparte' }, fila(l[yo])), v.length ? el('ol', {}, v.slice(0, n).map(fila)) : nada('No hay nadie con ese nombre en esta lista.'), mas(v.length - n, () => { n += 200; pintar(); })); };
+  const b = el('input', { type: 'search', placeholder: 'Buscar en la lista', 'aria-label': 'Buscar en la lista', autocomplete: 'off' }); b.addEventListener('input', () => { q = norm(b.value).trim(); pintar(); });
+  const s = el('select', { 'aria-label': 'Récord', onchange: (e) => { location.hash = `#lugar/${e.target.value}${quien ? `~${quien}` : ''}`; } }, todas.map((y) => el('option', { value: y.k, selected: y.k === k }, y.n)));
+  poner(raiz, cab(a.n, `${plural(l.length, 'jugador', 'jugadores')}, partidos oficiales`), el('div', { class: 'elige-lista' }, s, el('div', { class: 'buscar chico' }, b)), el('div', { class: 'lugares entera' }, caja), el('p', { class: 'chica' }, [x.nota, x.f ? '' : `El número es la cantidad de ${u[1]}.`].filter(Boolean).join(' '))); pintar();
+  return a.n;
+}
+export const listaLugares = () => sec('Listas completas', el('div', { class: 'enlaces-lista' }, tablas().map((y) => enlace(`#lugar/${y.k}`, y.n, 'boton claro'))));

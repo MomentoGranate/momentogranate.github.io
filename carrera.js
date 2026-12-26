@@ -31,18 +31,18 @@ const fila = (img, n, sub, nums, clase) => el('li', { class: clase }, el('div', 
 export function carrera(j) {
   const A = j.arquero, F = j.fuera, de = (t) => F.filter((x) => x[0] === t), club = de(0), sel = de(1), juv = de(2), res = de(3);
   const nums = ([, , , pj, g, a, gr, vi]) => [num(pj, 'PJ'), A ? num(gr, 'recibidos') : num(g, 'goles'), A ? num(vi, 'invictas') : num(a, 'asist.')];
-  const usados = new Set(), t = j.t, suma = (i) => club.reduce((s, x) => s + (x[i] ?? 0), 0);
-  const filas = club.map((x) => { const l = j.otros.filter((o) => o[3] && o[3] === x[2]); l.forEach((o) => usados.add(o)); return fila(escudo(x[2], x[1]), x[1], aniosDe(l), nums(x)); });
-  const resto = j.otros.filter((o) => !usados.has(o) && !/^Lanús/.test(o[0]) && !club.some((x) => x[1] === o[0]));
+  const t = j.t, wiki = F.some((x) => x[14]), tm = F.some((x) => !x[14]), faltan = club.some((x) => x[3] === null), suma = (i) => club.reduce((s, x) => s + (x[i] ?? 0), 0), junto = (i, mio) => (club.some((x) => x[3] !== null && x[i] === null) ? null : mio + suma(i)); // si a un club le falta el dato, no se suma a medias
+  const filas = club.map((x) => fila(escudo(x[2], x[1]), x[1], x[13], x[3] === null ? null : nums(x)));
+  const resto = club.length ? [] : j.otros.filter((o) => !/^Lanús/.test(o[0])); // el Museo solo si no hay otra fuente (pedido del usuario)
   const lanus = t[C.pj] > 0 && fila(escudoLanus('esc-c'), 'Lanús', etapa(j), [num(t[C.pj], 'PJ'), A ? num(t[C.gc], 'recibidos') : num(t[C.g], 'goles'), A ? num(t[C.vi], 'invictas') : num(t[C.a], 'asist.')], 'yo');
-  const total = club.length > 0 && fila(el('span'), 'Total', null, [num(t[C.pj] + suma(3), 'PJ'), A ? num(t[C.gc] + suma(6), 'recibidos') : num(t[C.g] + suma(4), 'goles'), A ? num(t[C.vi] + suma(7), 'invictas') : num(t[C.a] + suma(5), 'asist.')], 'total');
+  const total = club.length > 0 && fila(el('span'), faltan ? 'Total conocido' : 'Total', null, [num(t[C.pj] + suma(3), 'PJ'), A ? num(junto(6, t[C.gc]), 'recibidos') : num(junto(4, t[C.g]), 'goles'), A ? num(junto(7, t[C.vi]), 'invictas') : num(junto(5, t[C.a]), 'asist.')], 'total');
   const seleccion = (l) => el('ul', { class: 'lista clubera' }, l.map((x) => fila(bandera(x[1]), x[1], x[11] && `Debutó el ${dia(x[11])}`, [num(x[3], 'PJ'), !A && num(x[4], 'goles')])));
   return [
     club.length > 0 && sec('Todos sus clubes', el('ul', { class: 'lista clubera' }, lanus, filas, total)),
-    resto.length > 0 && sec(club.length ? 'También figura en' : 'Otros clubes', el('ul', { class: 'lista clubera' }, resto.map(([n, a, b, id]) => fila(escudo(id, n), n, aniosDe([[n, a, b]])))), !club.length && el('p', { class: 'chica' }, 'Faltan los partidos y los goles: el Museo Granate solo informa los clubes y los años.')),
+    resto.length > 0 && sec('Otros clubes', el('ul', { class: 'lista clubera' }, resto.map(([n, a, b, id]) => fila(escudo(id, n), n, aniosDe([[n, a, b]])))), el('p', { class: 'chica' }, 'Clubes y años según el Museo Granate: no encontramos otra fuente. Faltan los partidos y los goles.')),
     sel.length > 0 ? sec('Selección mayor', seleccion(sel)) : j.seleccion && !juv.length && sec('Selección', el('p', {}, j.seleccion)),
     juv.length > 0 && sec('Selecciones juveniles y olímpicas', seleccion(juv)),
     res.length > 0 && sec('Reserva y juveniles', el('ul', { class: 'lista clubera' }, res.map((x) => { const n = x[1].replace(/ (II|B|Res\.)$/, ' (Reserva)').replace(/ [US](\d\d)$/, ' Sub $1'); return fila(/^Lanús/.test(n) ? escudoLanus('esc-c') : escudo('', n), n, null, nums(x)); }))),
-    F.length > 0 && el('p', { class: 'chica' }, 'Los números de Lanús son los del club; los demás, de Transfermarkt al 24/12/2026.', F.some((x) => x[12]) && ' Transfermarkt puede no tener completa la parte de su carrera anterior a 2005 (VERIFICAR).'),
+    F.length > 0 && el('p', { class: 'chica' }, `Los números de Lanús son los del club; los demás, de ${[tm && 'Transfermarkt', wiki && 'Wikidata (la base de datos de Wikipedia)'].filter(Boolean).join(' y ')}, a diciembre de 2026.`, wiki && ' Wikidata suele contar solo los partidos de liga.', faltan && ' Donde no hay números, la fuente no los informa.', tm && F.some((x) => x[12]) && ' Lo anterior a 2005 puede estar incompleto (VERIFICAR).'),
     !F.length && !j.otros.length && el('p', { class: 'nada' }, 'No hay datos de otros clubes.')];
 }

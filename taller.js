@@ -2,6 +2,7 @@
 import { el, poner, miles, dec, dia, plural, lista, botones, mini, ruta, signo, apellido } from './util.js';
 import { D, C, P, oficiales, sumar, balance, racha, RACHAS, golesDe, jugadoresEn, primeros } from './datos.js';
 import { cab, sec, nada, estado, enlace, marcador, equipos } from './vistas.js';
+import { hoyPaso, rotuloDe, frase } from './efemerides.js';
 import { fixture, proximo, frases, hitosDe, datoDelDia, hoyISO, compartirBoton } from './extras.js';
 import { copiar, botonCopiar, bajar, bajarIcs } from './tabla.js';
 import { fotosTaller } from './fotos.js';
@@ -81,6 +82,7 @@ function textos() {
   pon('El último resultado', `Final: ${res(u)}\n${u.T.n}, ${u.inst}\n${goleadores(u).length ? `\nGoles de Lanús: ${goleadores(u).join(', ')}\n` : ''}\n#Lanús`);
   pon(`El año ${D.anio} en números`, `Lanús en ${D.anio}\n\n${b.pj} partidos: ${b.g} ganados, ${b.e} empatados y ${b.p} perdidos\n${b.gf} goles a favor y ${b.gc} en contra\n${dec(b.ef, 0)}% de los puntos\n\nGoleadores: ${js.slice(0, 3).map((x) => `${x.j.n} (${x.g})`).join(', ')}`);
   for (const p of ef.slice(0, 2)) pon(`Un día como hoy, en ${p.anio}`, `Un día como hoy, en ${p.anio}, ${{ G: 'Lanús le ganaba a', E: 'Lanús empataba con', P: 'Lanús perdía con' }[p.res]} ${p.R.n}: ${res(p)}.\n${p.T.n}${goleadores(p).length ? `\n\nGoles: ${goleadores(p).join(', ')}` : ''}`);
+  for (const x of hoyPaso().filter((y) => !['Partido', 'Nacimiento'].includes(y.tipo)).slice(0, 4)) pon(rotuloDe(x), frase(x));
   if (cu.length) pon('Cumpleaños de hoy', cu.slice(0, 3).map((j) => `${j.n}: ${j.t[C.pj]} partidos${j.arquero ? '' : ` y ${plural(j.t[C.g], 'gol', 'goles')}`} en Lanús.`).join('\n'));
   for (const h of hitosDe(2)) pon(`Cerca de un récord: ${h.e.n}`, `A ${h.e.n} le ${h.falta === 1 ? 'falta' : 'faltan'} ${h.falta} ${h.u} para ${h.t} en Lanús.\n${h.s}.`);
   pon('El dato', datoDelDia().t); return [el('p', { class: 'chica' }, 'Podés corregirlos antes de copiar. Los números salen de la base, solo partidos oficiales.'), caja];
