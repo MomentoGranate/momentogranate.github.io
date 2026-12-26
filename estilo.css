@@ -297,7 +297,7 @@ body { overflow-anchor: none; }
 .cuadro.larga tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--papel); width: 178px; min-width: 178px; max-width: 178px; padding: 0 8px 0 10px; box-shadow: 1px 0 0 var(--linea); white-space: normal; font-weight: 600; }
 .cuadro.larga tbody tr + tr > * { border-top: 1px solid var(--linea); }
 .cuadro.larga thead tr > * { background: var(--granate-2); padding: 0; } .cuadro.larga thead tr > :first-child { background: var(--granate-2); padding-left: 12px; }
-.larga thead button { min-height: 46px; width: 100%; padding: 0 9px; text-align: right; font-weight: 650; white-space: nowrap; } .larga thead i { font-style: normal; font-size: 10px; margin-left: 3px; }
+.larga thead button { min-height: 46px; width: 100%; padding: 0 9px; text-align: right; font-weight: 650; white-space: nowrap; } .larga thead i { font-style: normal; font-size: 10px; margin-left: 3px; } .larga thead tr > :first-child button { padding: 0; text-align: left; }
 .cuadro.larga thead .activa { background: var(--granate); } .larga tbody td.activa { background: #FBF0F1; font-weight: 750; }
 .larga tbody th a, .equipo { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; line-height: 1.15; font-size: 15px; font-weight: 600; } .larga .nro, .equipo .nro { width: 20px; flex: none; color: var(--suave); font-size: 13px; text-align: right; }
 .larga .mini, .equipo .mini, .cruces27 .mini, .cuadrazo .mini { width: 30px; height: 30px; font-size: 13px; } .esc-c { width: 30px; height: 30px; object-fit: contain; flex: none; }
@@ -379,7 +379,6 @@ textarea, .entrada { width: 100%; font: inherit; color: inherit; border: 1px sol
 
 /* Separadores de puesto, cedidos y tabla agrupada */
 .por-puesto { margin-top: 14px; } .por-puesto h2.tit { font-size: 15px; margin-bottom: 4px; }
-.cuadro.larga tbody tr.separa > * { height: 28px; background: var(--rosa); color: var(--granate); font: 700 14px/1.1 var(--titulo); text-transform: uppercase; border: 0; } .cuadro.larga tbody tr.separa > :first-child { white-space: nowrap; overflow: visible; }
 .cedido { grid-template-columns: 44px 1fr auto; gap: 8px 10px; } .cedido .cinco { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); } .cedido .cinco .n { text-align: center; } .cedido details { grid-column: 1 / -1; font-size: 14.5px; color: var(--suave); } .cedido summary { min-height: 32px; cursor: pointer; } .cedido summary .sello { margin-left: 8px; } .cedido details p { margin-top: 5px; }
 
 /* Cancha: goles, asistencias, tarjetas y cambios. Marcador con autores */
@@ -560,7 +559,7 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 .jugado { grid-template-areas: "f e t r" "f e h r"; row-gap: 0; } .jugado > .cuando-j { grid-area: f; } .jugado > .mini { grid-area: e; } .jugado > div { grid-area: t; } .jugado > .hizo { grid-area: h; justify-self: start; } .jugado > .tanteo { grid-area: r; }
 @media (min-width: 900px) { .jugado { grid-template-columns: 58px 44px minmax(0, 1fr) auto auto; grid-template-areas: "f e t h r"; column-gap: 18px; } .jugado > .hizo { padding: 0; } .jugado .hizo .dib { width: 26px; height: 26px; } .jugado .hizo i { width: 16px; height: 21px; } }
 /* Anton es más angosta y pesada: más aire entre letras, y los rótulos chicos van en Montserrat */
-.tit { letter-spacing: .01em; } .cuadro.larga tbody tr.separa > * { font: 800 13px/1.1 var(--texto); } .hizo, .hizo b, .formada .hizo b { font-family: var(--texto); }
+.tit { letter-spacing: .01em; } .hizo, .hizo b, .formada .hizo b { font-family: var(--texto); }
 .gigante .letrota { font-size: min(calc(232vw / var(--letras)), 165px); } @media (min-width: 900px) { .gigante .letrota { font-size: min(calc(200vw / var(--letras)), 290px); } }
 .jugado .nom small { font-size: 12.5px; font-weight: 500; color: var(--suave); }
 @media (max-width: 480px) { .h-j .pestanas button { padding-inline: 9px; font-size: 14.5px; } .h-j .pestanas { padding-inline: 8px; } .h-j .grupo button { font-size: 14px; padding-inline: 8px; } }
