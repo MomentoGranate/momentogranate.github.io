@@ -1,6 +1,6 @@
 // Arma imágenes para redes con lo que se ve en la app y las comparte (o las baja en la computadora).
 import { ruta, miles } from './util.js';
-const FUENTE = '"Roboto Condensed", "Avenir Next Condensed", "Bahnschrift Condensed", Bahnschrift, "sans-serif-condensed", "Arial Narrow", sans-serif';
+const FUENTE = '"Anton", "Roboto Condensed", "Avenir Next Condensed", "Bahnschrift Condensed", Bahnschrift, "sans-serif-condensed", "Arial Narrow", sans-serif';
 const cargar = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const partir = (x, texto, ancho) => { const l = ['']; for (const p of texto.split(' ')) { const q = l.at(-1) ? l.at(-1) + ' ' + p : p; if (x.measureText(q).width > ancho && l.at(-1)) l.push(p); else l[l.length - 1] = q; } return l; };
 export function base(W, H) {

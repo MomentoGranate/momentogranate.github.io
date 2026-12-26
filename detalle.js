@@ -1,7 +1,6 @@
 // Lo que hizo cada jugador en cada partido, más allá de goles y minutos: remates, pases, quites, duelos y puntaje. Según Sofascore, desde 2026.
-import { el, dec, miles, lista, plural } from './util.js';
+import { dec, miles, lista, plural } from './util.js';
 import { D, P } from './datos.js';
-import { sec, dato } from './vistas.js';
 
 let i = null, de = null;
 const k = (n) => { if (de !== D) { de = D; i = Object.fromEntries((D.ejCampos ?? []).map((c, x) => [c, x])); } return i[n]; };
@@ -35,12 +34,3 @@ export const columnasDe = (que, da, modo = 'total') => VISTAS[que].map((c) => {
   return { k: `x-${c}`, t, n, inv, v: (x) => { const s = da(x), y = s?.n ? v(s.v) ?? null : null; if (y === null || solo || modo === 'total') return y; if (modo === 'pj') return y / s.n; return s.min ? (y / s.min) * 90 : null; }, f: f ?? (modo === 'total' ? miles : d1) };
 });
 export const pieDetalle = () => { const ps = P.filter((p) => D.ej?.[p.id]); return `Según Sofascore, en ${plural(ps.length, 'partido', 'partidos')} desde el ${ps[0]?.f.split('-').reverse().join('/')}. Antes de esa fecha no hay. Los goles esperados y evitados no están en todos los partidos.`; };
-
-// En la ficha del jugador: sus promedios del período.
-export function detalleDe(j, va) {
-  const s = sumaDe(j, j.ap.filter(([p]) => va(p))), v = s.v; if (!s.n) return null;
-  const q = (n) => v[n] !== undefined && v[n] !== null ? `${d1((v[n] / s.min) * 90)}` : null, de = (b, t) => v[t] ? `${dec((100 * v[b]) / v[t], 0)}% (${miles(v[b])} de ${miles(v[t])})` : null;
-  return sec('Cómo juega', el('dl', { class: 'datos' }, dato('Puntaje promedio', v.puntaje && d2(v.puntaje)), j.arquero && dato('Atajadas', v.atajadas && miles(v.atajadas)), j.arquero && v.goles_evitados !== undefined && dato('Goles evitados', d2(v.goles_evitados)),
-    !j.arquero && [dato('Remates', q('remates')), dato('Al arco', de('al_arco', 'remates')), dato('Goles esperados', v.xg && d2(v.xg)), dato('Gambetas que salieron', de('regates_bien', 'regates'))], dato('Pases bien', de('pases_bien', 'pases')), !j.arquero && [dato('Pases clave', q('pases_clave')), dato('Centros bien', de('centros_bien', 'centros')), dato('Quites', q('quites')), dato('Intercepciones', q('intercepciones')), dato('Duelos ganados', de('duelos_ganados', 'duelos')), dato('Duelos aéreos ganados', de('aereos_ganados', 'aereos')), dato('Faltas', q('faltas')), dato('Faltas recibidas', q('faltas_recibidas'))]),
-  el('p', { class: 'chica' }, `${j.arquero ? '' : 'Remates, pases clave, quites, intercepciones y faltas: cada 90 minutos. '}Los goles ${j.arquero ? 'evitados' : 'esperados'} no están en todos los partidos. ${plural(s.n, 'partido', 'partidos')}, según Sofascore.`));
-}
