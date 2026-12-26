@@ -3,7 +3,7 @@ import { el, poner, miles, dec, dia, signo, lista, botones, mini, plural } from 
 import { D, C, FAMILIAS, agrupar, filaEn, oficiales, sumar } from './datos.js';
 import { cab, nada, estado } from './vistas.js';
 import { PUESTOS, porPuesto, puestoDe } from './carrera.js';
-import { filtrar } from './piezas.js';
+import { filtrar, plegar } from './piezas.js';
 import { enCancha } from './ficha.js';
 import { sumaDe, hayDetalle, columnasDe, pieDetalle, elegirQue } from './detalle.js';
 import { partidoAPartido } from './porpartido.js';
@@ -38,7 +38,7 @@ function delPlantel() {
     const j = pl.find((x) => x.id === e.j), quien = lista('Jugador', [['', 'Todo el plantel'], ...pl.map((x) => [x.id, `${x.n} (${x.t[C.pj]})`])], j ? e.j : '', pone('j'));
     if (j) { poner(caja, el('div', { class: 'elegido' }, mini(j), el('h2', { class: 'tit' }, j.n), el('a', { href: `#j/${j.id}`, class: 'ver' }, 'Ver su ficha')), quien, partidoAPartido(j, 'todo')); return; }
     const va = (t) => t.oficial && (!e.comp || t.fam === e.comp), vaP = (p) => va(p.T) && (!e.dt || p.DT?.id === e.dt), l = pl.map((x) => ({ j: x, va: vaP, s: filaEn(x, vaP) })).filter((x) => x.s[C.pj]), hay = hayDetalle(oficiales().filter(vaP)), que = hay ? e.que : 'base', cols = que === 'base' ? columnas(false, e.modo) : deDetalle(que, e.modo), ve = que === 'base' ? l : l.filter((x) => det(x).n && (que !== 'arco' || x.j.arquero));
-    poner(caja, el('div', { class: 'filtros' }, quien, lista('Competencia', [['', 'Todas'], ...FAMILIAS], e.comp, pone('comp')), lista('Técnico', [['', 'Todos'], ...dts.map(([d]) => [d.id, d.n])], e.dt, pone('dt')), lista('Mostrar', [['total', 'Totales'], ['pj', 'Por partido'], ['90', 'Cada 90 minutos']], e.modo, pone('modo')), hay && elegirQue(e, pone('que'))),
+    poner(caja, plegar(quien, lista('Competencia', [['', 'Todas'], ...FAMILIAS], e.comp, pone('comp')), lista('Técnico', [['', 'Todos'], ...dts.map(([d]) => [d.id, d.n])], e.dt, pone('dt')), lista('Mostrar', [['total', 'Totales'], ['pj', 'Por partido'], ['90', 'Cada 90 minutos']], e.modo, pone('modo')), hay && elegirQue(e, pone('que'))),
       botones('Orden', AGR, e.agr, pone('agr')), el('p', { class: 'chica' }, `${plural(ve.length, 'jugador', 'jugadores')}${que === 'base' ? ', con todos sus partidos oficiales en Lanús' : ''}. Tocá un nombre para verlos uno por uno.`),
       ve.length ? tabla(ve, cols, e, va, vaP, true, (x) => { e.j = x.id; pintar(); caja.scrollIntoView({ block: 'start' }); }) : nada('No hay jugadores con esos filtros.'), siglas(cols), que !== 'base' && el('p', { class: 'chica' }, pieDetalle()), sin > 0 && el('p', { class: 'chica' }, `${sin === 1 ? 'Falta uno del plantel que todavía no jugó' : `Faltan ${sin} del plantel que todavía no jugaron`} partidos oficiales en Lanús.`));
   };

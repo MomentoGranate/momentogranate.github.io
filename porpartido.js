@@ -1,4 +1,5 @@
 // Las estadísticas de cada jugador en cada partido: todos los de un partido, y todos los partidos de uno.
+import { plegar } from './piezas.js';
 import { el, poner, miles, dia, signo, lista, botones, mini, plural } from './util.js';
 import { D, P, FAMILIAS, agrupar, balance } from './datos.js';
 import { sec, nada, estado, chip, marcador } from './vistas.js';
@@ -31,7 +32,7 @@ export function partidoAPartido(j, per) {
   const pintar = () => {
     const l = todos.filter(([p]) => (e.per === 'todo' || p.anio === +e.per) && (!e.comp || p.T.fam === e.comp) && (!e.cond || p.cond === e.cond) && (!e.riv || p.R.id === e.riv)).map(([p, a]) => hoja(p, a)), hay = hayDetalle(l.map((x) => x.p)), que = hay ? e.que : 'base', datos = que === 'base' ? conDatos(l) : [COLS[0], ...columnasDe(que, (x) => x.det)], s = (k) => l.reduce((n, x) => n + (x[k] ?? 0), 0), b = balance(l.map((x) => x.p));
     const cols = [{ k: 'f', t: 'FECHA', n: 'Fecha', v: (x) => x.p.i, f: (i) => { const f = P[i].f; return e.per === 'todo' ? dia(f) : dia(f).slice(0, 5); } }, ...datos];
-    poner(caja, el('div', { class: 'filtros' }, lista('Período', [['todo', 'Todo en Lanús'], ...anios.map((a) => [String(a), String(a)])], e.per, pone('per')), lista('Rival', [['', 'Todos'], ...rivales.map(([r, q]) => [r.id, `${r.n} (${q.length})`])], e.riv, pone('riv')),
+    poner(caja, plegar(lista('Período', [['todo', 'Todo en Lanús'], ...anios.map((a) => [String(a), String(a)])], e.per, pone('per')), lista('Rival', [['', 'Todos'], ...rivales.map(([r, q]) => [r.id, `${r.n} (${q.length})`])], e.riv, pone('riv')),
       comps.length > 1 && lista('Competencia', [['', 'Todas'], ...comps], e.comp, pone('comp')), lista('Cancha', [['', 'Todas'], ['L', 'De local'], ['V', 'De visitante'], ['N', 'Neutral']], e.cond, pone('cond')), hay && elegirQue(e, pone('que'))),
       !l.length ? nada('No jugó partidos con esos filtros.') : [
         el('p', {}, el('b', {}, plural(l.length, 'partido', 'partidos')), `: ${b.g} ganados, ${b.e} empatados y ${b.p} perdidos. `, j.arquero ? plural(l.filter((x) => x.p.gr === 0).length, 'partido sin goles en contra', 'partidos sin goles en contra') : `${plural(s('g'), 'gol', 'goles')} y ${plural(s('as'), 'asistencia', 'asistencias')}`, '.'),

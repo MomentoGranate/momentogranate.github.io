@@ -6,7 +6,7 @@ import { cuentaAtras, numeroVivo, avisoVivo } from './envivo.js';
 import { otros, traerOtros, hayOtros, tecnicoDe, balanceM, jugadorPorRival, pieM, LANUS, ALCANCE } from './otros.js';
 import { placa, figurita as figuritaImg, enviar } from './compartir.js';
 import { mesNoticias } from './meses.js';
-import { filtrar } from './piezas.js';
+import { filtrar, plegar } from './piezas.js';
 import { comoLlega, contraRival } from './temporada27.js';
 import { publicaciones, listaPosteos, propios } from './publicaciones.js';
 
@@ -231,7 +231,7 @@ function buscadorTextuales() {
   const l = D.videos.filter((v) => v[10]), e = estado('textuales', { q: '', w: '' }), i = el('input', { type: 'search', placeholder: 'Buscar una palabra: Libertadores, clásico…', 'aria-label': 'Buscar textuales', autocomplete: 'off' }), quien = [...agrupar(l, (v) => v[7])].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es')), caja = el('div');
   const ver = () => { const q = norm(e.q).split(/\s+/).filter(Boolean), r = l.filter((v) => (!e.w || v[7] === e.w) && q.every((p) => norm(`${v[10]} ${v[7]}`).includes(p))); poner(caja, el('p', { class: 'chica' }, plural(r.length, 'textual', 'textuales')), r.length ? textuales(r) : nada('No hay textuales con eso.')); };
   i.value = e.q; i.addEventListener('input', () => { e.q = i.value; ver(); }); ver();
-  return [el('div', { class: 'buscar chico' }, icono('buscar'), i), el('div', { class: 'filtros' }, lista('Quién', [['', 'Todos'], ...quien.map(([n, v]) => [n, `${n} (${v.length})`])], e.w, (v) => { e.w = v; ver(); })), caja];
+  return [el('div', { class: 'buscar chico' }, icono('buscar'), i), plegar(lista('Quién', [['', 'Todos'], ...quien.map(([n, v]) => [n, `${n} (${v.length})`])], e.w, (v) => { e.w = v; ver(); })), caja];
 }
 export const cuadroVideo = (id, t, lista2) => el('iframe', { src: lista2 ? `https://www.youtube-nocookie.com/embed/videoseries?list=${lista2}` : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, title: t, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy' });
 export const CANALES = [['Momento Granate', 'UCUtMxevjOKrHWaWqk7bj_Aw', '@momentogranate'], ['Fortaleza Granate', 'UCwGYCGUd1Xb5yt3MZqIr2VA', '@FGranaTV'], ['Sintonía Granate', 'UC704TSnWMwuMrZgenkEXRBQ', '@SintoniaGranate'], ['Lanús 2000', 'UCzPBSBlmsmauCI6u9DGMIWA', '@lanus2000tv'], ['Grana Deportivo', 'UCKZp0Mk2NzcygpTrK5ajTPA', '@Granadeportiv']];

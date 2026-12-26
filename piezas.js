@@ -2,10 +2,12 @@
 import { el, poner, mini, miles, plural, apellido } from './util.js';
 import { D, C, balance, agrupar, sumar, primeros } from './datos.js';
 
-// Los filtros quedan guardados detrás de un botón que dice cuáles están puestos.
+// Los filtros quedan guardados detrás de un botón que dice cuáles están puestos. Siempre arrancan cerrados; si se abren, siguen abiertos mientras se eligen.
+let abierto = false; addEventListener('hashchange', () => { abierto = false; });
+export const plegar = (...h) => filtrar(el('div', { class: 'filtros' }, ...h));
 export function filtrar(filtros) {
   const puestos = el('span'), quitar = el('button', { type: 'button', class: 'enlace', onclick: () => { for (let i = 0; i < 12; i++) { const s = [...filtros.querySelectorAll('select')].find((x) => x.selectedIndex > 0); if (!s) break; s.selectedIndex = 0; s.dispatchEvent(new Event('change')); } } }, 'Quitar filtros');
-  const d = el('details', { class: 'filtrar', open: matchMedia('(min-width: 900px)').matches }, el('summary', {}, el('b', {}, 'Filtrar y ordenar'), puestos), filtros, quitar);
+  const d = el('details', { class: 'filtrar', open: abierto, ontoggle: (ev) => { if (ev.target.isConnected) abierto = ev.target.open; } }, el('summary', {}, el('b', {}, 'Filtrar y ordenar'), puestos), filtros, quitar);
   const ver = () => { const l = [...filtros.querySelectorAll('select')].filter((s) => s.selectedIndex > 0).map((s) => s.selectedOptions[0].textContent); puestos.textContent = l.join(' · '); quitar.hidden = !l.length; };
   new MutationObserver(ver).observe(filtros, { childList: true }); ver(); return d;
 }
@@ -25,8 +27,8 @@ export function porAnio(j) {
 
 // ---------- Lo que hizo cada uno en el partido: pelota, botín, tarjetas y cambio ----------
 const dibujo = (clase, nombre, formas) => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', nombre); s.setAttribute('class', `dib ${clase}`); for (const [f, c] of formas) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', f); p.setAttribute('class', c); s.append(p); } return s; };
-export const pelota = (contra) => dibujo(contra ? 'pelota contra' : 'pelota', contra ? 'Gol en contra' : 'Gol', [['M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21Z', 'aro'], ['M12 7.200l4.600 3.300-1.800 5.400H9.200l-1.800-5.400ZM12 2v5M16.600 10.500l5-1.700M14.800 15.900l3 4.300M9.200 15.900l-3 4.300M7.400 10.500l-5-1.700', 'gajo']]);
-const botin = () => dibujo('botin', 'Asistencia', [['M2 3.500h6.500l.8 3.600 4 4.400c1.600 1.500 3.600 1.900 5.600 2.300 2.300.5 3.600 1.800 3.600 4H2Z', 'cuero'], ['M9.700 11l2.600-2.200M12.300 13.200l2-2.400', 'cordon'], ['M3 18.600h3v2.400H3ZM8.500 18.600h3v2.400h-3ZM17.500 18.600h3v2.400h-3Z', 'tapon']]);
+export const pelota = (contra) => dibujo(contra ? 'pelota contra' : 'pelota', contra ? 'Gol en contra' : 'Gol', [['M12 1.400a10.600 10.600 0 1 0 0 21.200 10.600 10.600 0 0 0 0-21.200Z', 'aro'], ['M12 8V4.500M15.800 10.800l3.300-1.100M14.400 15.200l2 2.900M9.600 15.200l-2 2.900M8.200 10.800 4.900 9.700M14.800 3.800l4.100 3M20.700 12.200 19.100 17M14.500 20.300h-5M4.900 17l-1.600-4.800M5.100 6.800l4.100-3', 'costura'], ['M12 8l3.800 2.800-1.400 4.400H9.600L8.200 10.800ZM12 4.500l2.800-.7.3-1.900L12 1.400l-3.100.5.3 1.900ZM19.100 9.700l1.600 2.500 1.900-.4-.5-3.100-1.400-2.800-1.800.9ZM16.400 18.100l-1.900 2.200 1 1.700 2.700-1.400 2.300-2.200-1.400-1.400ZM7.600 18.100 4.900 17l-1.400 1.400 2.300 2.200L8.500 22l1-1.700ZM4.900 9.700l.2-2.900-1.800-.9-1.400 2.800-.5 3.100 1.900.4Z', 'gajo']]);
+const botin = () => dibujo('botin', 'Asistencia', [['M1.7 5.800c1.900 1.500 4.700 1.400 6.500-.3.9-.8 2-.6 2.700.4 1.700 2.700 4.300 3.600 7.200 4.300 3.200.8 4.700 2.500 4.500 5-.1.800-.6 1.200-1.400 1.200H3.900c-1.900 0-2.700-1.300-2.600-3.300.1-2.500.9-4.900.4-7.300Z', 'cuero'], ['M7.200 14.600 9.800 10M10.600 14.600l2-3.600', 'cordon'], ['M2.600 17h19.600v1.300H2.600ZM3.600 18h2.800l-.5 2.800H4.100ZM8 18h2.800l-.5 2.800H8.500ZM17.300 18h2.800l-.5 2.800h-1.800Z', 'tapon']]);
 export function loHizo(p, a) {
   const i = a[0], es = typeof i === 'number', c = [], veces = (n, f, t) => { if (n) c.push(el('span', { title: t }, f(), n > 1 && el('b', {}, `×${n}`))); };
   if (es) {

@@ -1,4 +1,5 @@
 // Los goles en video: resúmenes de canales oficiales de YouTube enganchados con cada partido.
+import { filtrar } from './piezas.js';
 import { el, poner, miles, dia, lista, plural, apellido as ape } from './util.js';
 import { D, P, golesDe, primeros } from './datos.js';
 import { cab, sec, nada, enlace, estado, marcador, equipos, mas, chip } from './vistas.js';
@@ -27,5 +28,5 @@ export function goles(raiz) {
     const libre = !e.anio && !e.rival && !e.quien && !e.res;
     poner(caja, libre && sec('Los que no se olvidan', tarjetas(imp, true)), sec(libre ? 'Los últimos' : 'Partidos', el('p', { class: 'chica' }, plural(l.length, 'partido', 'partidos')), l.length ? tarjetas(l.slice(0, e.n), true) : nada('No hay videos con esos filtros.'), mas(l.length - e.n, () => { e.n += 24; pintar(); })));
   };
-  poner(raiz, cab('Los goles', `Resúmenes de ${miles(todos.length)} partidos de Lanús`), filtros, caja, el('p', { class: 'chica' }, 'Son videos de canales oficiales: Liga Profesional, ESPN Fans, TNT Sports, TyC Sports, Conmebol y el club. Si alguno no se deja ver acá, el enlace de abajo lo abre en YouTube.')); pintar();
+  poner(raiz, cab('Los goles', `Resúmenes de ${miles(todos.length)} partidos de Lanús`), filtrar(filtros), caja, el('p', { class: 'chica' }, 'Son videos de canales oficiales: Liga Profesional, ESPN Fans, TNT Sports, TyC Sports, Conmebol y el club. Si alguno no se deja ver acá, el enlace de abajo lo abre en YouTube.')); pintar();
 }

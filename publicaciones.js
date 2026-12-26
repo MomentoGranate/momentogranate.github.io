@@ -1,5 +1,6 @@
 // Lo que publican el equipo, los medios partidarios y los periodistas sobre Lanús.
 // Los videos de YouTube llegan solos; lo de X se carga en posteos.csv, porque esa red no deja leerlo desde otra app.
+import { plegar } from './piezas.js';
 import { el, poner, lista, dia, miles } from './util.js';
 import { D, agrupar } from './datos.js';
 import { nada, mas, estado } from './vistas.js';
@@ -19,7 +20,7 @@ export function publicaciones() {
   const caja = el('div'), e = estado('posteos', { a: '', n: 25 }); let todas = cargados();
   const pintar = () => {
     const orden = [...todas].sort((a, b) => diaDe(b.f).localeCompare(diaDe(a.f)) || (b.f.length > 10 && a.f.length > 10 ? b.f.localeCompare(a.f) : 0)), l = orden.filter((x) => !e.a || x.autor === e.a), al = D.posteos[0]?.[0];
-    poner(caja, el('div', { class: 'filtros' }, lista('Quién', [['', 'Todos'], ...[...agrupar(todas, (x) => x.autor)].sort((a, b) => b[1].length - a[1].length).map(([n, x]) => [n, `${n} (${miles(x.length)})`])], e.a, (v) => { e.a = v; e.n = 25; pintar(); })),
+    poner(caja, plegar(lista('Quién', [['', 'Todos'], ...[...agrupar(todas, (x) => x.autor)].sort((a, b) => b[1].length - a[1].length).map(([n, x]) => [n, `${n} (${miles(x.length)})`])], e.a, (v) => { e.a = v; e.n = 25; pintar(); })),
       l.length ? [listaPosteos(l.slice(0, e.n)), mas(l.length - e.n, () => { e.n += 25; pintar(); })] : nada('No hay publicaciones cargadas.'), el('p', { class: 'chica' }, 'Los videos se actualizan solos. Lo de X está resumido y cargado a mano', al && ` hasta el ${dia(al)}`, '.'));
   };
   pintar(); deYouTube().then((l) => { if (l.length) { todas = [...cargados(), ...l]; if (caja.isConnected) pintar(); } }).catch(() => {});

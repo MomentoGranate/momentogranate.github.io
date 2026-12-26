@@ -9,7 +9,7 @@ import { deUnPartido, promedio } from './estadisticas.js';
 import { numeroVivo, contadorYT, seguir } from './envivo.js';
 import { zonas26 } from './temporada27.js';
 import { tarjetas, delPartido, deJugador, resumenesDe } from './goles.js';
-import { filtrar, porDecada, porAnio, cancha, loHizo, pelota, totales, hechos } from './piezas.js';
+import { filtrar, plegar, porDecada, porAnio, cancha, loHizo, pelota, totales, hechos } from './piezas.js';
 import { percha, camisetaDelDia, oficialesDe } from './museo.js';
 import { diaDePartido, partidoDeHoy, verDisponibles } from './diapartido.js';
 import { diaLargo } from './meses.js';
@@ -437,7 +437,7 @@ export function plantel(raiz) {
           el('details', {}, el('summary', {}, 'Más datos', x.est !== 'OK' && el('b', { class: 'sello duda' }, x.est === 'CONFIRMAR' ? 'Confirmar' : 'Verificar')), x.sigue && el('p', {}, x.sigue, '.'), el('p', {}, `Entró desde el banco: ${x.ing}. En el banco sin entrar: ${x.ban}. No convocado: ${x.nc}.`), x.nov && el('p', {}, x.nov, '.'), x.est !== 'OK' && x.nota && el('p', {}, x.nota, '.'))));
       };
       const grupo = (t, y) => y.length > 0 && secPuesto(t, el('ul', { class: 'lista' }, y.map(ficha)));
-      const pintar = () => poner(caja, el('div', { class: 'filtros' }, lista('Ordenar por', [['pos', 'Posición'], ['sit', 'Quién vuelve y quién sigue'], ['min', 'Minutos'], ['pj', 'Partidos'], ['g', 'Goles']], e.ord, (y) => { e.ord = y; pintar(); })),
+      const pintar = () => poner(caja, plegar(lista('Ordenar por', [['pos', 'Posición'], ['sit', 'Quién vuelve y quién sigue'], ['min', 'Minutos'], ['pj', 'Partidos'], ['g', 'Goles']], e.ord, (y) => { e.ord = y; pintar(); })),
         e.ord === 'pos' ? PUESTOS.map((t, i) => grupo(t, l.filter((x) => x.k === i))) : e.ord === 'sit' ? [grupo('Vuelven a Lanús', l.filter((x) => /^Vuelve/.test(x.sigue))), grupo('Siguen a préstamo', l.filter((x) => /^(Sigue|Va a)/.test(x.sigue))), grupo('A confirmar', l.filter((x) => !/^(Vuelve|Sigue|Va a)/.test(x.sigue)))] : el('ul', { class: 'lista' }, [...l].sort((a, b) => (b[e.ord] ?? -1) - (a[e.ord] ?? -1)).map(ficha)),
         el('p', { class: 'chica' }, `Datos al ${dia(D.cedidosAl)}, de la planilla de Momento Granate, FotMob y Fortaleza Granate. Un guion es un dato que falta.`));
       pintar(); return caja;

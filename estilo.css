@@ -381,13 +381,13 @@ textarea, .entrada { width: 100%; font: inherit; color: inherit; border: 1px sol
 .cedido { grid-template-columns: 44px 1fr auto; gap: 8px 10px; } .cedido .cinco { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); } .cedido .cinco .n { text-align: center; } .cedido details { grid-column: 1 / -1; font-size: 14.5px; color: var(--suave); } .cedido summary { min-height: 32px; cursor: pointer; } .cedido summary .sello { margin-left: 8px; } .cedido details p { margin-top: 5px; }
 
 /* Cancha: goles, asistencias, tarjetas y cambios. Marcador con autores */
-.dib { width: 17px; height: 17px; flex: none; vertical-align: -3px; } .pelota .aro { fill: #fff; stroke: #1B1113; stroke-width: 1.500; } .pelota .gajo { fill: #1B1113; stroke: #1B1113; stroke-width: 1.300; } .pelota.contra .aro { fill: #F4A79D; } .botin .cuero { fill: #1B1113; } .botin .tapon { fill: #A33A47; }
+.dib { width: 18px; height: 18px; flex: none; vertical-align: -3px; } .pelota .aro { fill: #fff; stroke: #1B1113; stroke-width: 1.500; } .pelota .gajo { fill: #1B1113; } .pelota .costura { fill: none; stroke: #1B1113; stroke-width: 1.1; } .pelota.contra .aro { fill: #F4A79D; } .botin .cuero { fill: #7A1F2B; } .botin .tapon { fill: #1B1113; }
 .hizo { display: inline-flex; align-items: center; gap: 3px; background: #fff; color: var(--tinta); border-radius: 4px; padding: 2px 4px; font: 700 13px/1 var(--titulo); white-space: nowrap; } .hizo > span { display: inline-flex; align-items: center; gap: 1px; } .hizo i { margin: 0; } .hizo .sale { color: var(--perdio); }
 .formada .hizo { position: absolute; bottom: calc(100% - 5px); z-index: 2; } .formada .hizo b { all: unset; font: 700 13px/1 var(--titulo); } .formada .hizo ~ small { top: 6px; right: 2px; }
 .entraron { max-width: 576px; margin: 0 auto; } .entro { display: grid; grid-template-columns: 26px 44px 1fr auto; gap: 10px; align-items: center; padding: 7px 12px 7px 8px; } .entro .hizo { background: none; }
 .autores { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 4px 0 12px; font-size: 14.500px; line-height: 1.350; } .autores li { padding: 2px 0; } .autores ul { list-style: none; } .autores a { color: inherit; } .autores .dib { width: 14px; height: 14px; vertical-align: -2px; }
 .larga .nro.dorsal { color: var(--granate); font: 700 17px/1 var(--titulo); width: 24px; }
-.botin .cordon { stroke: #fff; stroke-width: 1.300; fill: none; } .entra { color: var(--gano); }
+.botin .cordon { stroke: #fff; stroke-width: 1.6; fill: none; } .entra { color: var(--gano); }
 @media (max-width: 350px) { .formada { aspect-ratio: 1 / 1.550; } }
 
 /* Escudos y dibujos en las listas */
@@ -529,3 +529,19 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 .dos .textuales, .dos > .sec > .videos { grid-template-columns: 1fr; }
 @media (min-width: 900px) { .franja .videos { grid-template-columns: repeat(4, 1fr); } .canal .redes { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 900px) and (max-width: 1199px) { .canal { grid-template-columns: 1fr; } }
+
+/* ---------- Portadas y títulos más bajos (pedido del usuario, 25/12) ---------- */
+.cab { padding-block: 18px 16px; } .cab h1 { font-size: clamp(32px, 8.4vw, 50px); } .cab p { font-size: 15.5px; margin-top: 5px; } .cab .epoca { margin-top: 12px; }
+.tapa .afiche { min-height: 350px; padding-block: 16px 20px; } .afiche.con-foto { min-height: 330px; } .pista h2.tit { font-size: clamp(32px, 9vw, 54px); } .pista .frase h2.tit { font-size: clamp(23px, 6.2vw, 36px); } .afiche h1 { font-size: clamp(34px, 10vw, 64px); } .afiche p { font-size: 15.5px; margin-top: 7px; } .rotulo { font-size: 14px; padding: 5px 8px; margin-bottom: 9px; }
+.gigante h2.tit { font-size: clamp(27px, 7.4vw, 42px); } .gigante .letrota { font-size: min(calc(172vw / var(--letras)), 128px); top: 4%; } .gigante.recorte .retrato { inset: 12% 0 0; }
+.dorsalote, .letrota { font-size: min(46vw, 210px); } .aniote { font-size: min(36vw, 180px); } .largo .letrota { font-size: min(34vw, 170px); }
+.trio { margin-top: 12px; } .trio b { font-size: clamp(50px, 16vw, 96px); } .cruce-tapa .rotulo { margin-bottom: 14px; } .cruce-tapa .esc-g { width: 84px; height: 84px; } .cruce-tapa .cuenta { padding-top: 12px; }
+.tapa .masvista { gap: 9px; } .tapa .masvista .pantalla { max-width: 264px; margin: 0; } .tapa .mv-otras { max-width: 264px; } .tapa .mv-num b { font-size: 40px; } .tapa .mv-cruce { font-size: 25px; } .tapa .mv-cruce .mini, .tapa .mv-cruce .esc-c { width: 28px; height: 28px; }
+.tapa .buscar { padding-block: 6px 12px; } .tapa .buscar input { height: 48px; } .franja { padding-block: 22px 16px; margin-top: 34px; } .que-viene { margin-top: 0; padding-block: 16px 8px; } .mg.afiche { padding-block: 16px; } .mg.afiche img { max-height: 92px; width: auto; }
+.filtrar summary { width: fit-content; max-width: 100%; gap: 12px; } .filtrar summary::after { margin-left: 4px; }
+@media (min-width: 900px) {
+  .cab { padding-block: 26px 22px; margin-bottom: 22px; } .tapa .afiche, .gigante.afiche { min-height: 400px; } .afiche.con-foto { min-height: 320px; } .tapa .afiche.con-foto { min-height: 400px; } .gigante .letrota { font-size: min(calc(150vw / var(--letras)), 250px); } .gigante.recorte .retrato { inset: 7% 0 0; }
+  .con-foto:not(.gigante).recorte .retrato { width: 420px; } .escudote { width: 170px; height: 170px; } .afiche:has(.escudote) { min-height: 190px; } .afiche:has(.escudote) .texto { padding-right: 210px; min-height: 0; } .franja { margin-top: 48px; padding-block: 34px 26px; } .que-viene { margin-top: 0; padding-block: 18px 10px; } .sec { margin-top: 44px; }
+}
+@media (min-width: 1000px) { .tapa .masvista { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 10px 32px; } .tapa .masvista .pantalla { max-width: 480px; } .tapa .mv-num b { font-size: 56px; } }
+@media (max-width: 899px) { .afiche.con-foto.recorte:not(.gigante):not(.tapa *) { min-height: 380px; } }
