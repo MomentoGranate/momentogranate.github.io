@@ -1,4 +1,5 @@
-import { el, poner, icono, quieto } from './util.js';
+import { el, poner } from './util.js';
+import { armarSitio, marcarSitio, animar, pasar } from './sitio.js';
 import { D, preparar, era, fijarEra } from './datos.js';
 import { traerOtros } from './otros.js';
 import * as V from './vistas.js';
@@ -15,7 +16,7 @@ import { temporadaActual } from './meses.js';
 import { camisetas, camiseta, presidentes, glorias } from './museo.js';
 
 const $ = (s) => document.querySelector(s);
-const vista = $('#vista'), cabecera = $('#cabecera'), abajo = $('#abajo');
+const vista = $('#vista');
 
 // ---------- Datos: se guardan en el dispositivo para abrir sin señal ----------
 const CACHE = 'mg-datos', ARCHIVO = 'datos.json';
@@ -63,7 +64,6 @@ const RUTAS = {
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
   proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
 };
-const BARRA = [['#inicio', 'Inicio', 'inicio'], ['#jugadores', 'Jugadores', 'jugadores'], ['#duelo', 'Comparar', 'duelo'], ['#noticias', 'Noticias', 'noticias'], ['#menu', 'Menú', 'menu']];
 
 // Pantallas históricas: llevan el selector de época. Las del presente cuentan siempre todo.
 const CON_EPOCA = new Set(['jugadores', 'j', 'rivales', 'r', 'tecnicos', 'dt', 'arbitros', 'a', 'estadios', 'e', 'torneos', 'c', 'titulos', 'records', 'partidos', 'duelo', 'clasico', 'datos', 'album']);
@@ -71,30 +71,23 @@ let epoca = 'todo'; try { epoca = localStorage.getItem('mg-epoca') ?? 'todo'; } 
 const EPOCAS = [['todo', 'Todo'], ['prof', 'Profesionalismo'], ['amat', 'Amateurismo']];
 const selector = () => el('div', { class: `epoca ${era}`, role: 'group', 'aria-label': 'Época' }, EPOCAS.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === era), onclick: () => { epoca = v; V.olvidarPeriodos(); try { localStorage.setItem('mg-epoca', v); } catch { /* sin permiso para guardar */ } ruta(); scrollTo(0, 0); } }, t)));
 
-// Al entrar a una pantalla los números suben y las secciones aparecen. Con "reducir movimiento" queda todo quieto.
-function animar(raiz) {
-  if (quieto()) return;
-  for (const b of [...raiz.querySelectorAll('.cifra b')].slice(0, 8)) { const fin = b.textContent, n = Number(fin.replaceAll('.', '')); if (!/^[\d.]+$/.test(fin) || n < 8) continue; const t0 = performance.now(), paso = (t) => { if (!b.isConnected) return; const k = Math.min(1, (t - t0) / 650); b.textContent = k < 1 ? Math.round(n * (1 - (1 - k) ** 3)).toLocaleString('es-AR') : fin; if (k < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); setTimeout(() => { b.textContent = fin; }, 900); }
-}
 
-const alturas = new Map(); let donde = null, pasos = 0;
+const alturas = new Map(); let donde = null, pasos = 0, armado = false, seccionActual = '#inicio';
 function ruta() {
   if (!D) return;
+  if (!armado) { armado = true; armarSitio(() => (pasos > 0 ? history.back() : (location.hash = seccionActual))); }
   document.body.classList.add('activa');
   const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
   const conEpoca = CON_EPOCA.has(clave); fijarEra(conEpoca && EPOCAS.some((x) => x[0] === epoca) ? epoca : 'todo');
-  const raiz = el('div', { class: 'hoja' }), nombre = fn(raiz, id && decodeURIComponent(id));
+  const raiz = el('div', { class: `hoja h-${clave}` }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
   const cat = categoria(seccion);
-  poner(vista, conEpoca && selector(), id === undefined && cat?.[3] && cat[0] !== '#taller' && subnav(cat, seccion), raiz); animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
+  const tira = raiz.firstElementChild?.matches('.cab') ? raiz.firstElementChild : null, sub = id === undefined && cat?.[3] && cat[0] !== '#taller' && subnav(cat, seccion);
+  if (tira) { if (conEpoca) tira.append(selector()); if (sub) tira.after(sub); }
+  poner(vista, !tira && conEpoca && selector(), !tira && sub, raiz); animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
   const titulo = typeof nombre === 'string' ? nombre : nombreDe(seccion);
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
-  const enBarra = BARRA.some((b) => b[0] === seccion) ? seccion : cat?.[0] === '#jugadores' ? '#jugadores' : '#menu', interna = id !== undefined || clave === 'vivo';
-  poner(cabecera, interna ? el('button', { class: 'redondo', type: 'button', 'aria-label': 'Volver', onclick: () => (pasos > 0 ? history.back() : (location.hash = seccion)) }, icono('volver')) : null,
-    el('a', { href: '#inicio', class: 'nombre', 'aria-label': 'Momento Granate, ir al inicio' }, el('img', { src: 'logo.png', alt: '', width: 40 }), el('span', { class: 'tit' }, 'Momento Granate')),
-    el('nav', { class: 'lateral', 'aria-label': 'Secciones' }, GRUPOS.map(([g, l]) => [el('small', {}, g), l.map(([h, t]) => el('a', { href: h, 'aria-current': h === cat?.[0] ? 'page' : null }, t))])),
-    el('button', { class: 'redondo lupa', type: 'button', 'aria-label': 'Buscar', onclick: () => { if (location.hash.slice(1).split('/')[0] !== 'inicio') { history.pushState(null, '', '#inicio'); pasos++; donde = '#inicio'; ruta(); } scrollTo(0, 0); $('#buscar')?.focus(); } }, icono('buscar')));
-  poner(abajo, BARRA.map(([h, t, i]) => el('a', { href: h, 'aria-current': h === enBarra ? 'page' : null }, icono(i), el('span', {}, t))));
+  seccionActual = seccion; marcarSitio(seccion, id !== undefined || clave === 'vivo');
 }
 let volviendo = false;
 addEventListener('scroll', () => { if (donde !== null) alturas.set(donde, scrollY); }, { passive: true });
@@ -103,7 +96,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')
 let clic = false;
 addEventListener('hashchange', () => {
   const y = clic ? 0 : alturas.get(location.hash) ?? 0; if (!clic && volviendo) pasos = Math.max(0, pasos - 1);
-  clic = volviendo = false; donde = null; ruta(); scrollTo(0, y); donde = location.hash;
+  clic = volviendo = false; donde = null; pasar(() => { ruta(); scrollTo(0, y); donde = location.hash; });
 });
 history.scrollRestoration = 'manual';
 

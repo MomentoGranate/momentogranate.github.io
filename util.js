@@ -27,6 +27,7 @@ const TRAZOS = {
   noticias: 'M4 5h13v14H6a2 2 0 0 1-2-2V5ZM17 9h3v8a2 2 0 0 1-2 2M7.500 9h6M7.500 12.500h6M7.500 16h4',
   menu: 'M4 6.500h16M4 12h16M4 17.500h16',
   buscar: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.300 15.300 20.500 20.500',
+  cerrar: 'M6 6l12 12M18 6 6 18',
   volver: 'M14.500 5 7.500 12l7 7',
 };
 export const icono = (nombre) => {
