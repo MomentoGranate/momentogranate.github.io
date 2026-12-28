@@ -7,6 +7,7 @@ import { fixture, proximo, cruceProximo, frases, hitosDe, filaHito, sumaOtros, t
 import { contadorYT } from './envivo.js';
 import { resumenesDe, tarjetas } from './goles.js';
 import { percha } from './museo.js';
+import { frasesDe } from './portadas.js';
 import { comoLlega } from './temporada27.js';
 
 export const partidoDeHoy = () => fixture().find((x) => x.f === hoyISO() && x.h) ?? null;
@@ -43,7 +44,7 @@ export function diaDePartido(prueba) {
     el('div', { class: 'accesos' }, [[`#vivo/${R?.id ?? ''}`, 'Modo transmisión', 'Datos para leer al aire'], ['#taller/planilla', 'Planilla en vivo', 'Goles, tarjetas y cambios'], ['#taller/guion', 'Guion', 'La previa, armada'], ['#taller/placas', 'Placas', 'Para redes y pantalla']].map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s)))),
     contadorYT(), el('div', { class: 'acciones' }, el('a', { class: 'boton', href: 'https://www.youtube.com/@momentogranate/live', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir nuestra transmisión'), enlace(`#previa/${x.k}`, 'La previa completa', 'boton claro')),
     ps.length > 0 && sec(`Contra ${x.n}`, enfrentados(R, x.n, ps, b, x.c), actual(ps) && el('p', {}, el('b', {}, 'Racha actual: '), actual(ps), '.'), b.nj > 0 && el('p', { class: 'chica' }, `Incluye ${plural(b.nj, 'partido no jugado', 'partidos no jugados')}, como los cuenta el club.`), enlace(`#r/${R.id}`, 'Ver el historial completo', 'ver')),
-    R && sec('Para contar', el('ul', { class: 'frases' }, frases(R, x.c).slice(2).map((t) => el('li', {}, t)))),
+    R && sec('Para contar', frasesDe(frases(R, x.c).slice(2))),
     sec('Cómo llega Lanús', ultimos(ult), comoLlega(R)),
     hitosDe(6).length > 0 && sec('Lo que puede pasar hoy', el('ul', { class: 'lista' }, hitosDe(6).map(filaHito))),
     js.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(js, 'pj', 'PJ', 5)))),
