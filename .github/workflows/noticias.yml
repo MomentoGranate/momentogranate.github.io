@@ -5,21 +5,16 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: noticias
+concurrency:
+  group: noticias
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 jobs:
   juntar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: Juntar titulares y guardarlos en la rama noticias
+      - name: Juntar titulares cada media hora
         run: |
-          cp .github/noticias.mjs /tmp/noticias.mjs
-          git fetch origin noticias && git checkout -B noticias origin/noticias || { git checkout --orphan noticias; git rm -rfq .; }
-          node /tmp/noticias.mjs noticias.json
-          git add noticias.json
-          git diff --cached --quiet && exit 0
-          git config user.name "Momento Granate"
-          git config user.email "actions@users.noreply.github.com"
-          git commit -qm "Noticias"
-          git push origin noticias
+          cp .github/noticias.mjs .github/tarea.sh /tmp/
+          bash /tmp/tarea.sh
