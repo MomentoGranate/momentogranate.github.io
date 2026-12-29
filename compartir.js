@@ -69,12 +69,28 @@ export async function placaTexto(formato, rotulo, texto, ent) {
   const y = an ? 150 : f ? H * 0.5 : H * 0.2, ancho = an ? (f ? W - 800 : W - 200) : W - 120; letra(x, rotulo.toUpperCase(), 52, 60, y, { color: '#FFAC33', ancho, max: 1 }); letra(x, texto, texto.length > 140 ? 68 : 92, 60, y + 72, { ancho, max: an ? 7 : 8 });
   await firma(x, W, H); return c;
 }
-// Zócalo de 1920 x 1080 con fondo transparente, para poner encima del video en el programa de transmisión.
-export async function zocalo(nombre, rol) {
-  const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d'), l = await cargar('logo.png');
-  x.font = `800 84px ${FUENTE}`; const w1 = x.measureText(nombre.toUpperCase()).width; x.font = `600 44px ${FUENTE}`; const w = Math.min(1500, Math.max(w1, x.measureText(rol).width) + 230);
-  x.save(); x.transform(1, 0, -0.18, 1, 170, 0); x.fillStyle = '#7A1F2B'; x.fillRect(110, 840, w, 104); x.fillStyle = '#fff'; if (rol) x.fillRect(110, 944, w - 90, 58); x.fillStyle = '#FFAC33'; x.fillRect(96, 840, 14, rol ? 162 : 104); x.restore();
-  if (l) x.drawImage(l, 118, 852, 80, (80 * l.height) / l.width);
-  letra(x, nombre.toUpperCase(), 84, 226, 852, { ancho: w - 190, max: 1 }); if (rol) letra(x, rol, 44, 226, 953, { ancho: w - 280, max: 1, peso: 600, color: '#7A1F2B' }); return c;
+// Zócalo de 1920 x 1080 con fondo transparente. z: { r: rótulo, x: lo principal, s: detalle, i: { src, tipo } }. Lo usan la pantalla al aire y las imágenes.
+export async function dibujarZocalo(z) {
+  const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d'), TX = '"Montserrat", "Segoe UI", sans-serif';
+  await Promise.all([document.fonts.load('400 70px Anton'), document.fonts.load('600 36px Montserrat')]).catch(() => {});
+  const img = z.i ? await cargar(z.i.src) : null, pie = 984, izq = 96, margen = 34, foto = img ? 196 : 0;
+  x.textBaseline = 'alphabetic'; let px = 72, l; const max = 1180;
+  do { x.font = `400 ${px}px Anton, sans-serif`; l = partir(x, z.x || ' ', max); if (l.length <= 2) break; px -= 4; } while (px > 40); l = l.slice(0, 2);
+  let w = Math.max(...l.map((q) => x.measureText(q).width)); x.font = `700 34px ${TX}`; w = Math.max(w, x.measureText(z.r).width); x.font = `600 34px ${TX}`; w = Math.max(w, x.measureText(z.s).width);
+  const alto = Math.max(foto, 30 + (z.r ? 46 : 0) + l.length * px * 1.16 + (z.s ? 50 : 0) + 22), W = Math.min(1728, foto + w + margen * 2), Y = pie - alto;
+  x.fillStyle = '#7A1F2B'; x.fillRect(izq, Y, W, alto);
+  if (img) {
+    x.save(); x.beginPath(); x.rect(izq, Y, foto, alto); x.clip(); x.fillStyle = z.i.tipo === 'escudo' ? '#fff' : '#4E1019'; x.fillRect(izq, Y, foto, alto);
+    if (z.i.tipo === 'foto') { const e = Math.max(foto / img.width, alto / img.height), a = foto / e, b = alto / e; x.drawImage(img, (img.width - a) / 2, (img.height - b) * 0.12, a, b, izq, Y, foto, alto); }
+    else if (z.i.tipo === 'recorte') { const h = alto * 1.5, a = (h * img.width) / img.height; x.drawImage(img, izq + (foto - a) / 2, Y + 14, a, h); }
+    else { const e = Math.min(136 / img.width, 136 / img.height); x.drawImage(img, izq + (foto - img.width * e) / 2, Y + (alto - img.height * e) / 2, img.width * e, img.height * e); }
+    x.restore();
+  }
+  const X = izq + foto + margen, cuerpo = (z.r ? 46 : 0) + l.length * px * 1.16 + (z.s ? 50 : 0); let y = Y + (alto - cuerpo) / 2;
+  const tope = W - foto - margen * 2;
+  if (z.r) { x.fillStyle = '#F3E3E5'; x.font = `700 34px ${TX}`; x.fillText(z.r, X, y + 33, tope); y += 46; }
+  x.fillStyle = '#fff'; x.font = `400 ${px}px Anton, sans-serif`; for (const q of l) { x.fillText(q, X, y + px * 0.98); y += px * 1.16; }
+  if (z.s) { x.fillStyle = '#fff'; x.font = `600 34px ${TX}`; x.fillText(z.s, X, y + 38, tope); }
+  return c;
 }
 export const enviarPng = async (c, nombre) => { const b = await new Promise((r) => c.toBlob(r, 'image/png')), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${nombre}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };

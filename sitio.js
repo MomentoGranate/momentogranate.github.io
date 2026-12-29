@@ -14,7 +14,7 @@ const SITIO = [
   ['#noticias', 'Noticias'],
   ['#mg', 'Videos'],
   ['#duelo', 'Juegos', [['#duelo', 'Mano a mano'], ['#desafio', 'Adiviná el jugador'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],
-  ['#taller', 'Taller', [['#taller/planilla', 'Planilla en vivo'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
+  ['#taller', 'Taller', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
 ];
 const deQuien = (h) => SITIO.find((s) => s[0] === h || s[2]?.some((x) => x[0] === h))?.[0];
 const boton = (nombre, dibujo, clase, onclick) => el('button', { class: `redondo ${clase}`, type: 'button', 'aria-label': nombre, onclick }, icono(dibujo));

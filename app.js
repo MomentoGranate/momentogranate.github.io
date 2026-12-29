@@ -13,6 +13,7 @@ import { anio } from './anio.js';
 import { exLanus } from './exlanus.js';
 import { mercado } from './mercado.js';
 import { taller } from './taller.js';
+import { zocalos } from './zocalos.js';
 import { arrancar as numerosVivos } from './envivo.js';
 import { trivia, once, desafio } from './juegos.js';
 import { temporadaActual } from './meses.js';
@@ -48,7 +49,7 @@ const GRUPOS = [['Hoy', [
   ['#historia', 'Historia', 'Línea de tiempo, títulos, camisetas y presidentes', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes']]],
   ['#records', 'Récords', 'Marcas, lo que está por pasar y curiosidades', [['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#datos', 'Datos de color']]],
 ]], ['Nosotros', [
-  ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#taller/planilla', 'Planilla en vivo'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
+  ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
   ['#duelo', 'Juegos', 'Para jugar y compartir', [['#duelo', 'Mano a mano'], ['#desafio', 'Adiviná el jugador'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],
 ]]];
 const SECCIONES = GRUPOS.flatMap((g) => g[1]), categoria = (h) => SECCIONES.find((s) => s[0] === h || s[3]?.some((x) => x[0] === h));
@@ -62,7 +63,7 @@ const RUTAS = {
   estadios: [(r) => V.entidades(r, 'e'), '#estadios'], e: [(r, id) => V.entidadFicha(r, 'e', id), '#estadios'],
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
-  rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
+  rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'], zocalos: [zocalos, '#zocalos'],
   lugar: [lugar, '#records'], temporadas: [temporadas, '#temporadas'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
@@ -81,7 +82,7 @@ function ruta() {
   if (!D) return;
   if (!armado) { armado = true; armarSitio(() => (pasos > 0 ? history.back() : (location.hash = seccionActual))); }
   document.body.classList.add('activa');
-  const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
+  const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); document.body.classList.toggle('panel', location.hash === '#zocalos/aire'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
   const conEpoca = CON_EPOCA.has(clave); fijarEra(conEpoca && EPOCAS.some((x) => x[0] === epoca) ? epoca : 'todo');
   const raiz = el('div', { class: `hoja h-${clave}` }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
@@ -124,7 +125,7 @@ async function actualizar(actual) {
 // si se está usando, avisa con un botón y se pone al día al pasar a otra pantalla. Nunca interrumpe la planilla ni el modo transmisión.
 const sw = navigator.serviceWorker; let habia = !!sw?.controller, nueva = false, tocado = false, registro;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { tocado = true; }, { passive: true });
-const ocupado = () => /^#(vivo|taller)/.test(location.hash) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+const ocupado = () => /^#(vivo|taller|zocalos)/.test(location.hash) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
 function versionNueva() {
   if (!habia) { habia = true; return; } // primera visita: ya es la última
   if (!tocado && !ocupado()) return location.reload();

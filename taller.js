@@ -7,7 +7,7 @@ import { fixture, proximo, frases, hitosDe, datoDelDia, hoyISO, compartirBoton }
 import { copiar, botonCopiar, bajar, bajarIcs } from './tabla.js';
 import { fotosTaller } from './fotos.js';
 import { contador } from './contador.js';
-import { FORMATOS, placaCruce, placaLista, placaTexto, zocalo, enviarPng } from './compartir.js';
+import { FORMATOS, placaCruce, placaLista, placaTexto, enviarPng } from './compartir.js';
 
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin permiso para guardar */ } };
 const delAnio = (j) => sumar(j.of.filter((f) => D.T[f[0]].anio === D.anio)), md = (f) => f.slice(5), mas = (f, n) => new Date(Date.parse(f) + n * 864e5).toISOString().slice(0, 10);
@@ -16,10 +16,10 @@ const aLanus = { n: 'Lanús', src: 'medios/lanus/actual.webp' }, club = (R, n) =
 const goleadores = (p) => p.goles.filter((g) => g[0] === 0).map((g) => `${typeof g[2] === 'number' ? D.J[g[2]].n : g[2] || 'sin dato'}${g[1] ? ` ${g[1]}'` : ''}${g[3] ? ' (penal)' : ''}${g[4] ? ' (en contra)' : ''}`);
 const elegirCruce = (e, fn) => lista('Partido', fixture().filter((x) => !x.f || x.f >= hoyISO()).map((x) => [x.k, `${x.f ? dia(x.f).slice(0, 5) : 'Sin fecha'} · ${cruce(x)}`]), e.k, (v) => { e.k = +v; fn(); });
 
-const TABS = [['guion', 'Guion', 'El partido que viene, armado para leer'], ['planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['textos', 'Textos', 'Posteos listos para copiar'], ['placas', 'Placas', 'Imágenes para redes y transmisión'], ['zocalos', 'Zócalos', 'Nombres en pantalla, sin fondo'], ['calendario', 'Calendario', 'Efemérides, cumpleaños y vencimientos'], ['preguntas', 'Preguntas', 'Disparadores para conferencias y notas'], ['contador', 'Contador de suscriptores', 'El número exacto para mostrar en vivo']];
+const TABS = [['guion', 'Guion', 'El partido que viene, armado para leer'], ['planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['textos', 'Textos', 'Posteos listos para copiar'], ['placas', 'Placas', 'Imágenes para redes y transmisión'], ['calendario', 'Calendario', 'Efemérides, cumpleaños y vencimientos'], ['preguntas', 'Preguntas', 'Disparadores para conferencias y notas'], ['contador', 'Contador de suscriptores', 'El número exacto para mostrar en vivo']];
 export function taller(raiz, tab) {
-  const V = { guion, planilla, textos, placas, zocalos, calendario, preguntas, contador }, t = TABS.find((x) => x[0] === tab);
-  if (!t) { poner(raiz, cab('Taller', 'Herramientas para preparar, transmitir y publicar'), el('div', { class: 'urgentes' }, [['#taller/planilla', 'Planilla en vivo', 'Cronómetro, goles, tarjetas y cambios'], ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire']].map(([h, n, s]) => el('a', { href: h }, el('b', { class: 'tit' }, n), el('span', {}, s)))), el('div', { class: 'accesos' }, TABS.filter((x) => x[0] !== 'planilla').map(([k, n, s]) => el('a', { href: `#taller/${k}` }, el('b', { class: 'tit' }, n), el('span', {}, s)))), fotosTaller()); return; }
+  const V = { guion, planilla, textos, placas, calendario, preguntas, contador }, t = TABS.find((x) => x[0] === tab);
+  if (!t) { poner(raiz, cab('Taller', 'Herramientas para preparar, transmitir y publicar'), el('div', { class: 'urgentes' }, [['#zocalos', 'Zócalos', 'Los datos del partido, para poner en pantalla'], ['#vivo', 'Modo transmisión', 'Letra grande y datos para leer al aire']].map(([h, n, s]) => el('a', { href: h }, el('b', { class: 'tit' }, n), el('span', {}, s)))), el('div', { class: 'accesos' }, TABS.map(([k, n, s]) => el('a', { href: `#taller/${k}` }, el('b', { class: 'tit' }, n), el('span', {}, s)))), fotosTaller()); return; }
   poner(raiz, cab(t[1], t[2]), V[t[0]]()); return t[1];
 }
 
@@ -101,17 +101,6 @@ function placas() {
       ['previa', 'historial'].includes(e.q) && lista('Partido', fixture().map((x) => [x.k, `${x.f ? dia(x.f).slice(0, 5) : 'Sin fecha'} · ${cruce(x)}`]), e.k, (v) => { e.k = +v; hacer(); }), e.q === 'final' && lista('Partido', oficiales().slice(-60).reverse().map((p) => [p.id, `${dia(p.f)} · ${res(p)}`]), e.p, pone('p')), e.q === 'ranking' && lista('De qué', [['g', 'Goles'], ['pj', 'Partidos']], e.o, pone('o')), e.q === 'texto' && lista('Foto', [['', 'Sin foto'], ...D.plantel.filter((p) => p.sit === 'plantel' && D.J[p.j].foto).map((p) => [D.J[p.j].id, D.J[p.j].n])], e.j, pone('j'))),
       e.q === 'texto' && [caj('r', 1, 'Título'), caj('t', 4, 'Texto')], muestra, el('div', { class: 'acciones' }, compartirBoton('Bajar o compartir', async () => c, `placa-${e.q}`), el('button', { type: 'button', class: 'boton claro', onclick: () => c && enviarPng(c, `placa-${e.q}`) }, 'Bajar en PNG'))); hacer(); };
   pintar(); return caja;
-}
-
-// ---------- Zócalos ----------
-const EQUIPO = [['Ángel Carmé', 'Momento Granate'], ['Edu Guarniz', 'Relatos'], ['Lucho Leiva', 'Comentarios'], ['Lucas Buceta', 'Comentarios'], ['Andrés “Marroco” Damico', 'Previa y entretiempo'], ['Astor Carballo Luchetti', 'Campo de juego']];
-function zocalos() {
-  const e = estado('zocalos', { n: EQUIPO[0][0], r: EQUIPO[0][1] }), muestra = el('div', { class: 'muestra ajedrez' }); let c = null;
-  const campo = (k, t) => { const i = el('input', { type: 'text', class: 'entrada', maxlength: 46 }); i.value = e[k]; i.addEventListener('input', () => { e[k] = i.value; ver(); }); return [i, el('label', { class: 'campo largo' }, el('span', {}, t), i)]; };
-  const [n, cn] = campo('n', 'Nombre'), [r, cr] = campo('r', 'Rol o tema'), ver = async () => { c = await zocalo(e.n || ' ', e.r); poner(muestra, c); }, usar = (a, b) => { e.n = n.value = a; e.r = r.value = b; ver(); };
-  const todos = el('button', { type: 'button', class: 'boton claro', onclick: async () => { todos.disabled = true; for (const [a, b] of EQUIPO) { await enviarPng(await zocalo(a, b), `zocalo-${a.split(' ')[0].toLowerCase()}`); await new Promise((ok) => setTimeout(ok, 400)); } todos.disabled = false; } }, 'Bajar los del equipo');
-  ver(); return [el('p', {}, 'Imagen de 1920 x 1080 sin fondo: se carga en OBS, vMix o StreamYard y queda en su lugar.'), cn, cr, muestra, el('div', { class: 'acciones' }, el('button', { type: 'button', class: 'boton', onclick: () => c && enviarPng(c, `zocalo-${(e.n || 'nombre').toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '-')}`) }, 'Bajar este'), todos),
-    sec('El equipo', el('div', { class: 'fichas' }, EQUIPO.map(([a, b]) => el('button', { type: 'button', onclick: () => usar(a, b) }, el('span', {}, a))))), sec('El plantel', el('div', { class: 'fichas' }, D.plantel.filter((p) => p.sit === 'plantel').map((p) => { const j = D.J[p.j]; return el('button', { type: 'button', onclick: () => usar(j.n, [j.puesto || 'Jugador', `${j.t[C.pj]} partidos en Lanús`].join(' · ')) }, el('b', {}, p.num || '·'), el('span', {}, j.n)); })))];
 }
 
 // ---------- Calendario de contenidos ----------
