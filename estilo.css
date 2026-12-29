@@ -655,3 +655,6 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 @media (min-width: 760px) { .etapas { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); } }
 
 #cartel button { margin-left: 12px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #fff; color: var(--granate); font: 700 15px/1 var(--texto); cursor: pointer; }
+/* La cinta de capitán */
+.hizo > .cinta { justify-content: center; min-width: 15px; padding: 2px 4px; border-radius: 3px; background: var(--oro); color: var(--tinta); font: 800 12px/1 var(--texto); }
+.jugado .hizo > .cinta { padding: 4px 7px; font-size: 13px; }

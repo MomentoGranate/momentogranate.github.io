@@ -31,6 +31,7 @@ export const pelota = (contra) => dibujo(contra ? 'pelota contra' : 'pelota', co
 const botin = () => dibujo('botin', 'Asistencia', [['M1.7 5.800c1.900 1.500 4.700 1.400 6.500-.3.9-.8 2-.6 2.700.4 1.700 2.700 4.300 3.600 7.200 4.300 3.200.8 4.700 2.500 4.500 5-.1.800-.6 1.200-1.400 1.200H3.900c-1.900 0-2.700-1.300-2.600-3.300.1-2.500.9-4.900.4-7.300Z', 'cuero'], ['M7.200 14.600 9.800 10M10.600 14.600l2-3.600', 'cordon'], ['M2.600 17h19.600v1.300H2.600ZM3.600 18h2.800l-.5 2.800H4.100ZM8 18h2.800l-.5 2.800H8.500ZM17.300 18h2.800l-.5 2.800h-1.800Z', 'tapon']]);
 export function loHizo(p, a) {
   const i = a[0], es = typeof i === 'number', c = [], veces = (n, f, t) => { if (n) c.push(el('span', { title: t }, f(), n > 1 && el('b', {}, `×${n}`))); };
+  if (a[6] && a[1] !== 2) c.push(el('span', { class: 'cinta', role: 'img', title: 'Capitán', 'aria-label': 'Capitán' }, 'C'));
   if (es) {
     veces(p.goles.filter((g) => g[0] === 0 && g[2] === i && !g[4]).length, () => pelota(), 'Gol'); veces(p.goles.filter((g) => g[0] === 1 && g[2] === i && g[4]).length, () => pelota(true), 'Gol en contra');
     veces(p.goles.filter((g) => g[0] === 0 && i > 0 && g[5] === i).length, botin, 'Asistencia');

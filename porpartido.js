@@ -28,7 +28,7 @@ const fecha = (p, anio) => { const [d, m, a] = dia(p.f).split('/'); return el('t
 const rival = (p) => `${p.cond === 'V' ? 'en ' : ''}${p.R.n}`;
 const renglon = ({ p, a, tit, min }, anio) => el('li', {}, el('a', { href: `#p/${p.id}`, class: 'jugado' }, fecha(p, anio), mini(p.R), el('div', {}, el('div', { class: 'nom' }, rival(p).split(' (').map((x, i) => (i ? el('small', {}, ` (${x}`) : x))), el('div', { class: 'sub' }, [tit ? 'Titular' : 'Ingresó', min !== null && `${min}'`, p.T.n.replace(/^Torneo /, '')].filter(Boolean).join(' · '))), loHizo(p, a), el('span', { class: `tanteo ${p.res}` }, el('b', { class: p.gl === null || p.gr === null ? 'nota' : null }, marcador(p)), el('small', {}, { G: 'Ganó', E: 'Empató', P: 'Perdió' }[p.res]))));
 const ORDEN = { nuevo: (x, y) => y.p.i - x.p.i, viejo: (x, y) => x.p.i - y.p.i, g: (x, y) => y.g - x.g || y.p.i - x.p.i, as: (x, y) => y.as - x.as || y.p.i - x.p.i, min: (x, y) => (y.min ?? -1) - (x.min ?? -1) || y.p.i - x.p.i };
-const HIZO = { g: (x) => x.g, as: (x) => x.as, tj: (x) => x.ta + x.tr };
+const HIZO = { g: (x) => x.g, as: (x) => x.as, tj: (x) => x.ta + x.tr, cap: (x) => x.a[6] };
 
 // Todos los partidos de un jugador. per: con qué período abre; sin eso, el último año que jugó.
 export function partidoAPartido(j, per) {
@@ -41,7 +41,7 @@ export function partidoAPartido(j, per) {
     const s = []; for (const [k, c] of [['g', 'g'], ['as', 'a'], ['ta', 'ta'], ['tr', 'tr']]) s[C[c]] = l.reduce((n, x) => n + x[k], 0); const ceros = j.arquero && l.filter((x) => x.tit && x.p.gr === 0).length;
     poner(caja, plegar(lista('Período', [['todo', 'Todo en Lanús'], ...anios.map((a) => [String(a), String(a)])], e.per, pone('per')), lista('Rival', [['', 'Todos'], ...rivales.map(([r, q]) => [r.id, `${r.n} (${q.length})`])], e.riv, pone('riv')),
       (comps.length > 1 || hayNo) && lista('Competencia', [...(ofi.length ? [['', 'Todas las oficiales'], ...comps] : []), ...(hayNo ? [['no', 'Amistosos y no oficiales']] : [])], e.comp, pone('comp')), lista('Cancha', [['', 'Todas'], ['L', 'De local'], ['V', 'De visitante'], ['N', 'Neutral']], e.cond, pone('cond')),
-      lista('Mostrar', [['', 'Todos'], ['g', 'Con gol'], ['as', 'Con asistencia'], ['tj', 'Con tarjeta']], e.hizo, pone('hizo')), hay && elegirQue(e, pone('que')), que === 'base' && lista('Ordenar', [['nuevo', 'Más nuevo'], ['viejo', 'Más viejo'], ['g', 'Más goles'], ['as', 'Más asistencias'], ['min', 'Más minutos']], e.orden, pone('orden'))),
+      lista('Mostrar', [['', 'Todos'], ['g', 'Con gol'], ['as', 'Con asistencia'], ['tj', 'Con tarjeta'], ...(jugo.some(([, a]) => a[6]) ? [['cap', 'Como capitán']] : [])], e.hizo, pone('hizo')), hay && elegirQue(e, pone('que')), que === 'base' && lista('Ordenar', [['nuevo', 'Más nuevo'], ['viejo', 'Más viejo'], ['g', 'Más goles'], ['as', 'Más asistencias'], ['min', 'Más minutos']], e.orden, pone('orden'))),
       !l.length ? nada('No jugó partidos con esos filtros.') : [
         el('div', { class: 'suma-j' }, el('b', {}, plural(l.length, 'partido', 'partidos')), totales(s), ceros > 0 && el('span', {}, plural(ceros, 'valla invicta', 'vallas invictas'))), barra(b),
         que === 'base' ? [el('ul', { class: 'lista jugados' }, l.slice(0, e.n).map((x) => renglon(x, varios))), mas(l.length - e.n, () => { e.n += 60; pintar(); })]
