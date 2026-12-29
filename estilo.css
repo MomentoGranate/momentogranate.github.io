@@ -672,3 +672,4 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
   .afiche.con-foto:not(.recorte) .retrato img.a-la-cara { object-position: 50% clamp(0%, calc((var(--cara) - .225) / .55 * 100%), 100%); }
 }
 @media (min-width: 900px) { .afiche.con-foto:not(.recorte):not(.con-video):not(.frase):not(.tapa *):not(.gigante) .retrato:has(.de-cerca) { width: 400px; } .afiche.con-foto:not(.recorte) .retrato img.de-cerca { object-position: 50% clamp(0%, calc((var(--cara) - .31) / .38 * 100%), 100%); } }
+a.marca { display: block; color: inherit; } a.marca:hover { background: var(--rosa); }

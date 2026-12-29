@@ -54,7 +54,7 @@ const texto = (o, v = o.v) => (o.x.f ? [o.x.f(v), o.x.t].filter(Boolean).join(' 
 
 export function enLaHistoria(j) {
   const l = puestosDe(j), sigue = j.pl?.sit === 'plantel', marcas = [];
-  if (sigue) for (const [v, paso, cerca, a, b] of [[j.t[C.pj], 50, 12, 'partido', 'partidos'], [j.arquero ? j.t[C.vi] : j.t[C.g], 10, 3, ...(j.arquero ? ['valla invicta', 'vallas invictas'] : ['gol', 'goles'])]]) { const meta = (Math.floor(v / paso) + 1) * paso; if (v && meta - v <= cerca) marcas.push(`${meta - v === 1 ? 'Le falta' : 'Le faltan'} ${plural(meta - v, a, b)} para llegar a ${miles(meta)}.`); }
+  if (sigue) for (const [v, paso, cerca, a, b] of [[j.t[C.pj], 50, 12, 'partido', 'partidos'], [j.arquero ? j.t[C.vi] : j.t[C.g], 10, 3, ...(j.arquero ? ['valla invicta', 'vallas invictas'] : ['gol', 'goles'])]]) { const meta = (Math.floor(v / paso) + 1) * paso; if (v && meta - v <= cerca) marcas.push([`${meta - v === 1 ? 'Le falta' : 'Le faltan'} ${plural(meta - v, a, b)} para llegar a ${miles(meta)}.`, b === 'partidos' ? 'pj' : j.arquero ? 'vi' : 'g']); }
   if (!l.length && !marcas.length) return null;
   const caja = el('div'); let n = 6;
   const fila = (o) => {
@@ -66,7 +66,7 @@ export function enLaHistoria(j) {
   };
   const pintar = () => poner(caja, el('div', { class: 'lugares' }, l.slice(0, n).map(fila)), mas(l.length - n, () => { n = 99; pintar(); }));
   pintar();
-  return sec(era === 'todo' ? 'En la historia de Lanús' : era === 'prof' ? 'En el profesionalismo' : 'En el amateurismo', marcas.map((m) => el('p', { class: 'marca' }, m)), caja, l.length > 0 && el('p', { class: 'chica' }, 'Partidos oficiales. Tocá uno para ver la tabla.'));
+  return sec(era === 'todo' ? 'En la historia de Lanús' : era === 'prof' ? 'En el profesionalismo' : 'En el amateurismo', marcas.map(([m, k]) => el('a', { class: 'marca', href: `#lugar/${k}~${j.id}` }, m)), caja, l.length > 0 && el('p', { class: 'chica' }, 'Partidos oficiales. Tocá uno para ver la tabla.'));
 }
 
 // ---------- Pantalla: la lista completa de un récord (#lugar/pj, o #lugar/pj~nahuel-losada para ir a su puesto) ----------
@@ -77,7 +77,7 @@ export function lugar(raiz, id = 'pj') {
   const [, , , u, , , , x = {}] = a.t, l = orden(a.t, a.g).filter((y) => x.inv || y.v > 0), puestos = new Map(); l.forEach((y, i) => { if (!puestos.has(y.v)) puestos.set(y.v, i + 1); });
   const caja = el('div'), yo = l.findIndex((y) => y.j.id === quien); let q = '', n = 50;
   const fila = (y) => el('li', { class: clase(y.j, y.j.id === quien) }, el('span', {}, `${puestos.get(y.v)}°`), mini(y.j), el('a', { href: `#j/${y.j.id}` }, y.j.n), el('b', {}, x.f ? x.f(y.v) : miles(y.v)));
-  const pintar = () => { const v = q ? l.filter((y) => norm(y.j.n).includes(q)) : l; poner(caja, !q && yo >= n && el('ol', { class: 'aparte' }, fila(l[yo])), v.length ? el('ol', {}, v.slice(0, n).map(fila)) : nada('No hay nadie con ese nombre en esta lista.'), mas(v.length - n, () => { n += 200; pintar(); })); };
+  const pintar = () => { const v = q ? l.filter((y) => norm(y.j.n).includes(q)) : l; poner(caja, !q && yo >= n && el('ol', { class: 'aparte' }, l.slice(yo - 3, yo + 3).map(fila)), v.length ? el('ol', {}, v.slice(0, n).map(fila)) : nada('No hay nadie con ese nombre en esta lista.'), mas(v.length - n, () => { n += 200; pintar(); })); };
   const b = el('input', { type: 'search', placeholder: 'Buscar en la lista', 'aria-label': 'Buscar en la lista', autocomplete: 'off' }); b.addEventListener('input', () => { q = norm(b.value).trim(); pintar(); });
   const s = el('select', { 'aria-label': 'Récord', onchange: (e) => { location.hash = `#lugar/${e.target.value}${quien ? `~${quien}` : ''}`; } }, todas.map((y) => el('option', { value: y.k, selected: y.k === k }, y.n)));
   poner(raiz, cab(a.n, `${plural(l.length, 'jugador', 'jugadores')}, partidos oficiales`), el('div', { class: 'elige-lista' }, s, el('div', { class: 'buscar chico' }, b)), l.some((y) => y.j.pl?.sit === 'plantel') && leyendaPlantel(), el('div', { class: 'lugares entera' }, caja), el('p', { class: 'chica' }, [x.nota, x.f ? '' : `El número es la cantidad de ${u[1]}.`].filter(Boolean).join(' '))); pintar();

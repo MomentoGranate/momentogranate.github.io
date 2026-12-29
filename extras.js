@@ -69,18 +69,20 @@ export function hitosDe(tope = 99) {
   const deG = D.J.filter((x) => !x.arquero);
   for (const x of act) {
     const pj = x.t[C.pj], g = x.t[C.g], m = prox(pj, pj < 100 ? 25 : 50);
-    if (pj && m - pj <= 10) r.push({ e: x, falta: m - pj, u: m - pj === 1 ? 'partido' : 'partidos', t: `llegar a ${m} partidos`, s: `Tiene ${pj}` });
-    if (pj >= 60) { const ar = D.J.filter((y) => y.t[C.pj] > pj && y !== x).sort((a, b) => a.t[C.pj] - b.t[C.pj])[0]; if (ar && ar.t[C.pj] - pj < 12) r.push({ e: x, falta: ar.t[C.pj] - pj + 1, u: 'partidos', t: `pasar a ${ar.n}`, s: `${pj} contra ${ar.t[C.pj]} partidos` }); }
-    if (!x.arquero && g >= 7) { const mg = prox(g, 10); if (mg - g <= 3) r.push({ e: x, falta: mg - g, u: mg - g === 1 ? 'gol' : 'goles', t: `llegar a ${mg} goles`, s: `Tiene ${g}` }); const ar = deG.filter((y) => y.t[C.g] > g).sort((a, b) => a.t[C.g] - b.t[C.g])[0]; if (g >= 15 && ar && ar.t[C.g] - g < 5) r.push({ e: x, falta: ar.t[C.g] - g + 1, u: 'goles', t: `pasar a ${ar.n} entre los goleadores`, s: `${g} contra ${ar.t[C.g]} goles` }); }
-    if (x.arquero && x.t[C.vi] >= 7) { const mv = prox(x.t[C.vi], 10); if (mv - x.t[C.vi] <= 4) r.push({ e: x, falta: mv - x.t[C.vi], u: 'vallas', t: `llegar a ${mv} vallas invictas`, s: `Tiene ${x.t[C.vi]}` }); }
+    if (pj && m - pj <= 10) r.push({ e: x, falta: m - pj, u: m - pj === 1 ? 'partido' : 'partidos', t: `llegar a ${m} partidos`, s: `Tiene ${pj}`, l: 'pj' });
+    if (pj >= 60) { const ar = D.J.filter((y) => y.t[C.pj] > pj && y !== x).sort((a, b) => a.t[C.pj] - b.t[C.pj])[0]; if (ar && ar.t[C.pj] - pj < 12) r.push({ e: x, falta: ar.t[C.pj] - pj + 1, u: 'partidos', t: `pasar a ${ar.n}`, s: `${pj} contra ${ar.t[C.pj]} partidos`, l: 'pj' }); }
+    if (!x.arquero && g >= 7) { const mg = prox(g, 10); if (mg - g <= 3) r.push({ e: x, falta: mg - g, u: mg - g === 1 ? 'gol' : 'goles', t: `llegar a ${mg} goles`, s: `Tiene ${g}`, l: 'g' }); const ar = deG.filter((y) => y.t[C.g] > g).sort((a, b) => a.t[C.g] - b.t[C.g])[0]; if (g >= 15 && ar && ar.t[C.g] - g < 5) r.push({ e: x, falta: ar.t[C.g] - g + 1, u: 'goles', t: `pasar a ${ar.n} entre los goleadores`, s: `${g} contra ${ar.t[C.g]} goles`, l: 'g' }); }
+    if (x.arquero && x.t[C.vi] >= 7) { const mv = prox(x.t[C.vi], 10); if (mv - x.t[C.vi] <= 4) r.push({ e: x, falta: mv - x.t[C.vi], u: 'vallas', t: `llegar a ${mv} vallas invictas`, s: `Tiene ${x.t[C.vi]}`, l: 'vi' }); }
   }
   const dt = oficiales().at(-1).DT; if (dt) { const n = dt.ps.filter((p) => p.T.oficial).length, m = prox(n, n < 100 ? 25 : 50); if (m - n <= 15) r.push({ e: dt, falta: m - n, u: 'partidos', t: `dirigir ${m} partidos`, s: `Tiene ${n}` }); const b = balance(dt.ps.filter((p) => p.T.oficial)), mt = prox(b.g, 10); if (mt - b.g <= 5) r.push({ e: dt, falta: mt - b.g, u: 'triunfos', t: `llegar a ${mt} triunfos`, s: `Tiene ${b.g}` }); }
   return r.sort((a, b) => a.falta - b.falta).slice(0, tope);
 }
-export const filaHito = (x) => el('li', {}, el('a', { href: `#${x.e.k}/${x.e.id}`, class: 'hito' }, mini(x.e), el('div', {}, el('div', { class: 'nom' }, x.e.n), el('div', { class: 'sub' }, `Para ${x.t}. ${x.s}.`)), el('div', { class: 'n' }, x.falta, el('small', {}, x.u))));
+// Al tocarlo se abre la lista de ese récord, en el puesto del jugador. El técnico va a su ficha.
+export const verHito = (x) => (x.l ? `#lugar/${x.l}~${x.e.id}` : `#${x.e.k}/${x.e.id}`);
+export const filaHito = (x) => el('li', {}, el('a', { href: verHito(x), class: 'hito' }, mini(x.e), el('div', {}, el('div', { class: 'nom' }, x.e.n), el('div', { class: 'sub' }, `Para ${x.t}. ${x.s}.`)), el('div', { class: 'n' }, x.falta, el('small', {}, x.u))));
 export function hitos(raiz) {
   const b = balance(oficiales()), prox = (v, p) => Math.floor(v / p) * p + p, eq = [['triunfos', b.g, prox(b.g, 100)], ['goles a favor', b.gf, prox(b.gf, 100)], ['partidos', b.pj, prox(b.pj, 100)]];
-  poner(raiz, cab('Cerca de un récord', 'Lo que está por pasar con el plantel actual'), el('ul', { class: 'lista' }, hitosDe().map(filaHito)), sec('Lanús en la historia', el('div', { class: 'cifras' }, eq.map(([t, v, m]) => cifra(m - v, `${t} para llegar a ${miles(m)}`)))), el('p', { class: 'chica' }, 'Son los jugadores que figuran en el plantel. Si alguno se va, el dato deja de valer.'));
+  poner(raiz, cab('Cerca de un récord', 'Tocá uno para ver la lista completa'), el('ul', { class: 'lista' }, hitosDe().map(filaHito)), sec('Lanús en la historia', el('div', { class: 'cifras' }, eq.map(([t, v, m]) => cifra(m - v, `${t} para llegar a ${miles(m)}`)))), el('p', { class: 'chica' }, 'Son los jugadores que figuran en el plantel. Si alguno se va, el dato deja de valer.'));
 }
 
 // ---------- Mano a mano ----------
