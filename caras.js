@@ -100,3 +100,6 @@ export const CARAS = {
   'dt/rodolfo-orlandini': 13,
   'dt/rodrigo-acosta': 42,
 };
+// En los podios (tarjeta apaisada) estas fotos tienen la cara baja y la tapaba el nombre: ahí se corren.
+export const CARA_BAJA = new Set('juan-hector-guidi rogelio-carlos-tedesco alfredo-hugo-rojas hector-navales federico-manfrin edmundo-piaggio angel-manuel-silva pascual-salvia adolfo-sacarello juan-carlos-lallana ruben-omar-sanchez clotardo-dendi bernardo-acosta ruben-alejandro-rojas juan-fernandez-dalessio nicolas-daponte norberto-jose-pairoux ariel-adalberto-wiktor antonio-humberto-vattimos alberto-lije'.split(' '));
+export const CARA_MUY_BAJA = new Set('juan-hector-guidi bernardo-acosta ruben-alejandro-rojas juan-fernandez-dalessio nicolas-daponte alberto-lije'.split(' '));
