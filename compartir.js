@@ -3,10 +3,10 @@ import { ruta, miles } from './util.js';
 const FUENTE = '"Anton", "Roboto Condensed", "Avenir Next Condensed", "Bahnschrift Condensed", Bahnschrift, "sans-serif-condensed", "Arial Narrow", sans-serif';
 const cargar = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const partir = (x, texto, ancho) => { const l = ['']; for (const p of texto.split(' ')) { const q = l.at(-1) ? l.at(-1) + ' ' + p : p; if (x.measureText(q).width > ancho && l.at(-1)) l.push(p); else l[l.length - 1] = q; } return l; };
-export function base(W, H) {
+export async function base(W, H) { // fondo de humo, el mismo de las transmisiones
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#7A1F2B'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#5C1520'; x.save(); x.transform(1, 0, -0.35, 1, 0, 0); for (let i = 0; i < 4; i++) x.fillRect(W * 0.62 + i * 150, 0, 64, H); x.restore();
+  const h = await cargar('humo.webp'); if (h) { const e = Math.max(W / h.width, H / h.height), w = W / e, a = H / e; x.drawImage(h, (h.width - w) * 0.36, (h.height - a) / 2, w, a, 0, 0, W, H); }
   return [c, x];
 }
 export const letra = (x, t, px, X, Y, { ancho = 960, color = '#fff', peso = 800, alinear = 'left', max = 9, alto = 0.98 } = {}) => {
@@ -16,22 +16,24 @@ export const letra = (x, t, px, X, Y, { ancho = 960, color = '#fff', peso = 800,
 };
 const firma = async (x, W, H) => { const l = await cargar('logo.png'); if (l) x.drawImage(l, 60, H - 150, 100, (100 * l.height) / l.width); letra(x, 'MOMENTO GRANATE', 46, 180, H - 122, {}); };
 const poner = (x, img, X, Y, W, H, gris) => { const e = Math.max(W / img.width, H / img.height), w = W / e, h = H / e; x.save(); if (gris) x.filter = 'grayscale(1) contrast(1.15)'; x.drawImage(img, (img.width - w) / 2, Math.min((img.height - h) * 0.12, img.height - h), w, h, X, Y, W, H); x.restore(); };
+// la foto se desvanece sobre el humo. de y a: dónde empieza y termina el fundido, en la misma foto
+const fundir = (x, f, X, Y, W, H, [x0, y0], [x1, y1]) => { const c = document.createElement('canvas'); c.width = W; c.height = Math.round(H); const q = c.getContext('2d'); poner(q, f, 0, 0, W, H); const g = q.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); q.globalCompositeOperation = 'destination-out'; q.fillStyle = g; q.fillRect(0, 0, W, H); x.drawImage(c, X, Y); };
 export async function figurita(j, cifras, sub) {
-  const [c, x] = base(1080, 1350), f = j.foto && await cargar(ruta(j));
-  if (f) { poner(x, f, 60, 60, 960, 830); const g = x.createLinearGradient(0, 560, 0, 890); g.addColorStop(0, '#7A1F2B00'); g.addColorStop(1, '#7A1F2B'); x.fillStyle = g; x.fillRect(60, 560, 960, 332); }
+  const [c, x] = await base(1080, 1350), f = j.foto && await cargar(ruta(j));
+  if (f) fundir(x, f, 60, 60, 960, 830, [0, 430], [0, 730]);
   const y = letra(x, j.n.toUpperCase(), 120, 60, 790, { max: 2 }); letra(x, sub, 40, 60, y + 6, { peso: 500, color: '#F3E3E5' });
   cifras.slice(0, 4).forEach(([n, t], i) => { letra(x, typeof n === 'number' ? miles(n) : n, 92, 60 + i * 245, 1068, {}); letra(x, t, 32, 60 + i * 245, 1158, { peso: 500, color: '#F3E3E5', ancho: 230, max: 1 }); });
   await firma(x, 1080, 1350); return c;
 }
 export async function placa(titulo, texto, ent) {
-  const [c, x] = base(1080, 1350), f = ent?.foto && await cargar(ruta(ent));
-  if (f && ent.k !== 'r') { poner(x, f, 0, 0, 1080, 760); const g = x.createLinearGradient(0, 380, 0, 762); g.addColorStop(0, '#7A1F2B00'); g.addColorStop(1, '#7A1F2B'); x.fillStyle = g; x.fillRect(0, 380, 1080, 384); }
+  const [c, x] = await base(1080, 1350), f = ent?.foto && await cargar(ruta(ent));
+  if (f && ent.k !== 'r') fundir(x, f, 0, 0, 1080, 760, [0, 380], [0, 740]);
   else if (f) x.drawImage(f, 60, 170, 330 * Math.min(1, f.width / f.height), 330 * Math.min(1, f.height / f.width));
   letra(x, titulo.toUpperCase(), 48, 60, f ? 690 : 330, { color: '#FFAC33' }); letra(x, texto, texto.length > 110 ? 72 : 90, 60, f ? 755 : 400, { max: 6 });
   await firma(x, 1080, 1350); return c;
 }
 export async function equipo(titulo, sub, puestos) { // puestos: [{x, y, j}] con x e y de 0 a 100
-  const [c, x] = base(1080, 1350); letra(x, titulo.toUpperCase(), 92, 60, 46, { max: 1 }); letra(x, sub, 40, 60, 140, { peso: 500, color: '#F3E3E5' });
+  const [c, x] = await base(1080, 1350); letra(x, titulo.toUpperCase(), 92, 60, 46, { max: 1 }); letra(x, sub, 40, 60, 140, { peso: 500, color: '#F3E3E5' });
   x.fillStyle = '#1F6B45'; x.fillRect(60, 205, 960, 960); x.fillStyle = '#237A4F'; for (let i = 0; i < 8; i += 2) x.fillRect(60, 205 + i * 120, 960, 120);
   x.strokeStyle = '#ffffff90'; x.lineWidth = 4; x.strokeRect(84, 229, 912, 912); x.beginPath(); x.moveTo(84, 685); x.lineTo(996, 685); x.stroke(); x.beginPath(); x.arc(540, 685, 100, 0, 7); x.stroke(); x.strokeRect(300, 1000, 480, 141); x.strokeRect(300, 229, 480, 141);
   for (const p of puestos) { const X = 84 + p.x * 9.12, Y = 229 + p.y * 9.12, f = p.j?.foto && await cargar(ruta(p.j)); x.save(); x.beginPath(); x.arc(X, Y, 58, 0, 7); x.fillStyle = '#7A1F2B'; x.fill(); x.clip(); if (f) poner(x, f, X - 58, Y - 58, 116, 116); x.restore(); x.beginPath(); x.arc(X, Y, 58, 0, 7); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke(); const n = (p.j?.n ?? '').split(' ').slice(-1)[0].toUpperCase(); x.font = `800 32px ${FUENTE}`; const w = x.measureText(n).width + 20; x.fillStyle = '#4E1019'; x.fillRect(X - w / 2, Y + 50, w, 38); letra(x, n, 32, X, Y + 54, { alinear: 'center' }); }
@@ -47,7 +49,7 @@ export async function enviar(c, nombre) {
 export const FORMATOS = { post: ['Posteo', 1080, 1350], historia: ['Historia', 1080, 1920], pantalla: ['Pantalla', 1920, 1080] };
 const escudo = async (x, src, n, X, Y, T) => { const f = src && await cargar(src); if (f) { const e = Math.min(T / f.width, T / f.height); x.drawImage(f, X - (f.width * e) / 2, Y + (T - f.height * e) / 2, f.width * e, f.height * e); } else { x.fillStyle = '#F3E3E5'; x.beginPath(); x.arc(X, Y + T / 2, T / 2, 0, 7); x.fill(); letra(x, n[0], T * 0.6, X, Y + T * 0.22, { alinear: 'center', color: '#7A1F2B' }); } };
 export async function placaCruce(formato, { rotulo, L, V, centro, lineas = [] }) { // L y V: { n, src }
-  const [, W, H] = FORMATOS[formato], [c, x] = base(W, H), an = W > H, T = an ? 330 : 320, y0 = an ? 250 : H * 0.24, dx = an ? 560 : 270;
+  const [, W, H] = FORMATOS[formato], [c, x] = await base(W, H), an = W > H, T = an ? 330 : 320, y0 = an ? 250 : H * 0.24, dx = an ? 560 : 270;
   letra(x, rotulo.toUpperCase(), an ? 64 : 62, W / 2, an ? 90 : H * 0.09, { alinear: 'center', color: '#FFAC33', ancho: W - 160, max: 2 });
   await escudo(x, L.src, L.n, W / 2 - dx, y0, T); await escudo(x, V.src, V.n, W / 2 + dx, y0, T);
   letra(x, centro, centro.length > 3 ? (an ? 200 : 128) : an ? 260 : 190, W / 2, y0 + T / 2 - (centro.length > 3 ? (an ? 100 : 64) : an ? 130 : 95), { alinear: 'center', ancho: 600, max: 1 });
@@ -56,16 +58,16 @@ export async function placaCruce(formato, { rotulo, L, V, centro, lineas = [] })
   await firma(x, W, H); return c;
 }
 export async function placaLista(formato, titulo, sub, filas, sinNro) { // filas: [texto, valores, resaltada]
-  const [, W, H] = FORMATOS[formato], [c, x] = base(W, H); let y = letra(x, titulo.toUpperCase(), 92, 60, 56, { ancho: W - 120, max: 2 }); y = letra(x, sub, 40, 60, y + 8, { peso: 500, color: '#F3E3E5', ancho: W - 120, max: 1 }) + 24;
+  const [, W, H] = FORMATOS[formato], [c, x] = await base(W, H); let y = letra(x, titulo.toUpperCase(), 92, 60, 56, { ancho: W - 120, max: 2 }); y = letra(x, sub, 40, 60, y + 8, { peso: 500, color: '#F3E3E5', ancho: W - 120, max: 1 }) + 24;
   const libre = H - y - 190, alto = Math.min(104, libre / Math.max(filas.length, 1)), px = Math.min(56, alto * 0.62);
-  filas.forEach(([t, vs, yo], i) => { const Y = y + i * alto; x.fillStyle = yo ? '#FFAC33' : i % 2 ? '#5C1520' : '#4E1019'; x.fillRect(60, Y, W - 120, alto - 4); const col = yo ? '#2B0A10' : '#fff', by = Y + (alto - 4 - px) / 2 + px * 0.08; if (!sinNro) letra(x, String(i + 1), px, 84, by, { color: col, max: 1 }); letra(x, t, px, sinNro ? 90 : 160, by, { color: col, max: 1, ancho: W - 300 - vs.length * 130 }); vs.forEach((v, k) => letra(x, String(v), px, W - 90 - (vs.length - 1 - k) * 140, by, { color: col, alinear: 'right', max: 1 })); });
+  filas.forEach(([t, vs, yo], i) => { const Y = y + i * alto; x.fillStyle = yo ? '#FFAC33' : i % 2 ? '#1A050AA6' : '#1A050A73'; x.fillRect(60, Y, W - 120, alto - 4); const col = yo ? '#2B0A10' : '#fff', by = Y + (alto - 4 - px) / 2 + px * 0.08; if (!sinNro) letra(x, String(i + 1), px, 84, by, { color: col, max: 1 }); letra(x, t, px, sinNro ? 90 : 160, by, { color: col, max: 1, ancho: W - 300 - vs.length * 130 }); vs.forEach((v, k) => letra(x, String(v), px, W - 90 - (vs.length - 1 - k) * 140, by, { color: col, alinear: 'right', max: 1 })); });
   await firma(x, W, H); return c;
 }
 export const tablaImg = (titulo, sub, filas) => placaLista('post', titulo, `${sub} · puntos, partidos y diferencia`, filas.map(([n, a, b, d, yo]) => [n, [a, b, d], yo]));
 export async function placaTexto(formato, rotulo, texto, ent) {
-  const [, W, H] = FORMATOS[formato], [c, x] = base(W, H), f = ent?.foto && ent.k !== 'r' && await cargar(ruta(ent)), an = W > H;
-  if (f && an) { poner(x, f, W - 760, 0, 760, H); const g = x.createLinearGradient(W - 760, 0, W - 420, 0); g.addColorStop(0, '#7A1F2B'); g.addColorStop(1, '#7A1F2B00'); x.fillStyle = g; x.fillRect(W - 762, 0, 344, H); }
-  else if (f) { const h = H * 0.55; poner(x, f, 0, 0, W, h); const g = x.createLinearGradient(0, h * 0.5, 0, h); g.addColorStop(0, '#7A1F2B00'); g.addColorStop(1, '#7A1F2B'); x.fillStyle = g; x.fillRect(0, h * 0.5, W, h * 0.5 + 2); }
+  const [, W, H] = FORMATOS[formato], [c, x] = await base(W, H), f = ent?.foto && ent.k !== 'r' && await cargar(ruta(ent)), an = W > H;
+  if (f && an) fundir(x, f, W - 760, 0, 760, H, [340, 0], [0, 0]);
+  else if (f) { const h = H * 0.55; fundir(x, f, 0, 0, W, h, [0, h * 0.5], [0, h * 0.97]); }
   const y = an ? 150 : f ? H * 0.5 : H * 0.2, ancho = an ? (f ? W - 800 : W - 200) : W - 120; letra(x, rotulo.toUpperCase(), 52, 60, y, { color: '#FFAC33', ancho, max: 1 }); letra(x, texto, texto.length > 140 ? 68 : 92, 60, y + 72, { ancho, max: an ? 7 : 8 });
   await firma(x, W, H); return c;
 }
