@@ -438,7 +438,7 @@ body.activa { min-height: 100dvh; display: flex; flex-direction: column; } #vist
 .nombre { display: flex; align-items: center; gap: 10px; margin-right: auto; color: #fff; text-decoration: none; font-size: 22px; white-space: nowrap; } .nombre img { flex: none; height: auto; }
 .redondo { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; transition: background .15s, transform .16s var(--sale); } .redondo:active { background: #ffffff26; transform: scale(.94); } .volver { margin-left: -8px; }
 .arriba { display: none; }
-@media (min-width: 1080px) {
+@media (min-width: 1140px) {
   #cabecera .dentro { height: 72px; max-width: 1200px; margin: 0 auto; padding: 0 32px; gap: 4px; } .hambur { display: none !important; } .volver { position: absolute; margin-left: -46px; } .nombre img { width: 48px; } .escondida { --tope: var(--alto-cab); } .escondida #cabecera { transform: none; }
   .arriba { display: flex; align-self: stretch; } .arriba > div { position: relative; display: flex; }
   .arriba > div > a { display: flex; align-items: center; padding: 0 12px; color: #fff; text-decoration: none; font-weight: 600; font-size: 15.5px; position: relative; } .arriba > div > a::after { content: ""; position: absolute; inset: auto 12px 18px; height: 3px; background: var(--oro); transform: skewX(-18deg) scaleX(0); transform-origin: left; transition: transform .22s var(--sale); } .arriba > div > a[data-aca]::after { transform: skewX(-18deg); }
@@ -595,3 +595,19 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 .pista .numeros.con-foto { justify-content: flex-end; } .numeros.con-foto .trio b { font-size: clamp(40px, 12vw, 84px); } .pista .choque h2.cruza { margin-inline: auto; max-width: 820px; font-size: clamp(19px, 5.4vw, 30px); }
 .hoyjuega .final { display: block; color: inherit; text-decoration: none; text-align: center; padding-bottom: 22px; } .hoyjuega .final .cruza { margin-inline: auto; max-width: 820px; color: #fff; } .hoyjuega .final p { margin: 10px 0 0; } .hoyjuega .final .ver { font-weight: 700; text-decoration: underline; }
 @media (max-width: 599px) { .acciones.par { flex-wrap: nowrap; gap: 8px; } .acciones.par .boton { flex: 1; padding-inline: 8px; font-size: 14.5px; text-align: center; white-space: nowrap; } }
+
+/* ---------- Mercado de pases ---------- */
+.fichajes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.fichaje { display: grid; grid-template-columns: 128px minmax(0, 1fr); background: var(--papel); overflow: hidden; }
+.fichaje .cara { position: relative; isolation: isolate; overflow: hidden; min-height: 190px; background: var(--granate); display: grid; place-items: center; }
+.fichaje.sale .cara { background: #55494C; } .fichaje .cara::before { content: ""; position: absolute; z-index: -1; inset: -20% -40% -20% 45%; background: repeating-linear-gradient(90deg, #0000002e 0 22px, transparent 22px 44px); transform: skewX(-18deg); }
+.fichaje .cara > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; } .fichaje .cara.recorte > img { inset: 10px 0 0; height: calc(100% - 10px); }
+.fichaje .cara .telon { position: static; transform: none; width: auto; height: auto; display: grid; place-items: center; } .fichaje .cara .telon img { position: static; width: 92px; height: auto; max-height: 130px; object-fit: contain; transform: none; } .fichaje .cara .telon small { display: none; }
+.fichaje .cara > .mini.esc { width: 74px; height: 74px; }
+.fichaje .cuerpo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 5px; } .fichaje h3 { font-size: 25px; line-height: 1.05; } .fichaje h3 a { color: inherit; text-decoration: none; }
+.fichaje .viaje { display: flex; align-items: center; gap: 9px; font-weight: 600; line-height: 1.2; margin-top: 3px; } .fichaje .viaje .mini { width: 32px; height: 32px; } .fichaje .viaje small { display: block; font-size: 13px; font-weight: 400; color: var(--suave); }
+.fichaje .cuanto { margin-top: 4px; } .fichaje .cuanto b { display: block; font: 400 27px/1.05 var(--titulo); color: var(--granate); } .fichaje .cuanto span { font-size: 14px; color: var(--suave); }
+.fichaje .firma { font-weight: 600; font-size: 15px; } .aviso-pase { font-size: 14px; color: var(--suave); line-height: 1.35; }
+.pase-fila { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px 10px 10px; } .pase-fila.suelto { grid-template-columns: 44px minmax(0, 1fr) auto; } .pase-fila .nro { font: 400 20px/1 var(--titulo); color: var(--granate); text-align: center; }
+.pase-fila .n { font-size: 19px; max-width: 118px; text-align: right; line-height: 1.1; } .pase-fila .n small { font-size: 13px; line-height: 1.25; margin-top: 3px; }
+.elige-anio .flecha { min-width: 52px; padding: 0 14px; font-size: 24px; }

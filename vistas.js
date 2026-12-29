@@ -422,7 +422,7 @@ export function partido(raiz, id) {
   return `${a} ${marcador(p)} ${b}`;
 }
 
-// ---------- Plantel, contratos, cedidos y mercado ----------
+// ---------- Plantel, contratos y cedidos ----------
 export function plantel(raiz) {
   const mes = (h) => { const [m, a] = h.split('/').map(Number); return a * 12 + m; }, h = new Date(), ahora = h.getFullYear() * 12 + h.getMonth() + 1;
   const hoy = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
@@ -446,9 +446,8 @@ export function plantel(raiz) {
         el('p', { class: 'chica' }, `Datos al ${dia(D.cedidosAl)}, de la planilla de Momento Granate, FotMob y Fortaleza Granate. Un guion es un dato que falta.`));
       pintar(); return caja;
     },
-    mercado: () => [...agrupar(D.mercado, (m) => m[1])].map(([v, l]) => sec(v, el('ul', { class: 'lista' }, l.map(([f, , i, n, o, d, tipo, hasta, precio, det]) => { const llega = d === 'Lanús'; return el('li', {}, el('div', { class: 'pase' }, el('span', { class: `sello ${llega ? 'llega' : 'sale'}` }, llega ? 'Llega' : 'Se va'), el('div', {}, el('div', { class: 'nom' }, i !== null ? enlace(`#j/${D.J[i].id}`, n) : n), el('div', { class: 'sub' }, `${o} a ${d || 'sin club informado'} · ${tipo} · ${dia(f)}`), el('div', { class: 'sub' }, [precio && precio !== '$0' && `Precio: ${precio}.`, det, hasta && `Hasta el ${dia(hasta)}.`].filter(Boolean).join(' '))))); })))),
   };
-  poner(raiz, cab('Plantel', `Los números son de ${D.anio}`), el('div', { class: 'acciones' }, enlace('#rendimiento', 'Ver el rendimiento de todos', 'boton claro')), pestanas('plantel', [['plantel', 'Jugadores'], ['disponibles', 'Disponibles'], ['contratos', 'Contratos'], ['cedidos', 'Cedidos'], ['mercado', 'Mercado']], (v) => tabs[v]()));
+  poner(raiz, cab('Plantel', `Los números son de ${D.anio}`), el('div', { class: 'acciones' }, enlace('#rendimiento', 'Ver el rendimiento de todos', 'boton claro'), enlace('#mercado', 'Mercado de pases', 'boton claro')), pestanas('plantel', [['plantel', 'Jugadores'], ['disponibles', 'Disponibles'], ['contratos', 'Contratos'], ['cedidos', 'Cedidos']], (v) => tabs[v]()));
 }
 
 export function menu(raiz, grupos) {

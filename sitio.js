@@ -7,6 +7,7 @@ import { resultadosDe } from './vistas.js';
 const SITIO = [
   ['#proximo', 'Temporada', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números']]],
   ['#plantel', 'Plantel'],
+  ['#mercado', 'Mercado'],
   ['#jugadores', 'Jugadores', [['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#glorias', 'Glorias'], ['#exlanus', 'Los ex hoy'], ['#records', 'Récords'], ['#hitos', 'Por cumplirse']]],
   ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
   ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],

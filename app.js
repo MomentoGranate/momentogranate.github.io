@@ -10,6 +10,7 @@ import { torneos27 } from './temporada27.js';
 import { goles } from './goles.js';
 import { anio } from './anio.js';
 import { exLanus } from './exlanus.js';
+import { mercado } from './mercado.js';
 import { taller } from './taller.js';
 import { arrancar as numerosVivos } from './envivo.js';
 import { trivia, once, desafio } from './juegos.js';
@@ -34,7 +35,8 @@ const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 7 ? d
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números']]],
-  ['#plantel', 'Plantel y contratos', 'Vencimientos, cedidos y mercado'],
+  ['#plantel', 'Plantel y contratos', 'Vencimientos, disponibles y cedidos'],
+  ['#mercado', 'Mercado de pases', 'Refuerzos, bajas y montos de cada mercado'],
   ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
   ['#mg', 'Momento Granate', 'Transmisiones, programas y entrevistas'],
 ]], ['Lanús', [
@@ -60,7 +62,7 @@ const RUTAS = {
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
-  lugar: [lugar, '#records'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
+  lugar: [lugar, '#records'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
   proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],
