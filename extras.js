@@ -171,7 +171,7 @@ export function sumaOtros(R, nombre, corto) {
 
 // ---------- Próximos partidos, previa y modo transmisión ----------
 export const fixture = () => D.fixture.map(([f, t, i, r, n, c, e, h], k) => ({ k, f, t, i, R: r === null ? null : D.R[r], n, c, e, h }));
-export const proximo = () => fixture().find((x) => x.f && x.f >= hoyISO());
+export const proximo = () => fixture().find((x) => x.f && x.f >= hoyISO() && !P.some((p) => p.f === x.f && p.T.oficial)); // el que ya está cargado no es el próximo
 const faltan = (f) => Math.round((Date.parse(f) - Date.parse(hoyISO())) / 864e5);
 const equipoCruce = (R, n, propio) => el('div', { class: 'lado' }, propio ? escudoLanus('esc-g') : R?.foto ? imagen(R, 'esc-g') : el('span', { class: 'esc-g letra' }, n[0]), el('b', { class: 'tit' }, n));
 export const cruceProximo = (x) => { const L = equipoCruce(null, 'Lanús', true), V = equipoCruce(x.R, x.n); return el('a', { href: `#previa/${x.k}`, class: 'proximo' }, x.c === 'V' ? V : L, x.f ? cuentaAtras(x.f, x.h) : el('div', { class: 'cuenta' }, el('b', {}, 'vs')), x.c === 'V' ? L : V, el('div', { class: 'cuando-es' }, el('b', {}, `${x.t} · ${x.i}`), el('span', {}, x.f ? (x.muestra ? 'Hora de ejemplo' : x.h ? `${dia(x.f)}, ${x.h} h` : `Domingo ${dia(x.f)}, día y hora a confirmar`) : 'Fecha y sede a confirmar'))); };
