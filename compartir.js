@@ -75,14 +75,14 @@ export async function placaTexto(formato, rotulo, texto, ent) {
 export async function dibujarZocalo(z) {
   const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d'), TX = '"Montserrat", "Segoe UI", sans-serif';
   await Promise.all([document.fonts.load('400 70px Anton'), document.fonts.load('600 36px Montserrat')]).catch(() => {});
-  const img = z.i ? await cargar(z.i.src) : null, pie = 984, izq = 96, margen = 34, foto = img ? 196 : 0;
+  const [img, humo] = await Promise.all([z.i ? cargar(z.i.src) : null, cargar('humo.webp')]), pie = 984, izq = 96, margen = 34, foto = img ? 196 : 0;
   x.textBaseline = 'alphabetic'; let px = 72, l; const max = 1180;
   do { x.font = `400 ${px}px Anton, sans-serif`; l = partir(x, z.x || ' ', max); if (l.length <= 2) break; px -= 4; } while (px > 40); l = l.slice(0, 2);
   let w = Math.max(...l.map((q) => x.measureText(q).width)); x.font = `700 34px ${TX}`; w = Math.max(w, x.measureText(z.r).width); x.font = `600 34px ${TX}`; w = Math.max(w, x.measureText(z.s).width);
   const alto = Math.max(foto, 30 + (z.r ? 46 : 0) + l.length * px * 1.16 + (z.s ? 50 : 0) + 22), W = Math.min(1728, foto + w + margen * 2), Y = pie - alto;
-  x.fillStyle = '#7A1F2B'; x.fillRect(izq, Y, W, alto);
+  x.fillStyle = '#5E1523'; x.fillRect(izq, Y, W, alto); if (humo) x.drawImage(humo, Math.min(240, humo.width - W), 330, W, alto, izq, Y, W, alto);
   if (img) {
-    x.save(); x.beginPath(); x.rect(izq, Y, foto, alto); x.clip(); x.fillStyle = z.i.tipo === 'escudo' ? '#fff' : '#4E1019'; x.fillRect(izq, Y, foto, alto);
+    x.save(); x.beginPath(); x.rect(izq, Y, foto, alto); x.clip(); x.fillStyle = z.i.tipo === 'escudo' ? '#fff' : '#12040966'; x.fillRect(izq, Y, foto, alto);
     if (z.i.tipo === 'foto') { const e = Math.max(foto / img.width, alto / img.height), a = foto / e, b = alto / e; x.drawImage(img, (img.width - a) / 2, (img.height - b) * 0.12, a, b, izq, Y, foto, alto); }
     else if (z.i.tipo === 'recorte') { const h = alto * 1.5, a = (h * img.width) / img.height; x.drawImage(img, izq + (foto - a) / 2, Y + 14, a, h); }
     else { const e = Math.min(136 / img.width, 136 / img.height); x.drawImage(img, izq + (foto - img.width * e) / 2, Y + (alto - img.height * e) / 2, img.width * e, img.height * e); }
