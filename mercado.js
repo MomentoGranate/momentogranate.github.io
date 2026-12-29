@@ -5,7 +5,7 @@ import { cab, sec, nada, estado, enlace, cifra } from './vistas.js';
 import { telon } from './portadas.js';
 
 const TIPO = { Compra: 'Compra', Venta: 'Venta', Libre: 'Libre', 'Préstamo': 'A préstamo', 'Fin de préstamo': 'Fin de préstamo', Inferiores: 'De Inferiores', Retiro: 'Se retiró', 'Sin dato': 'Sin dato del tipo de pase' };
-const euros = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 2 })} M €` : `${Math.round(n / 1e3)} mil €`);
+const euros = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 2 })} M €` : `${Math.round(n / 1e3)} mil €`);
 // Lo que publicó la prensa, siempre en dólares: "$1.700.000" en la planilla es "USD 1,7 M".
 const dolares = (t) => { if (!t || t === '$0') return ''; const m = t.match(/^\$([\d.]+)$/); return m ? `USD ${(+m[1].replaceAll('.', '') / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 2 })} M` : t; };
 const clave = (v) => { const [q, a] = v.split(' '); return `${q === 'Verano' ? 'verano' : 'invierno'}-${a.replace('/', '-')}`; };
@@ -35,7 +35,7 @@ function ficha(x) {
   return el('li', { class: `fichaje ${x.alta ? 'llega' : 'sale'}` }, cara, el('div', { class: 'cuerpo' },
     el('h3', { class: 'tit' }, nombre(x)), el('p', { class: 'sub' }, [x.pu, x.edad > 0 && `${x.edad} años`].filter(Boolean).join(' · ')),
     el('p', { class: 'viaje' }, x.club ? [escudo(x), el('span', {}, el('small', {}, x.alta ? 'Llegó de' : 'Se fue a'), x.club)] : el('span', {}, x.tipo === 'Retiro' ? 'Dejó el fútbol' : 'Sin club informado')),
-    el('p', { class: 'cuanto' }, el('b', {}, p ? p[0] : x.tipo === 'Sin dato' ? 'Sin dato' : TIPO[x.tipo]), el('span', {}, p ? [TIPO[x.tipo], p[1]].filter(Boolean).join(', ') : x.tipo === 'Compra' || x.tipo === 'Venta' ? 'Monto no informado' : x.tipo === 'Sin dato' ? 'Falta saber cómo fue el pase' : '')),
+    el('p', { class: 'cuanto' }, el('b', {}, p ? p[0] : x.tipo === 'Sin dato' ? 'Sin dato' : TIPO[x.tipo]), el('span', {}, p ? [TIPO[x.tipo], p[1]].filter(Boolean).join('. ').replace('. según', ', según') : x.tipo === 'Compra' || x.tipo === 'Venta' ? 'Monto no informado' : x.tipo === 'Sin dato' ? 'Falta saber cómo fue el pase' : '')),
     c && el('p', { class: 'firma' }, c), x.det && el('p', { class: 'sub' }, x.det), x.f && !/^Fin/.test(x.tipo) && el('p', { class: 'sub' }, dia(x.f)), duda(x)));
 }
 const corta = (x) => el('li', {}, el('div', { class: 'hito ex' }, x.cara ? mini(x.cara) : mini({ k: 'j', n: x.n, foto: 0 }), el('div', {}, el('div', { class: 'nom' }, nombre(x)), x.club && el('div', { class: 'ex-club' }, escudo(x), el('span', {}, x.club)), x.det && el('div', { class: 'sub' }, x.det), duda(x)), el('span')));
@@ -69,6 +69,6 @@ export function mercado(raiz, id) {
   };
   const pintar = () => { poner(arriba, botones('Ver', [['ventana', 'Por mercado'], ['caros', 'Los más caros'], ['buscar', 'Buscar']], e.ver, (x) => { e.ver = x; pintar(); })); poner(cuerpo, e.ver === 'caros' ? caros() : e.ver === 'buscar' ? buscar() : deVentana()); };
   poner(raiz, cab('Mercado de pases', 'Refuerzos, bajas, montos y contratos desde 2005'), arriba, cuerpo,
-    el('p', { class: 'chica' }, 'Los montos en dólares son los que publicó la prensa; los de euros, de Transfermarkt. Pueden no coincidir. Los totales suman solo los montos conocidos en euros. Las listas vienen de Transfermarkt, la planilla de Momento Granate, Fortaleza Granate y FotMob. ', enlace('#plantel', 'Ver todos los contratos'), '.')); pintar();
+    el('p', { class: 'chica' }, 'Los montos en dólares son los que publicó la prensa; los de euros, de Transfermarkt. Pueden no coincidir. Los totales suman solo los montos conocidos en euros. Las listas vienen de Transfermarkt, mercadodepases.ar, la planilla de Momento Granate, Fortaleza Granate y FotMob. ', enlace('#plantel', 'Ver todos los contratos'), '.')); pintar();
   return id ? `Mercado, ${v}` : 'Mercado de pases';
 }
