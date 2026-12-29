@@ -1,4 +1,5 @@
 // Pantallas de comparación, previa, transmisión, historia, noticias y Momento Granate.
+import { loQueCobra } from './momentos.js';
 import { el, poner, norm, miles, dec, dia, plural, signo, apellido, botones, icono, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
 import { D, C, P, era, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, primeros } from './datos.js';
 import { cab, sec, nada, enlace, ultimos, listaVerdugos, chip, cifra, dato, barra, resumen, fila, filas, listado, ranking, deJug, pestanas, estado, marcador, equipos, saldo, porCancha, extremos, actual, mas } from './vistas.js';
@@ -170,7 +171,7 @@ export function sumaOtros(R, nombre, corto) {
 }
 
 // ---------- Próximos partidos, previa y modo transmisión ----------
-export const fixture = () => D.fixture.map(([f, t, i, r, n, c, e, h], k) => ({ k, f, t, i, R: r === null ? null : D.R[r], n, c, e, h }));
+export const fixture = () => D.fixture.map(([f, t, i, r, n, c, e, h, a], k) => ({ k, f, t, i, R: r === null ? null : D.R[r], n, c, e, h, A: D.A[a] }));
 export const proximo = () => fixture().find((x) => x.f && x.f >= hoyISO() && !P.some((p) => p.f === x.f && p.T.oficial)); // el que ya está cargado no es el próximo
 const faltan = (f) => Math.round((Date.parse(f) - Date.parse(hoyISO())) / 864e5);
 const equipoCruce = (R, n, propio) => el('div', { class: 'lado' }, propio ? escudoLanus('esc-g') : R?.foto ? imagen(R, 'esc-g') : el('span', { class: 'esc-g letra' }, n[0]), el('b', { class: 'tit' }, n));
@@ -192,8 +193,10 @@ export function frases(R, c) {
 export function previa(raiz, k) {
   const x = fixture()[+k] ?? proximo(); if (!x) return false; const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j));
   const vid = D.videos.filter((v) => v[2] === 'transmision' && v[4] && ps.some((p) => p.id === v[4])).slice(0, 6), enPl = jugadoresEn(ps).filter((y) => act.has(y.j.i));
-  poner(raiz, el('div', { class: 'afiche sin previa-tapa' }, el('h1', { class: 'tit' }, 'La previa'), cruceProximo(x), el('p', {}, { L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c])), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? 'Falta árbitro y TV.' : 'Falta día y hora exactos, árbitro y TV.'),
-    ps.length ? [resumen(balance(ps)), R && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', frasesDe(frases(R, x.c))), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), contraRival(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), contraRival(R), sumaOtros(R, x.n)], vid.length > 0 && sec('Nuestras transmisiones', videos(vid)));
+  poner(raiz, el('div', { class: 'afiche sin previa-tapa' }, el('h1', { class: 'tit' }, 'La previa'), cruceProximo(x), el('p', {}, { L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c])), el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? (x.A ? 'Falta TV.' : 'Falta árbitro y TV.') : `Falta día y hora exactos${x.A ? '' : ', árbitro'} y TV.`),
+    ps.length ? [resumen(balance(ps)), R && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', frasesDe(frases(R, x.c))), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), contraRival(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), contraRival(R), sumaOtros(R, x.n)],
+    x.A && sec(`El árbitro: ${x.A.n}`, resumen(balance(x.A.ps.filter((p) => p.T.oficial))), loQueCobra(x.A.ps.filter((p) => p.T.oficial)), enlace(`#a/${x.A.id}`, 'Ver su ficha', 'ver')),
+    vid.length > 0 && sec('Nuestras transmisiones', videos(vid)));
   return `Previa con ${x.n}`;
 }
 let candado = null;

@@ -5,25 +5,20 @@ import { cab, sec, nada, enlace, cifra, barra, fila, filas, filaT, ranking, marc
 import { afiche, compartirBoton } from './extras.js';
 import { promedio } from './estadisticas.js';
 import { placaLista } from './compartir.js';
-import { TRAMOS, tramo } from './tramos.js';
+import { segunPrimero, dosPrimeros, tramosDe, dibujoTramos } from './momentos.js';
 
 // ---------- Cuentas (sin pantalla, para poder controlarlas aparte) ----------
-const minuto = (g) => (g[1] ? parseInt(g[1], 10) : null);
 export function cuentas(a) {
   const ps = P.filter((p) => p.T.oficial && p.T.anio === a), con = ps.filter((p) => p.jugado && p.gl !== null && p.gr !== null);
   const js = D.J.map((j) => ({ j, s: sumar(j.of.filter((f) => D.T[f[0]].anio === a)) })).filter((x) => x.s[C.pj]);
-  const favor = new Array(7).fill(0), contra = new Array(7).fill(0), banco = new Map(), tripletes = [];
-  let sinMinuto = 0;
+  const { favor, contra, sin: sinMinuto } = tramosDe(ps), banco = new Map(), tripletes = [];
   for (const p of ps) {
-    for (const g of p.goles) { const m = minuto(g); if (m === null) sinMinuto++; else (g[0] === 0 ? favor : contra)[tramo(m)]++; }
     for (const [i, gs] of agrupar(p.goles.filter((g) => g[0] === 0 && !g[4] && typeof g[2] === 'number'), (g) => g[2])) {
       if (gs.length > 2) tripletes.push({ j: D.J[i], p, n: gs.length });
       if (p.ap.some((x) => x[0] === i && x[1] === 1)) banco.set(i, (banco.get(i) ?? 0) + gs.length);
     }
   }
-  // Cómo terminó según quién hizo el primer gol: solo los partidos con todos los goles y sus minutos cargados.
-  const primero = [], recibio = [];
-  for (const p of con) { if (!p.goles.length || p.goles.length !== p.gl + p.gr || p.goles.some((g) => !g[1])) continue; const orden = p.goles.map((g) => { const [m, x] = g[1].split('+').map(Number); return [m, x || 0, g[0]]; }).sort((x, y) => x[0] - y[0] || x[1] - y[1]); if (orden[1] && orden[1][0] === orden[0][0] && orden[1][1] === orden[0][1] && orden[1][2] !== orden[0][2]) continue; (orden[0][2] === 0 ? primero : recibio).push(p); }
+  const { primero, recibio } = segunPrimero(con);
   const debut = js.map(({ j, s }) => ({ j, s, p: j.ap.find(([p, x]) => p.T.oficial && x[1] !== 2)?.[0] })).filter((x) => x.p?.T.anio === a).sort((x, y) => (x.p.f ?? '').localeCompare(y.p.f ?? ''));
   return { ps, con, js, b: balance(ps), favor, contra, sinMinuto, banco, tripletes, primero, recibio, debut };
 }
@@ -39,8 +34,7 @@ export function anio(raiz, id) {
   const bloques = (...l) => { const v = l.filter(([, h]) => h); return v.length ? el('div', { class: 'dos' }, v.map(([t, h]) => el('div', { class: 'bloque' }, el('h3', {}, t), h))) : null; };
   const nota = (t) => el('p', { class: 'chica' }, t), arq = js.filter((x) => x.s[C.arq] > 0), minutos = js.filter((x) => !x.s[C.sinMin]);
   const goleador = [...js].sort((x, y) => y.s[C.g] - x.s[C.g] || x.s[C.pj] - y.s[C.pj])[0], ts = D.T.filter((t) => t.oficial && t.anio === a && t.ps.length);
-  const max = Math.max(1, ...c.favor, ...c.contra), hay = c.favor.some(Boolean) || c.contra.some(Boolean), tramos = TRAMOS.map((t, i) => [t, c.favor[i], c.contra[i]]).filter((x, i) => i < 6 || x[1] || x[2]);
-  const primer = balance(c.primero), recib = balance(c.recibio), con3 = [...con].sort((x, y) => y.gl + y.gr - x.gl - x.gr).filter((p) => p.gl + p.gr > 3).slice(0, 5), pen = ps.filter((p) => p.pl !== null && p.pr !== null), nj = b.nj;
+  const hay = c.favor.some(Boolean) || c.contra.some(Boolean), con3 = [...con].sort((x, y) => y.gl + y.gr - x.gl - x.gr).filter((p) => p.gl + p.gr > 3).slice(0, 5), pen = ps.filter((p) => p.pl !== null && p.pr !== null), nj = b.nj;
   const faltan = b.gf + b.gc - ps.reduce((n, p) => n + p.goles.length, 0), pocas = tarj < ps.length / 2, est = ps.some((p) => p.est);
   const partes = [
     ['Torneos', [el('ul', { class: 'lista' }, ts.map(filaT)), porCancha(ps)]],
@@ -49,9 +43,9 @@ export function anio(raiz, id) {
       nota([js.some((x) => x.s[C.g] > 2) && 'El promedio cuenta desde tres goles.', faltan > 0 && 'En las fichas de este año faltan autores de goles, así que la lista puede estar incompleta.'].filter(Boolean).join(' ')),
       c.tripletes.length > 0 && el('div', {}, el('h3', {}, 'Tres goles o más en un partido'), filas(c.tripletes.map((x) => x.p), (p) => c.tripletes.filter((x) => x.p === p).map((x) => `${x.j.n}, ${x.n} goles`).join(' · ')))]],
     js.some((x) => x.s[C.a]) && ['Asistencias', top(k('a'), 'asistencias', jugo, js, 10)],
-    hay && ['Cuándo', [el('p', {}, 'En qué momento del partido hizo y recibió los goles.'), el('figure', { class: 'tramos' }, el('div', { class: 'tr-cab', 'aria-hidden': 'true' }, el('span', {}, 'Lanús'), el('span', {}, 'Minutos'), el('span', {}, 'Rivales')), el('ul', {}, tramos.map(([t, f, g]) => el('li', { 'aria-label': `${t}: ${f} a favor y ${g} en contra` }, el('div', { class: 'nuestro' }, el('b', {}, f), el('i', { estilo: { width: `${(f / max) * 78}%` } })), el('span', {}, t), el('div', {}, el('i', { estilo: { width: `${(g / max) * 78}%` } }), el('b', {}, g)))))),
+    hay && ['Cuándo', [el('p', {}, 'En qué momento del partido hizo y recibió los goles.'), dibujoTramos(c),
       nota(['El descuento va con su tiempo.', c.sinMinuto > 0 && `${plural(c.sinMinuto, 'gol no tiene', 'goles no tienen')} minuto cargado.`, faltan > 0 && `${plural(faltan, "gol no figura", "goles no figuran")} en las fichas del club.`].filter(Boolean).join(' ')),
-      primer.pj + recib.pj > 0 && el('div', { class: 'dos' }, [['Cuando hizo el primer gol', primer], ['Cuando recibió el primero', recib]].map(([t, x]) => el('div', { class: 'bloque' }, el('h3', {}, t), x.pj ? [barra(x), nota(`${plural(x.pj, 'partido', 'partidos')}, ${dec(x.ef, 0)}% de los puntos.`)] : nada('No pasó en todo el año.'))))]],
+      c.primero.length + c.recibio.length > 0 && dosPrimeros(c, 'No pasó en todo el año.')]],
     ['Presencias', [bloques(['Más partidos', top(k('pj'), 'PJ', (x) => `${x.s[C.tit]} de titular`)], ['Más minutos', top(k('min'), 'minutos', jugo, minutos)], ['Más veces entró', top((x) => x.s[C.pj] - x.s[C.tit], 'ingresos', (x) => `de ${jugo(x)}`)], ['Más triunfos', top(k('gan'), 'ganados', (x) => `de ${jugo(x)}`)]), nota(`Lanús usó ${plural(js.length, 'jugador', 'jugadores')} en el año.`)]],
     arq.length > 0 && ['Arqueros', ranking([...arq].sort((x, y) => y.s[C.vi] - x.s[C.vi] || y.s[C.arq] - x.s[C.arq]).map((x) => ({ n: x.j.n, e: x.j, h: `#j/${x.j.id}`, v: x.s[C.vi], u: x.s[C.vi] === 1 ? 'invicta' : 'invictas', s: `${plural(x.s[C.arq], 'partido', 'partidos')}, ${plural(x.s[C.gc], 'gol recibido', 'goles recibidos')}` })))],
     tarj > 0 && ['Disciplina', [bloques(['Más amarillas', top(k('ta'), 'amarillas', jugo)], ['Más rojas', top(k('tr'), 'rojas', jugo)]), pocas && nota('De este año hay pocas tarjetas cargadas en las fichas del club.')]],

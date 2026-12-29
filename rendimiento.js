@@ -7,6 +7,7 @@ import { filtrar, plegar } from './piezas.js';
 import { enCancha } from './ficha.js';
 import { sumaDe, hayDetalle, columnasDe, pieDetalle, elegirQue } from './detalle.js';
 import { partidoAPartido } from './porpartido.js';
+import { lideres } from './lideres.js';
 import { tablaAncha, bajar, aCsv } from './tabla.js';
 
 const pct = (v) => `${dec(v, 0)}%`, d2 = (v) => dec(v, 2);
@@ -66,7 +67,7 @@ function porTemporada() {
     const l = D.J.filter((j) => (e.quien === 'todos' || j.pl?.sit === e.quien)).map((j) => ({ j, s: e.dt ? filaEn(j, (p) => p.DT?.id === e.dt && va(p.T)) : sumar(j.of.filter((f) => va(D.T[f[0]]))) })).filter((x) => x.s[C.pj] >= min && (!e.pos || puestoDe(x.j, va) === +e.pos));
     const vaP = (p) => va(p.T) && (!e.dt || p.DT?.id === e.dt); for (const x of l) x.va = vaP;
     const hay = hayDetalle(oficiales().filter(vaP)), que = hay ? e.que : 'base', cols = que === 'base' ? columnas(arq, e.modo) : deDetalle(que, e.modo), ve = que === 'base' ? l : l.filter((x) => det(x).n && (que !== 'arco' || x.j.arquero));
-    poner(cuerpo, e.que !== 'base' && !hay && el('p', { class: 'duda' }, 'De ese período no hay datos de ataque, pases ni defensa: se muestra lo principal.'), el('p', { class: 'chica' }, plural(ve.length, 'jugador', 'jugadores'), min > 1 && ` con ${min} partidos o más`, '. Tocá un título para ordenar y “Jugador” para volver al orden por posición.'),
+    poner(cuerpo, lideres(l, vaP, columnas, det), e.que !== 'base' && !hay && el('p', { class: 'duda' }, 'De ese período no hay datos de ataque, pases ni defensa: se muestra lo principal.'), el('p', { class: 'chica' }, plural(ve.length, 'jugador', 'jugadores'), min > 1 && ` con ${min} partidos o más`, '. Tocá un título para ordenar y “Jugador” para volver al orden por posición.'),
       ve.length ? tabla(ve, cols, e, va, vaP, e.per === String(D.anio) && !e.dt) : nada('No hay jugadores con esos filtros.'),
       siglas(cols), que !== 'base' && el('p', { class: 'chica' }, pieDetalle()), e.per === 'todo' && que === 'base' && el('p', { class: 'chica' }, 'En los años viejos faltan asistencias, tarjetas y algunos minutos: un guion marca que el dato está incompleto.'),
       l.length > 0 && el('button', { type: 'button', class: 'boton claro', onclick: () => bajar(`rendimiento-${e.dt || (e.per === 'todo' ? 'historico' : e.per)}-${arq ? 'arqueros' : 'jugadores'}.csv`, aCsv(cols, porPos(ve, va), (x) => x.j.n)) }, 'Bajar para Excel'));
