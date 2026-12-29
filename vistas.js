@@ -4,7 +4,7 @@ import { linea, remontadas, abrirMarcador, loQueCobra } from './momentos.js';
 import { enLaHistoria } from './puestos.js';
 import { jugadoresDe, partidoAPartido, rachaDe } from './porpartido.js';
 import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos, apellido } from './util.js';
-import { D, C, P, era, FAMILIAS, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, filaEn, verdugos, primeros } from './datos.js';
+import { D, C, P, era, FAMILIAS, oficiales, sumar, etapa, etapas, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, filaEn, verdugos, primeros } from './datos.js';
 import { botonFotos } from './fotos.js';
 import { hoyParaCompartir, hoyPaso } from './efemerides.js';
 import { listaLugares } from './puestos.js';
@@ -185,6 +185,16 @@ export function jugadores(raiz) {
   pintar();
 }
 
+// Para los que se fueron y volvieron: los números de cada paso por el club, el último primero.
+function porEtapa(j) {
+  const l = etapas(j); if (l.length < 2) return null;
+  return sec('Etapa por etapa', el('div', { class: 'etapas' }, l.map(({ a, b, t }, i) => {
+    const va = (p) => p.T.oficial && p.anio >= a && p.anio <= b, s = filaEn(j, va), ps = j.ap.filter(([p, x]) => x[1] !== 2 && va(p)).map((x) => x[0]).sort((x, y) => x.i - y.i), n = (c) => s[C[c]];
+    return el('article', {}, el('h3', { class: 'tit' }, t), el('p', { class: 'chica' }, ps.length === 1 ? `Jugó el ${dia(ps[0].f)} contra ${ps[0].R.n}.` : i ? `Volvió el ${dia(ps[0].f)} contra ${ps[0].R.n}.` : `Desde el ${dia(ps[0].f)} hasta el ${dia(ps.at(-1).f)}.`),
+      el('div', { class: 'cifras' }, cifra(n('pj'), n('pj') === 1 ? 'partido' : 'partidos'), cifra(n('tit'), 'de titular'), j.arquero ? [cifra(n('gc'), 'recibidos'), cifra(n('vi'), 'invictas')] : [cifra(n('g'), n('g') === 1 ? 'gol' : 'goles'), cifra(n('a'), 'asistencias')]), barra(balance(ps)),
+      el('p', { class: 'chica' }, [n('min') && `${miles(n('min'))} minutos${n('sinMin') ? ' (incompleto)' : ''}`, plural(n('ta'), 'amarilla', 'amarillas'), plural(n('tr'), 'roja', 'rojas'), n('pen') && plural(n('pen'), 'gol de penal', 'goles de penal')].filter(Boolean).join(' · ')));
+  }).reverse()));
+}
 export function jugador(raiz, id) {
   const j = D.J.find((x) => x.id === id); if (!j) return false;
   const t = j.t, A = j.arquero, pl = j.pl, jug = j.ap.filter(([p, a]) => a[1] !== 2), of = jug.filter(([p]) => p.T.oficial), ps = of.map((x) => x[0]);
@@ -220,7 +230,7 @@ export function jugador(raiz, id) {
     resumen: () => [
       ...j.rev.map((r) => el('p', { class: 'duda' }, el('b', {}, 'Verificar. '), r + '.')),
       pl?.sit === 'plantel' && rachaDe(j),
-      enLaHistoria(j),
+      porEtapa(j), enLaHistoria(j),
       pl && contrato(), suBaja(j),
       ganados.length > 0 && sec('Títulos y ascensos', el('div', { class: 'estrellas' }, ganados.sort((a, b) => a.anio - b.anio).map((x) => enlace(`#t/${x.id}`, [el('b', {}, x.anio), el('span', {}, x.n)], x.titulo))), el('p', { class: 'chica' }, 'Torneos ganados en los que jugó al menos un partido.')),
       j.anios.length > 2 && sec('Año por año', porAnio(j)),

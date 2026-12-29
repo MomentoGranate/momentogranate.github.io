@@ -70,7 +70,9 @@ export function ciclos(j) {
 }
 // De cada ciclo, el primer y el último año en que jugó. Va por la fecha del partido: un torneo 2018/19 se pudo jugar en 2019.
 const jugados = (j) => { const v = new Set(j.ap.filter(([p, a]) => p.T.oficial && a[1] !== 2).map(([p]) => p.anio)); return ciclos(j).map(([a, b]) => [...v].filter((x) => x >= a && x <= b).sort((x, y) => x - y)).filter((l) => l.length).map((l) => [l[0], l.at(-1)]); };
-export const etapa = (j) => { const c = jugados(j); if (!c.length) return 'Sin partidos oficiales'; const hoy = j.pl?.sit === 'plantel', t = c.map(([a, b], i) => (hoy && i === c.length - 1 ? `${a} a la actualidad` : a === b ? `${a}` : `${a} a ${b}`)); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0]; };
+// Cada ciclo con su texto: { a, b, t }.
+export const etapas = (j) => { const c = jugados(j), hoy = j.pl?.sit === 'plantel'; return c.map(([a, b], i) => ({ a, b, t: hoy && i === c.length - 1 ? `${a} a la actualidad` : a === b ? `${a}` : `${a} a ${b}` })); };
+export const etapa = (j) => { const t = etapas(j).map((x) => x.t); if (!t.length) return 'Sin partidos oficiales'; return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0]; };
 
 // Los mismos números que sumar(), pero de los partidos que cumplan una condición (por ejemplo, los de un técnico).
 export function filaEn(j, va) {
