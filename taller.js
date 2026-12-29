@@ -118,7 +118,7 @@ export function eventos(desde, dias) {
   const r = [], hasta = mas(desde, dias), pon = (f, tipo, t, h, s) => { if (f >= desde && f <= hasta) r.push({ f, tipo, t, h, s }); }, anios = [...new Set([desde.slice(0, 4), hasta.slice(0, 4)])];
   for (const x of fixture()) if (x.f) pon(x.f, 'partido', cruce(x), `#previa/${x.k}`, `${x.t}, ${x.i}. Es el domingo de la fecha: el día y la hora están a confirmar`);
   for (const [d, h, copa, et, det] of D.cal27) pon(d, 'torneo', `${copa}: ${et}`, '#torneos27', [h && `Hasta el ${dia(h)}`, det].filter(Boolean).join('. '));
-  const act = new Set(D.plantel.filter((p) => p.sit !== 'vendido').map((p) => p.j));
+  const act = new Set(D.plantel.filter((p) => !['vendido', 'libre'].includes(p.sit)).map((p) => p.j));
   for (const a of anios) {
     for (const j of D.J) if (j.nac && (act.has(j.i) || j.t[C.pj] >= 150)) pon(`${a}-${md(j.nac)}`, 'cumple', act.has(j.i) ? `${j.n} cumple ${a - +j.nac.slice(0, 4)}` : `Cumpleaños de ${j.n}`, `#j/${j.id}`, `Nació en ${j.nac.slice(0, 4)}. ${j.t[C.pj]} partidos en Lanús`);
     for (const p of oficiales()) { const n = a - p.anio; if (!p.jugado || n < 5 || n % 5 || p.gl === null) continue; const fin = p.T.titulo === 'principal' && p.T.ps.at(-1) === p, gol = p.gl - p.gr >= 4 && p.anio >= 1931, cl = p.R.id === 'banfield' && p.res === 'G'; if (fin || gol || cl) pon(`${a}-${md(p.f)}`, 'efemeride', `${n} años: ${res(p)}`, `#p/${p.id}`, fin ? `El último partido del ${p.T.n} ${p.T.anio}, que ganó Lanús` : cl ? 'Triunfo en el clásico' : `Goleada por el ${p.T.n}`); }
