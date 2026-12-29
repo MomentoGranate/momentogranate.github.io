@@ -70,7 +70,7 @@ const RUTAS = {
 };
 
 // El selector de época va solo en los historiales de rivales y en Partidos (pedido del usuario). El resto cuenta siempre todo.
-const CON_EPOCA = new Set(['rivales', 'r', 'clasico', 'partidos']);
+const CON_EPOCA = new Set(['rivales', 'r', 'clasico', 'partidos', 'lugar', 'records']);
 let epoca = 'todo'; try { epoca = localStorage.getItem('mg-epoca') ?? 'todo'; } catch { /* sin permiso para guardar */ }
 const EPOCAS = [['todo', 'Todo'], ['prof', 'Profesionalismo'], ['amat', 'Amateurismo']];
 const selector = () => el('div', { class: `epoca ${era}`, role: 'group', 'aria-label': 'Época' }, EPOCAS.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === era), onclick: () => { epoca = v; V.olvidarPeriodos(); try { localStorage.setItem('mg-epoca', v); } catch { /* sin permiso para guardar */ } ruta(); scrollTo(0, 0); } }, t)));

@@ -1,5 +1,5 @@
 // El lugar de cada jugador en la historia de Lanús: partidos, goles, vallas invictas y más, con empates.
-import { el, poner, miles, dec, plural, mini, norm } from './util.js';
+import { el, poner, miles, dec, plural, mini, imagen, norm } from './util.js';
 import { D, C, era } from './datos.js';
 import { sec, mas, cab, enlace, nada, leyendaPlantel } from './vistas.js';
 import { puestoDe } from './carrera.js';
@@ -62,7 +62,7 @@ export function enLaHistoria(j) {
     const con = o.con.length === 1 ? `Comparte el puesto con ${o.con[0].n}.` : o.con.length ? `Comparte el puesto con otros ${o.con.length}.` : '';
     const falta = sigue && o.arriba && !o.x.f ? `Está a ${miles(o.arriba.v - o.v)} de ${o.arriba.j.n}.` : '';
     return el('details', {}, el('summary', {}, el('b', { class: 'tit' }, `${o.lugar}°`), el('span', {}, el('b', {}, o.n), el('small', {}, [`${texto(o)}.`, con, falta].filter(Boolean).join(' ')))),
-      el('ol', {}, cerca.map((y) => el('li', { class: clase(y.j, y.j === j) }, el('span', {}, `${puestoEn(o, y)}°`), mini(y.j), y.j === j ? el('b', {}, y.j.n) : el('a', { href: `#j/${y.j.id}` }, y.j.n), el('b', {}, o.x.f ? o.x.f(y.v) : miles(y.v))))), enlace(`#lugar/${o.k}~${j.id}`, 'Ver toda la lista', 'ver'), o.x.nota && el('p', { class: 'chica' }, o.x.nota));
+      el('ol', {}, cerca.map((y) => el('li', { class: clase(y.j, y.j === j) }, el('span', {}, `${puestoEn(o, y)}°`), mini(y.j), y.j === j ? el('b', {}, y.j.n) : el('a', { href: `#j/${y.j.id}`, class: 'quien-es' }, y.j.n), el('b', {}, o.x.f ? o.x.f(y.v) : miles(y.v))))), enlace(`#lugar/${o.k}~${j.id}`, 'Ver toda la lista', 'ver'), o.x.nota && el('p', { class: 'chica' }, o.x.nota));
   };
   const pintar = () => poner(caja, el('div', { class: 'lugares' }, l.slice(0, n).map(fila)), mas(l.length - n, () => { n = 99; pintar(); }));
   pintar();
@@ -73,14 +73,17 @@ export function enLaHistoria(j) {
 const GRUPO = ['defensores', 'mediocampistas'], mayus = (s) => s[0].toUpperCase() + s.slice(1);
 const tablas = () => T.flatMap((t) => (t[7]?.grupo ? GRUPO.map((g) => ({ k: `${t[0]}-${g}`, t, g, n: `Goles, entre los ${g}` })) : [{ k: t[0], t, g: '', n: mayus(t[1].replace(/^en /, '')) }]));
 export function lugar(raiz, id = 'pj') {
-  const [k, quien] = id.split('~'), todas = tablas(), a = todas.find((x) => x.k === k); if (!a) return false;
+  const [k, quien] = id.split('~'), todas = tablas().filter((y) => y.k === k || orden(y.t, y.g).some((z) => z.v > 0)), a = todas.find((x) => x.k === k); if (!a) return false;
   const [, , , u, , , , x = {}] = a.t, l = orden(a.t, a.g).filter((y) => x.inv || y.v > 0), puestos = new Map(); l.forEach((y, i) => { if (!puestos.has(y.v)) puestos.set(y.v, i + 1); });
   const caja = el('div'), yo = l.findIndex((y) => y.j.id === quien); let q = '', n = 50;
-  const fila = (y) => el('li', { class: clase(y.j, y.j.id === quien) }, el('span', {}, `${puestos.get(y.v)}°`), mini(y.j), el('a', { href: `#j/${y.j.id}` }, y.j.n), el('b', {}, x.f ? x.f(y.v) : miles(y.v)));
-  const pintar = () => { const v = q ? l.filter((y) => norm(y.j.n).includes(q)) : l; poner(caja, !q && yo >= n && el('ol', { class: 'aparte' }, l.slice(yo - 3, yo + 3).map(fila)), v.length ? el('ol', {}, v.slice(0, n).map(fila)) : nada('No hay nadie con ese nombre en esta lista.'), mas(v.length - n, () => { n += 200; pintar(); })); };
+  const valor = (y) => (x.f ? x.f(y.v) : miles(y.v)), unidad = (y) => (x.f ? x.t : u[y.v === 1 ? 0 : 1]), tope = l[0]?.v || 1, suyo = l[yo];
+  const fila = (y) => el('li', { class: clase(y.j, y.j.id === quien) }, el('a', { href: `#j/${y.j.id}` }, el('span', { class: 'lugar-n' }, `${puestos.get(y.v)}°`), mini(y.j), el('span', { class: 'quien-es' }, el('b', {}, y.j.n), y.j.pos && el('small', {}, y.j.pos), !x.inv && el('i', { class: 'largo', 'aria-hidden': 'true', estilo: { '--v': y.v / tope } })), el('span', { class: 'cuanto' }, el('b', {}, valor(y)), unidad(y) && el('small', {}, unidad(y)))));
+  // Los tres primeros, con foto grande.
+  const podio = () => el('ol', { class: 'podio' }, l.slice(0, 3).map((y) => el('li', { class: clase(y.j, y.j.id === quien) }, el('a', { href: `#j/${y.j.id}`, class: y.j.foto === 2 ? 'recorte' : '' }, y.j.foto ? imagen(y.j) : mini(y.j), el('span', { class: 'lugar-n' }, `${puestos.get(y.v)}°`), el('span', { class: 'pie-podio' }, el('b', { class: 'tit' }, y.j.n), el('span', {}, el('b', {}, valor(y)), ` ${unidad(y) ?? ''}`))))));
+  const pintar = () => { const v = q ? l.filter((y) => norm(y.j.n).includes(q)) : l; poner(caja, !q && quien && yo < 0 && D.J.some((j) => j.id === quien) && el('p', { class: 'marca' }, `${D.J.find((j) => j.id === quien).n} no figura en esta lista${era === 'todo' ? '' : ' en esta época'}.`), !q && yo >= n && [el('h2', { class: 'tit' }, `${suyo.j.n}, ${puestos.get(suyo.v)}°`), el('ol', { class: 'aparte' }, l.slice(yo - 3, yo + 3).map(fila)), el('h2', { class: 'tit' }, 'Desde el primero')], !q && l.length > 3 && podio(), v.length ? el('ol', {}, v.slice(q || l.length <= 3 ? 0 : 3, n).map(fila)) : nada(q ? 'No hay nadie con ese nombre en esta lista.' : 'No hay datos en esta época.'), mas(v.length - n, () => { n += 200; pintar(); })); };
   const b = el('input', { type: 'search', placeholder: 'Buscar en la lista', 'aria-label': 'Buscar en la lista', autocomplete: 'off' }); b.addEventListener('input', () => { q = norm(b.value).trim(); pintar(); });
   const s = el('select', { 'aria-label': 'Récord', onchange: (e) => { location.hash = `#lugar/${e.target.value}${quien ? `~${quien}` : ''}`; } }, todas.map((y) => el('option', { value: y.k, selected: y.k === k }, y.n)));
-  poner(raiz, cab(a.n, `${plural(l.length, 'jugador', 'jugadores')}, partidos oficiales`), el('div', { class: 'elige-lista' }, s, el('div', { class: 'buscar chico' }, b)), l.some((y) => y.j.pl?.sit === 'plantel') && leyendaPlantel(), el('div', { class: 'lugares entera' }, caja), el('p', { class: 'chica' }, [x.nota, x.f ? '' : `El número es la cantidad de ${u[1]}.`].filter(Boolean).join(' '))); pintar();
+  poner(raiz, cab(a.n, `${plural(l.length, 'jugador', 'jugadores')}, partidos oficiales${era === 'todo' ? '' : era === 'prof' ? ' del profesionalismo' : ' del amateurismo'}`), el('div', { class: 'elige-lista' }, s, el('div', { class: 'buscar chico' }, b)), l.some((y) => y.j.pl?.sit === 'plantel') && leyendaPlantel(), el('div', { class: 'lugares entera' }, caja), el('p', { class: 'chica' }, [x.nota].filter(Boolean).join(' '))); pintar();
   return a.n;
 }
 export const listaLugares = () => sec('Listas completas', el('div', { class: 'enlaces-lista' }, tablas().map((y) => enlace(`#lugar/${y.k}`, y.n, 'boton claro'))));
