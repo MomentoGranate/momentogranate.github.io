@@ -11,18 +11,30 @@ import { frasesDe, cruce } from './portadas.js';
 import { comoLlega } from './temporada27.js';
 
 export const partidoDeHoy = () => fixture().find((x) => x.f === hoyISO() && x.h) ?? null;
-// Bajas cargadas y amarillas del torneo en curso. Con cinco en el mismo torneo se cumple una fecha (regla de 2025; la de 2027 no se publicó).
+// Lesionados cargados a mano y, de los partidos, quiénes están al límite de amarillas o se pierden el próximo de cada torneo en curso.
+// Liga: cinco amarillas en el mismo torneo son una fecha (regla de 2026). Sudamericana y Libertadores: tres (cambios de Conmebol para 2027, publicados en diciembre).
+// De la Copa Argentina no se encontró la regla: no se cuenta.
+const LIGA = /^Torneo (Apertura|Clausura)$/, CONMEBOL = /^Copa (Libertadores|Sudamericana)$/;
 export function disponibles() {
-  const hoy = hoyISO(), act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j)), fuera = D.bajas.filter((b) => !b[3] || b[3] >= hoy).map(([j, motivo, , hasta, det, al]) => ({ j: D.J[j], motivo, hasta, det, al }));
-  const T = oficiales().at(-1)?.T, vale = T && T.anio === +hoy.slice(0, 4) && /^Torneo (Apertura|Clausura)$/.test(T.n) && D.fixture.some((x) => x[1] === T.n && x[0] >= hoy && x[0].slice(0, 4) === String(T.anio));
-  const ta = vale ? jugadoresEn(T.ps).filter((x) => x.ta && act.has(x.j.i)).sort((a, b) => b.ta - a.ta) : []; return { fuera, ta, limite: ta.filter((x) => x.ta % 5 === 4), T: vale ? T : null };
+  const hoy = hoyISO(), act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j)), fuera = D.bajas.filter((b) => (!b[3] || b[3] >= hoy) && act.has(b[0])).map(([j, motivo, , hasta, det, al]) => ({ j: D.J[j], motivo, hasta, det, al }));
+  const sigue = (T) => T.oficial && T.ps.length > 0 && T.anio === +hoy.slice(0, 4) && !T.resultado && !T.campania && (CONMEBOL.test(T.n) || (LIGA.test(T.n) && D.fixture.some((x) => x[1] === T.n && x[0] >= hoy && x[0].slice(0, 4) === String(T.anio))));
+  const vivos = D.T.filter(sigue).map((T) => {
+    const tope = LIGA.test(T.n) ? 5 : 3, ta = jugadoresEn(T.ps).filter((x) => act.has(x.j.i) && x.ta).sort((a, b) => b.ta - a.ta), u = T.ps.at(-1), vio = (i, roja) => u.tarj.some((t) => t[0] === 0 && t[1] === i && !!t[2] === roja);
+    const susp = [...act].filter((i) => i !== null).map((i) => ({ j: D.J[i], por: vio(i, true) ? `expulsado con ${u.R.n} el ${dia(u.f)}` : vio(i, false) && ta.find((x) => x.j.i === i)?.ta % tope === 0 ? `llegó a ${tope} amarillas con ${u.R.n} el ${dia(u.f)}` : '' })).filter((x) => x.por);
+    return { T, tope, ta, susp, limite: ta.filter((x) => x.ta % tope === tope - 1) };
+  });
+  return { fuera, vivos, hay: fuera.length > 0 || vivos.length > 0 };
 }
+const fila = (j, s, n, u) => el('li', {}, el('a', { href: `#j/${j.id}`, class: 'hito' }, mini(j), el('div', {}, el('div', { class: 'nom' }, j.n), el('div', { class: 'sub' }, s)), n !== undefined && el('div', { class: 'n' }, n, el('small', {}, u))));
+const MOTIVO = { lesion: 'Lesión', suspension: 'Suspensión' };
 export function verDisponibles() {
-  const { fuera, ta, limite, T } = disponibles(), li = (j, s, n, u) => el('li', {}, el('a', { href: `#j/${j.id}`, class: 'hito' }, mini(j), el('div', {}, el('div', { class: 'nom' }, j.n), el('div', { class: 'sub' }, s)), n !== undefined && el('div', { class: 'n' }, n, el('small', {}, u))));
-  return [sec('Lesionados y suspendidos', fuera.length ? el('ul', { class: 'lista' }, fuera.map((b) => li(b.j, [{ lesion: 'Lesión', suspension: 'Suspensión' }[b.motivo] ?? b.motivo, b.det, b.hasta && `hasta el ${dia(b.hasta)}`, `dato del ${dia(b.al)}`].filter(Boolean).join(' · ')))) : nada('No hay ninguno cargado. El plantel está de vacaciones y no se publicó un parte médico en diciembre.')),
-    sec('A una amarilla de la suspensión', limite.length ? el('ul', { class: 'lista' }, limite.map((x) => li(x.j, `${T.n} ${T.anio}`, x.ta, 'amarillas'))) : nada(T ? 'Ninguno está al límite.' : 'La cuenta empieza con la primera fecha del torneo.')), ta.length > 0 && sec('Amarillas del torneo', deJug(ta, 'ta', 'amarillas', 30)),
-    el('p', { class: 'chica' }, 'Cinco amarillas en el mismo torneo son una fecha de suspensión y al terminar se borran: es la regla de 2025. CONFIRMAR con el reglamento de 2027, que todavía no se publicó.')];
+  const { fuera, vivos } = disponibles(), susp = vivos.flatMap((v) => v.susp.map((x) => ({ ...x, T: v.T }))), lim = vivos.flatMap((v) => v.limite.map((x) => ({ x, v })));
+  return [sec('Lesionados y suspendidos', fuera.length + susp.length ? el('ul', { class: 'lista' }, fuera.map((b) => fila(b.j, [MOTIVO[b.motivo] ?? b.motivo, b.det, b.hasta && `hasta el ${dia(b.hasta)}`, `dato del ${dia(b.al)}`].filter(Boolean).join(' · '))), susp.map((x) => fila(x.j, `${x.T.n}: se pierde el próximo, ${x.por}`))) : nada('No hay ninguno cargado. Las lesiones se cargan a mano con cada parte médico.'), susp.length > 0 && el('p', { class: 'chica' }, 'Las suspensiones salen de las tarjetas cargadas. Una roja puede ser más de una fecha: CONFIRMAR con el boletín del Tribunal de Disciplina.')),
+    sec('A una amarilla de la suspensión', lim.length ? el('ul', { class: 'lista' }, lim.map(({ x, v }) => fila(x.j, `${v.T.n} ${v.T.anio}`, x.ta, 'amarillas'))) : nada(vivos.length ? 'Ninguno está al límite.' : 'La cuenta empieza con la primera fecha del torneo.')), vivos.filter((v) => v.ta.length).map((v) => sec(`Amarillas: ${v.T.n}`, deJug(v.ta, 'ta', 'amarillas', 30))),
+    el('p', { class: 'chica' }, 'En la liga, cinco amarillas en el mismo torneo son una fecha y se borran al terminar: es la regla de 2026, CONFIRMAR cuando se publique el reglamento de 2027. En la Sudamericana son tres, según los cambios de Conmebol para 2027. De la Copa Argentina falta confirmar la regla, así que no se cuenta.')];
 }
+// Las lesiones y suspensiones cargadas de un jugador, para su ficha.
+export function suBaja(j) { const l = D.bajas.filter((b) => b[0] === j.i).sort((a, b) => (b[2] ?? '').localeCompare(a[2] ?? '')); return l.length ? sec('Lesiones y suspensiones', el('ul', { class: 'clubes' }, l.map(([, m, de, ha, det]) => el('li', {}, [MOTIVO[m] ?? m, det].filter(Boolean).join(': '), el('span', {}, `${de ? dia(de) : 'Sin fecha'} ${ha ? `al ${dia(ha)}` : 'y sigue'}`))))) : null; }
 
 // El historial como placa de transmisión: los dos escudos, los triunfos de cada uno y las comparaciones en renglones.
 function enfrentados(R, n, ps, b, cond) {

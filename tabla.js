@@ -13,7 +13,7 @@ export function tablaAncha({ cols, filas, nombre, e, tope = 40, alOrdenar, titul
     let nro = 0;
     poner(caja, el('table', { class: 'cuadro larga' },
       el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, typeof natural === 'string' ? el('button', { type: 'button', title: natural, 'aria-label': natural, onclick: () => { e.ord = null; e.asc = false; e.n = tope; pintar(); alOrdenar?.(); } }, titulo) : titulo), cols.map((h) => el('th', { scope: 'col', class: h.k === e.ord && 'activa', 'aria-sort': h.k === e.ord ? (e.asc ? 'ascending' : 'descending') : null }, el('button', { type: 'button', title: h.n, 'aria-label': `Ordenar por ${h.n}`, onclick: () => { e.asc = h.k === e.ord ? !e.asc : !!h.inv; e.ord = h.k; e.n = tope; pintar(); alOrdenar?.(); } }, h.t, el('i', { 'aria-hidden': 'true' }, h.k === e.ord ? (e.asc ? '▲' : '▼') : '')))))),
-      el('tbody', {}, l.slice(0, e.n).map((x) => el('tr', { class: clase(x) }, el('th', { scope: 'row' }, nombre(x, ++nro)), cols.map((h) => { const v = h.v(x); return el('td', { class: `${h.k === e.ord ? 'activa' : ''} ${!v ? 'cero' : ''}` }, v === null ? '–' : (h.f ?? miles)(v)); }))))),
+      el('tbody', {}, l.slice(0, e.n).map((x) => el('tr', { class: clase(x) }, el('th', { scope: 'row' }, nombre(x, ++nro)), cols.map((h) => { const v = h.v(x); return el('td', { class: `${h.k === e.ord ? 'activa' : ''} ${!v ? 'cero' : ''}` }, v === null ? '–' : h.nodo ? h.nodo(x) : (h.f ?? miles)(v)); }))))),
     mas(l.length - e.n, () => { e.n += 60; pintar(); }));
     caja.scrollLeft = x0;
   };

@@ -1,4 +1,5 @@
 import { el, poner } from './util.js';
+import { temporadas } from './temporadas.js';
 import { lugar } from './puestos.js';
 import { armarSitio, marcarSitio, animar, pasar } from './sitio.js';
 import { D, preparar, era, fijarEra } from './datos.js';
@@ -34,7 +35,7 @@ const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 7 ? d
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
-  ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números']]],
+  ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, disponibles y cedidos'],
   ['#mercado', 'Mercado de pases', 'Refuerzos, bajas y montos de cada mercado'],
   ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
@@ -44,7 +45,7 @@ const GRUPOS = [['Hoy', [
   ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video']]],
   ['#rivales', 'Rivales', 'Historial contra cada equipo'],
   ['#tecnicos', 'Técnicos, árbitros y estadios', 'Cómo le fue a Lanús con cada uno', [['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
-  ['#historia', 'Historia', 'Línea de tiempo, títulos, camisetas y presidentes', [['#historia', 'Línea de tiempo'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes']]],
+  ['#historia', 'Historia', 'Línea de tiempo, títulos, camisetas y presidentes', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes']]],
   ['#records', 'Récords', 'Marcas, lo que está por pasar y curiosidades', [['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#datos', 'Datos de color']]],
 ]], ['Nosotros', [
   ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#taller/planilla', 'Planilla en vivo'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
@@ -62,7 +63,7 @@ const RUTAS = {
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'],
-  lugar: [lugar, '#records'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
+  lugar: [lugar, '#records'], temporadas: [temporadas, '#temporadas'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
   duelo: [X.duelo, '#duelo'], album: [X.figuritas, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
   proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], noticias: [X.noticias, '#noticias'],

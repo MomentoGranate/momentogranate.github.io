@@ -5,12 +5,12 @@ import { resultadosDe } from './vistas.js';
 
 // Menú del sitio: [enlace, nombre, subsecciones].
 const SITIO = [
-  ['#proximo', 'Temporada', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números']]],
+  ['#proximo', 'Temporada', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Plantel'],
   ['#mercado', 'Mercado'],
   ['#jugadores', 'Jugadores', [['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#glorias', 'Glorias'], ['#exlanus', 'Los ex hoy'], ['#records', 'Récords'], ['#hitos', 'Por cumplirse']]],
   ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
-  ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
+  ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
   ['#noticias', 'Noticias'],
   ['#mg', 'Videos'],
   ['#duelo', 'Juegos', [['#duelo', 'Mano a mano'], ['#desafio', 'Adiviná el jugador'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],

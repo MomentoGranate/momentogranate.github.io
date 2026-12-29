@@ -65,6 +65,6 @@ export function anio(raiz, id) {
     el('div', { class: 'acciones' }, compartirBoton('Compartir el año', placaAnio, `lanus-${a}`), goleadores.length > 1 && compartirBoton('Compartir goleadores', () => placaLista('post', `Goleadores ${a}`, 'Lanús, partidos oficiales', goleadores.map((x) => [x.j.n, [x.s[C.g]]])), `goleadores-${a}`)),
     el('nav', { class: 'saltos', 'aria-label': 'Ir a' }, el('div', {}, partes.map(([t, s]) => el('button', { type: 'button', onclick: ir(s) }, t)))),
     el('div', { class: 'anio' }, partes.map((x) => x[1])),
-    enlace(`#temporada/${a}`, `Todos los partidos de ${a}`, 'ver'), el('p', { class: 'pie' }, `Fuente: estadísticas oficiales del club, consultadas el ${dia(D.consulta)}. Solo partidos oficiales. Los torneos que cruzan dos años van en el del club.`));
+    anios[en + 1] && enlace(`#duelo/tt|${a}|${anios[en + 1]}`, `Comparar con ${anios[en + 1]}`, 'ver'), ' ', enlace(`#temporada/${a}`, `Todos los partidos de ${a}`, 'ver'), el('p', { class: 'pie' }, `Fuente: estadísticas oficiales del club, consultadas el ${dia(D.consulta)}. Solo partidos oficiales. Los torneos que cruzan dos años van en el del club.`));
   return `${a} en números`;
 }
