@@ -658,3 +658,17 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 /* La cinta de capitán */
 .hizo > .cinta { justify-content: center; min-width: 15px; padding: 2px 4px; border-radius: 3px; background: var(--oro); color: var(--tinta); font: 800 12px/1 var(--texto); }
 .jugado .hizo > .cinta { padding: 4px 7px; font-size: 13px; }
+
+/* Los del plantel actual, remarcados en Récords y en las listas completas */
+.lugares li.plantel { background: var(--amarillo); box-shadow: inset 5px 0 var(--oro); margin: 0 -12px; padding: 0 12px; font-weight: 700; } .lugares li.plantel a { font-weight: 700; }
+.lugares.entera li.suyo.plantel { background: var(--rosa); }
+.con-plantel .rank .puesto.plantel { background: var(--amarillo); box-shadow: inset 5px 0 var(--oro); } .con-plantel .rank .puesto.plantel .nom { font-weight: 800; }
+.leyenda-plantel { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 14.5px; font-weight: 600; } .leyenda-plantel i { width: 24px; height: 16px; background: var(--amarillo); box-shadow: inset 5px 0 var(--oro); border: 1px solid var(--linea); }
+
+/* Fotos con la cara lejos del borde de arriba: el recorte la busca (--cara, en app/caras.js) */
+.afiche.con-foto:not(.recorte) .retrato img.a-la-cara { object-position: 50% clamp(0%, calc((var(--cara) - .24) / .32 * 100%), 100%); }
+@media (min-width: 900px) {
+  .afiche.con-foto:not(.recorte):not(.con-video):not(.frase):not(.tapa *) .retrato { right: calc(var(--lado) - 32px); width: 560px; } .afiche.con-foto:not(.recorte):not(.con-video):not(.frase):not(.tapa *) .retrato img { mask-image: linear-gradient(90deg, transparent, #000 32%, #000 74%, transparent); }
+  .afiche.con-foto:not(.recorte) .retrato img.a-la-cara { object-position: 50% clamp(0%, calc((var(--cara) - .225) / .55 * 100%), 100%); }
+}
+@media (min-width: 900px) { .afiche.con-foto:not(.recorte):not(.con-video):not(.frase):not(.tapa *):not(.gigante) .retrato:has(.de-cerca) { width: 400px; } .afiche.con-foto:not(.recorte) .retrato img.de-cerca { object-position: 50% clamp(0%, calc((var(--cara) - .31) / .38 * 100%), 100%); } }
