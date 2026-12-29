@@ -99,6 +99,7 @@ addEventListener('popstate', () => { volviendo = true; });
 document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) { volviendo = false; pasos++; clic = true; } });
 let clic = false;
 addEventListener('hashchange', () => {
+  if (nueva && !ocupado()) return location.reload();
   const y = clic ? 0 : alturas.get(location.hash) ?? 0; if (!clic && volviendo) pasos = Math.max(0, pasos - 1);
   clic = volviendo = false; donde = null; pasar(() => { ruta(); scrollTo(0, y); donde = location.hash; });
 });
@@ -107,7 +108,7 @@ history.scrollRestoration = 'manual';
 function sinDatos() {
   poner(vista, el('div', { class: 'carga' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 220 }), el('p', {}, 'La primera vez hace falta señal para bajar los datos.'), el('button', { type: 'button', onclick: () => location.reload() }, 'Probar de nuevo')));
 }
-const cartel = (t) => { const c = $('#cartel'); c.textContent = t; c.hidden = false; setTimeout(() => { c.hidden = true; }, 3500); };
+const cartel = (t) => { if (nueva) return; const c = $('#cartel'); c.textContent = t; c.hidden = false; setTimeout(() => { c.hidden = true; }, 3500); };
 async function actualizar(actual) {
   let t; try { t = await deRed(); } catch { return; } // sin señal: sigue con lo guardado
   if (t === actual && D) return;
@@ -117,8 +118,24 @@ async function actualizar(actual) {
   navigator.storage?.persist?.();
   if (actual) cartel('Datos actualizados');
 }
+
+// ---------- Versión nueva de la app ----------
+// Se abre siempre con lo guardado y la nueva baja por detrás. Cuando está lista: si todavía no se tocó nada, se recarga sola;
+// si se está usando, avisa con un botón y se pone al día al pasar a otra pantalla. Nunca interrumpe la planilla ni el modo transmisión.
+const sw = navigator.serviceWorker; let habia = !!sw?.controller, nueva = false, tocado = false, registro;
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { tocado = true; }, { passive: true });
+const ocupado = () => /^#(vivo|taller)/.test(location.hash) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+function versionNueva() {
+  if (!habia) { habia = true; return; } // primera visita: ya es la última
+  if (!tocado && !ocupado()) return location.reload();
+  nueva = true; const c = $('#cartel'); poner(c, el('span', {}, 'Hay una versión nueva de la app.'), el('button', { type: 'button', onclick: () => location.reload() }, 'Actualizar')); c.hidden = false;
+}
+sw?.addEventListener('controllerchange', versionNueva);
+const buscarVersion = () => registro?.update().catch(() => {}); // sin señal: sigue con la guardada
+setInterval(() => { if (document.visibilityState === 'visible') buscarVersion(); }, 600000);
+
 async function arrancar() {
-  navigator.serviceWorker?.register('sw.js').catch(console.error);
+  sw?.register('sw.js', { updateViaCache: 'none' }).then((x) => { registro = x; }).catch(console.error);
   const t = await local().catch(() => null), d = t && sirve(t);
   if (d) { preparar(d); ruta(); donde = location.hash; }
   await actualizar(t);
@@ -127,5 +144,5 @@ async function arrancar() {
   if (!D) sinDatos(); else setTimeout(traerOtros, 4000); // queda guardado para usarlo sin señal
 }
 let ultima = Date.now();
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); actualizar(await local().catch(() => null)); } });
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); tocado = false; buscarVersion(); actualizar(await local().catch(() => null)); } });
 arrancar().catch((e) => { console.error(e); if (!D) sinDatos(); });

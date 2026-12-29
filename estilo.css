@@ -653,3 +653,5 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 /* Etapa por etapa, en la ficha de los que volvieron */
 .etapas { display: grid; gap: 14px; } .etapas article { background: var(--papel); border: 1px solid var(--linea); border-top: 4px solid var(--granate); padding: 14px 16px; min-width: 0; } .etapas h3 { font-size: 24px; margin: 0; color: var(--granate); } .etapas p { margin: 6px 0; } .etapas .cifras { margin: 12px 0; }
 @media (min-width: 760px) { .etapas { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); } }
+
+#cartel button { margin-left: 12px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #fff; color: var(--granate); font: 700 15px/1 var(--texto); cursor: pointer; }
