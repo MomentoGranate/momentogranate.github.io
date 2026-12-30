@@ -263,7 +263,7 @@ body { overflow-anchor: none; }
 .pista > .afiche { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding-bottom: 30px; }
 .pista h2.tit { color: #fff; margin: 0; font-size: clamp(42px, 12.500vw, 84px); line-height: .88; overflow-wrap: break-word; } .pista .frase h2.tit { font-size: clamp(28px, 7.800vw, 50px); line-height: 1; } .pista .texto { max-width: 760px; }
 .rotulo { display: block; width: fit-content; background: #fff; color: var(--granate); font: 700 16px/1 var(--titulo); text-transform: uppercase; padding: 6px 9px; margin-bottom: 12px; }
-.largo .letrota { font-size: min(40vw, 240px); }
+.cifra-larga .letrota { font-size: min(40vw, 240px); }
 .con-video .retrato img { object-position: 50% 50%; } .con-video .retrato::after { inset: 0; background: linear-gradient(#2A081066, #2A0810F2 78%); }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; } .trio b { display: block; font: 700 clamp(64px, 21vw, 150px)/.85 var(--titulo); } .trio span { color: var(--rosa); }
 .pista .numeros, .pista .cruce-tapa { justify-content: center; } .cruce-tapa > p { text-align: center; } .cruce-tapa .rotulo { margin-inline: auto; margin-bottom: 26px; } .cruce-tapa .esc-g { width: min(120px, 100%); height: 120px; } .cruce-tapa .cuenta { padding-top: 26px; } .cruce-tapa .proximo .tit { font-size: clamp(18px, 5.500vw, 30px); }
@@ -532,7 +532,7 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 .cab { padding-block: 18px 16px; } .cab h1 { font-size: clamp(32px, 8.4vw, 50px); } .cab p { font-size: 15.5px; margin-top: 5px; } .cab .epoca { margin-top: 12px; }
 .tapa .afiche { min-height: 350px; padding-block: 16px 20px; } .afiche.con-foto { min-height: 330px; } .pista h2.tit { font-size: clamp(32px, 9vw, 54px); } .pista .frase h2.tit { font-size: clamp(23px, 6.2vw, 36px); } .afiche h1 { font-size: clamp(34px, 10vw, 64px); } .afiche p { font-size: 15.5px; margin-top: 7px; } .rotulo { font-size: 14px; padding: 5px 8px; margin-bottom: 9px; }
 .gigante h2.tit { font-size: clamp(27px, 7.4vw, 42px); } .gigante .letrota { font-size: min(calc(172vw / var(--letras)), 128px); top: 4%; } .gigante.recorte .retrato { inset: 12% 0 0; }
-.dorsalote, .letrota { font-size: min(46vw, 210px); } .aniote { font-size: min(36vw, 180px); } .largo .letrota { font-size: min(34vw, 170px); }
+.dorsalote, .letrota { font-size: min(46vw, 210px); } .aniote { font-size: min(36vw, 180px); } .cifra-larga .letrota { font-size: min(34vw, 170px); }
 .trio { margin-top: 12px; } .trio b { font-size: clamp(50px, 16vw, 96px); } .cruce-tapa .rotulo { margin-bottom: 14px; } .cruce-tapa .esc-g { width: 84px; height: 84px; } .cruce-tapa .cuenta { padding-top: 12px; }
 .tapa .masvista { gap: 9px; } .tapa .masvista .pantalla { max-width: 264px; margin: 0; } .tapa .mv-otras { max-width: 264px; } .tapa .mv-num b { font-size: 40px; } .tapa .mv-cruce { font-size: 25px; } .tapa .mv-cruce .mini, .tapa .mv-cruce .esc-c { width: 28px; height: 28px; }
 .tapa .buscar { padding-block: 6px 12px; } .tapa .buscar input { height: 48px; } .franja { padding-block: 22px 16px; margin-top: 34px; } .que-viene { margin-top: 0; padding-block: 16px 8px; } .mg.afiche { padding-block: 16px; } .mg.afiche img { max-height: 92px; width: auto; }
@@ -715,10 +715,20 @@ body.panel :is(#cabecera, #pie) { display: none; } .zoc-barra { position: sticky
 .portada, .ficha { isolation: isolate; }
 .choque.afiche::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(103deg, transparent 50%, #12040973 50.3%); pointer-events: none; }
 /* franjas y bloques */
-.franja.granate, .oscuras { background: var(--humo); } .franja.oscura, .tapa, .amenaza, #pie, .cab + .subnav + .oscuras { background: var(--humo-hondo); }
+.franja.granate, .oscuras { background: var(--humo); } .franja.oscura, .amenaza, #pie, .cab + .subnav + .oscuras { background: var(--humo-hondo); }
 .dupla { background: linear-gradient(103deg, transparent 50%, #12040973 50.3%), var(--humo); }
 .epoca { background: #3A0B15; } .cab .epoca { background: none; } .telon.tarjetero { background: #12040973; }
 .sec > .proximo, .pasar, .dato-color, .podio a, .cara-a, .quien, .fichaje .cara { background: var(--humo); } .fichaje.sale .cara { background: var(--humo-gris); }
+/* tapa del inicio: un solo humo detrás de las portadas, el buscador y el próximo partido */
+.tapa { position: relative; isolation: isolate; overflow: hidden; background: #3A0B15; color: #fff; }
+.tapa::before { content: ""; position: absolute; z-index: -2; inset: -110px -150px; background: linear-gradient(#2A081000 30%, #2A081099), var(--humo); pointer-events: none; }
+.tapa .afiche { background: none; } .tapa .afiche::before, .tapa .retrato::after { display: none; }
+.tapa .retrato { mask-image: linear-gradient(#000 42%, transparent 92%); } .tapa .con-video .retrato, .tapa .frase .retrato { mask-image: linear-gradient(#000 20%, #0004 72%, transparent); }
+@media (min-width: 600px) { .tapa .gigante .retrato { mask-image: linear-gradient(#000 66%, transparent 98%); } }
+.tapa .choque.afiche::after { mask-image: linear-gradient(#000 60%, transparent); }
+.tapa .que-viene { padding-inline: var(--lado); } .tapa .que-viene a { color: #fff; }
+/* día de partido: el buscador va liso y el humo empieza de ese mismo color */
+.tapa.juega { background: #3A0B15; } .tapa.juega::before { display: none; } .hoyjuega::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 120px; background: linear-gradient(#3A0B15, #3A0B1500); pointer-events: none; } .hoyjuega .amenaza { background: #12040959; }
 /* encabezado y menú */
 #cabecera, .vm-cab { background: #3A0B15 url(humo.webp) 50% 62% / max(100%, 1500px) auto no-repeat; } .ventana-menu, .carga { background: var(--humo); }
 /* tarjetas: cada una muestra otra parte del humo */
@@ -729,4 +739,4 @@ body.panel :is(#cabecera, #pie) { display: none; } .zoc-barra { position: sticky
 .podio li:nth-child(2) a { background-position: 10% 60%; } .podio li:nth-child(3) a { background-position: 80% 70%; }
 /* modo transmisión */
 .noche { background: #14060A url(humo-noche.webp) 50% 0 / cover no-repeat; }
-@media (prefers-reduced-motion: no-preference) { .afiche::before, .cab::before, .hoyjuega::before, .portada::before, .ficha::before { animation: humo 38s ease-in-out infinite alternate; } @keyframes humo { from { transform: translate(-70px, 24px); } to { transform: translate(70px, -24px) scale(1.06); } } }
+@media (prefers-reduced-motion: no-preference) { .tapa::before, .afiche::before, .cab::before, .hoyjuega::before, .portada::before, .ficha::before { animation: humo 38s ease-in-out infinite alternate; } @keyframes humo { from { transform: translate(-70px, 24px); } to { transform: translate(70px, -24px) scale(1.06); } } }
