@@ -15,7 +15,7 @@ const ataca = (e, once) => elegido(e, once, (x) => ({ 9: 5, 8: 3, 6: 2.4, 5: 0.9
 // p: { r: rival, f: su fuerza, gl, gr, a: goles de Lanús [minuto, id], h: hechos [minuto, qué, id], paso, pen, pk }. paso: 1 primer tiempo jugado, 2 terminado.
 function tiempo(e, once, p, plan) {
   const { atq, def } = fuerzas(once), dos = p.paso === 1, parte = dos ? 0.54 : 0.46, [, x, y] = PLANES[plan], desde = dos ? 46 : 1, dura = dos ? 48 : 45, min = () => desde + Math.floor(tirar(e) * dura);
-  const la = 1.5 * Math.exp((atq - p.f) / 17) * parte * x, lb = 1.2 * Math.exp((p.f - def) / 17) * parte * y, h = [], arq = once[0].id;
+  const la = 1.5 * Math.exp((atq - p.f - 2) / 17) * parte * x, lb = 1.2 * Math.exp((p.f + 2 - def) / 17) * parte * y, h = [], arq = once[0].id;
   const gl = goles(e, la), gr = goles(e, lb);
   for (let i = 0; i < gl; i++) h.push([min(), 'gol', ataca(e, once)]);
   for (let i = 0; i < gr; i++) h.push([min(), 'en contra', '']);

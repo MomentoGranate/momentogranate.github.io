@@ -2,7 +2,7 @@
 import { loQueCobra, segunPrimero, vueltas } from './momentos.js';
 import { dosAnios } from './temporadas.js';
 import { disponibles, verDisponibles } from './diapartido.js';
-import { el, poner, norm, miles, dec, dia, plural, signo, apellido, botones, icono, lista, mini, imagen, escudoLanus, delDia, papelitos } from './util.js';
+import { el, poner, norm, miles, dec, dia, plural, signo, apellido, botones, icono, lista, mini, imagen, escudoLanus, delDia } from './util.js';
 import { D, C, P, era, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, primeros } from './datos.js';
 import { cab, sec, nada, enlace, ultimos, listaVerdugos, chip, cifra, dato, barra, resumen, fila, filas, listado, ranking, deJug, pestanas, estado, marcador, equipos, saldo, porCancha, extremos, actual, mas } from './vistas.js';
 import { cuentaAtras, numeroVivo, avisoVivo } from './envivo.js';
@@ -304,10 +304,3 @@ export function noticias(raiz) {
 // ---------- Figuritas ----------
 export const cifrasDe = (j) => { const t = j.t; return [[t[C.pj], 'partidos'], j.arquero ? [t[C.vi], 'invictas'] : [t[C.g], 'goles'], j.arquero ? [t[C.gc], 'recibidos'] : [t[C.a], 'asistencias'], [t[C.gan], 'triunfos']]; };
 export const compartirFigurita = (j) => compartirBoton('Compartir figurita', () => figuritaImg(j, cifrasDe(j), [j.puesto || j.pos, etapa(j)].filter(Boolean).join(' · ')), `figurita-${j.id}`);
-const figu = (j) => { const c = el('button', { type: 'button', class: `figu ${j.foto === 2 ? 'recorte' : ''}`, 'aria-label': `Figurita de ${j.n}`, onclick: () => c.classList.toggle('vuelta') }, el('span', { class: 'cara-a' }, el('img', { src: `medios/j/${j.id}.webp`, alt: '', loading: 'lazy' }), j.pl?.num && el('i', {}, j.pl.num), el('b', { class: 'tit' }, j.n)), el('span', { class: 'cara-b' }, el('b', { class: 'tit' }, j.n), el('small', {}, [j.puesto || j.pos, etapa(j)].filter(Boolean).join(' · ')), cifrasDe(j).map(([n, t]) => el('span', {}, el('b', {}, miles(n)), t)))); return el('div', { class: 'sobre' }, c, enlace(`#j/${j.id}`, 'Ver ficha', 'ver')); };
-export function figuritas(raiz) {
-  const con = D.J.filter((j) => j.foto && j.t[C.pj]), e = estado('figus', { g: 'plantel', n: 24 }), caja = el('div'), tit = D.T.filter((t) => t.titulo === 'principal').sort((a, b) => b.anio - a.anio);
-  const pintar = () => { const l = e.g === 'plantel' ? con.filter((j) => j.pl?.sit === 'plantel') : e.g === 'partidos' ? con : e.g === 'goles' ? con.filter((j) => j.t[C.g] && !j.arquero) : con.filter((j) => j.of.some((f) => D.T[f[0]].id === e.g && f[C.pj + 1])); l.sort((a, b) => (e.g === 'goles' ? b.t[C.g] - a.t[C.g] : b.t[C.pj] - a.t[C.pj]));
-    poner(caja, lista('Álbum', [['plantel', 'Plantel actual'], ['partidos', 'Los que más jugaron'], ['goles', 'Goleadores históricos'], { grupo: 'Campeones', opciones: tit.map((t) => [t.id, `${t.n} ${t.anio}`]) }], e.g, (v) => { e.g = v; e.n = 24; if (v.length > 8) papelitos(); pintar(); }), el('p', { class: 'chica' }, `${plural(l.length, 'figurita', 'figuritas')}. Tocá una para darla vuelta.`), el('div', { class: 'album' }, l.slice(0, e.n).map(figu)), mas(l.length - e.n, () => { e.n += 36; pintar(); })); };
-  poner(raiz, cab('Figuritas', 'El álbum granate'), caja); pintar();
-}

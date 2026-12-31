@@ -1,9 +1,11 @@
-// Base común de los juegos: el azar que se repite para todos, lo guardado en el dispositivo, el marco de cada juego y la sala.
-import { el, poner, norm, papelitos, apellido } from './util.js';
+// Base común de los juegos: el azar que se repite para todos, lo guardado en el dispositivo, el marco de cada juego, el final y la sala.
+import { el, poner, norm, papelitos, apellido, mini, plural, miles } from './util.js';
 import { D, C, primeros } from './datos.js';
-import { cab, sec } from './vistas.js';
+import { sec } from './vistas.js';
 import { hoyISO, compartirBoton } from './extras.js';
 import { placaJuego } from './compartir.js';
+import { arte, insignia } from './arte.js';
+import { perfil, nivelDe, premiar, anunciar, son, botonSonido, barraXP, medallas, subir, LOGROS, figus } from './premios.js';
 
 // ---------- Azar con semilla: la misma fecha da el mismo juego en todos los dispositivos ----------
 export const semilla = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h | 0; };
@@ -11,7 +13,6 @@ export const semilla = (t) => { let h = 2166136261; for (const c of t) h = Math.
 export const tirar = (e) => { e.s = (e.s + 0x6D2B79F5) | 0; let t = Math.imul(e.s ^ (e.s >>> 15), 1 | e.s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const uno = (e, l) => l[Math.floor(tirar(e) * l.length)];
 export const mezcla = (e, l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(tirar(e) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-
 // De una lista, n para hoy: se recorre entera, mezclada, antes de repetir. En las partidas libres, al azar.
 export const turno = (e, l, n = 1) => { if (!e.dia) return mezcla(e, l).slice(0, n); const d = Math.round(Date.parse(`${e.dia}T00:00:00Z`) / 864e5), por = Math.floor(l.length / n), v = Math.floor(d / por), k = (d % por) * n; return mezcla({ s: v * 7919 }, l).slice(k, k + n); };
 
@@ -20,53 +21,82 @@ export const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(
 const ayer = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // ---------- Jugadores ----------
-export const porId = (id) => D.J.find((j) => j.id === id);
+let indice, deIndice;
+export const porId = (id) => { if (deIndice !== D) { deIndice = D; indice = new Map(D.J.map((j) => [j.id, j])); } return indice.get(id); };
 let repes, deRepes;
 // Apellido solo; si lo comparten dos jugadores conocidos, con el nombre.
 export const corto = (j) => { if (deRepes !== D) { deRepes = D; repes = new Map(); for (const x of D.J) if (x.t[C.pj] >= 20) { const a = apellido(x.n, primeros()); repes.set(a, (repes.get(a) ?? 0) + 1); } } const a = apellido(j.n, primeros()); return repes.get(a) > 1 ? `${j.n.split(' ')[0]} ${a}` : a; };
 export const solo = (j) => apellido(j.n, primeros());
-// Caja para escribir un apellido y elegir de la lista.
-export function buscador(alElegir, usados = []) {
-  const caja = el('input', { type: 'search', placeholder: 'Escribí el apellido', 'aria-label': 'Buscar jugador', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), op = el('ul', { class: 'lista' }), us = new Set(usados);
-  caja.addEventListener('input', () => { const q = norm(caja.value).split(/\s+/).filter(Boolean), l = q.join('').length > 1 ? D.J.filter((x) => x.t[C.pj] && q.every((p) => x.b.includes(p))).sort((a, b) => b.t[C.pj] - a.t[C.pj]).slice(0, 8) : [];
-    poner(op, l.map((x) => el('li', {}, el('button', { type: 'button', class: 'hito', disabled: us.has(x.id), onclick: () => alElegir(x) }, el('span', { class: 'mini' }, x.n[0]), el('span', {}, el('span', { class: 'nom' }, x.n), us.has(x.id) && el('span', { class: 'sub' }, 'Ya lo usaste')), el('span'))))); });
+// Caja para escribir un apellido y elegir de la lista. Con las flechas y Enter también se elige.
+export function buscador(alElegir, usados = [], texto = 'Escribí el apellido') {
+  const caja = el('input', { type: 'search', placeholder: texto, 'aria-label': 'Buscar jugador', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done' }), op = el('ul', { class: 'lista sugeridos' }), us = new Set(usados);
+  caja.addEventListener('input', () => { const q = norm(caja.value).split(/\s+/).filter(Boolean), l = q.join('').length > 1 ? D.J.filter((x) => x.t[C.pj] && q.every((p) => x.b.includes(p))).sort((a, b) => b.t[C.pj] - a.t[C.pj]).slice(0, 7) : [];
+    poner(op, l.map((x) => el('li', {}, el('button', { type: 'button', class: 'hito', disabled: us.has(x.id), onclick: () => alElegir(x) }, mini(x), el('span', {}, el('span', { class: 'nom' }, x.n), us.has(x.id) && el('span', { class: 'sub' }, 'Ya lo usaste')), el('span')))), q.join('').length > 2 && !l.length && el('li', { class: 'chica' }, 'Nadie con ese nombre jugó oficialmente en Lanús.')); });
+  caja.addEventListener('keydown', (e) => { const b = [...op.querySelectorAll('button:not(:disabled)')]; if (!b.length) return; if (e.key === 'Enter') { e.preventDefault(); b[0].click(); } else if (e.key === 'ArrowDown') { e.preventDefault(); b[0].focus(); } });
+  op.addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const b = [...op.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1); (b[i] ?? caja).focus(); });
   return { caja, nodo: el('div', { class: 'busca-j' }, el('div', { class: 'buscar chico' }, caja), op) };
 }
+// Fila de ayudas: [dibujo, texto, cuántas quedan, qué hacer]
+export const ayudas = (l) => el('div', { class: 'ayudas' }, l.filter(Boolean).map(([d, t, n, fn, on]) => el('button', { type: 'button', disabled: !n, 'aria-pressed': on === undefined ? null : String(!!on), onclick: () => { son('da'); fn(); } }, insignia(d), el('span', {}, t), el('b', {}, n))));
+export const vidas = (n, de) => el('span', { class: 'vidas', role: 'img', 'aria-label': n === 1 ? 'Te queda un error' : `Te quedan ${n} errores` }, Array.from({ length: de }, (_, i) => el('i', { class: i < n ? '' : 'no' })));
 
-// ---------- Marco de cada juego: el de hoy, igual para todos, y partidas libres ----------
-// crear(e, libre) completa la partida nueva (e ya trae la semilla); pintar(caja, e, m) la dibuja. m: ver, guardar, cerrar y nueva.
-export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar }) {
-  const K = `mg-j-${clave}`, caja = el('div', { class: 'juego' }), g = Object.assign({ hoy: null, libre: null, modo: 'hoy', racha: 0, ult: '' }, leer(K, {}));
-  const graba = () => guardar(K, g), nuevo = (libre) => { const e = { dia: libre ? '' : hoyISO(), s: libre ? Math.floor(Math.random() * 2 ** 31) : semilla(clave + hoyISO()) }; crear(e, libre); return e; };
+// ---------- Marco de cada juego ----------
+export const portadaJuego = (k, titulo, sub) => el('div', { class: `portada-j pj-${k}` }, el('div', { class: 'pj-texto' }, el('h1', { class: 'tit' }, titulo), el('p', {}, sub)), arte(k));
+export const comoSeJuega = (reglas) => el('details', { class: 'reglas' }, el('summary', {}, 'Cómo se juega'), el('ul', {}, reglas.map((r) => el('li', {}, r))));
+// crear(e, libre, modo) completa la partida nueva (e ya trae la semilla y, en las libres, el nivel); pintar(caja, e, m) la dibuja.
+// niveles: [clave, texto] para las partidas libres. modos: otros además de "El de hoy" y "Libre". version: si cambia, se descartan las partidas a medio jugar.
+export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar, niveles, rotuloNiveles = 'Nivel', modos = [], version = 1 }) {
+  const K = `mg-j-${clave}`, caja = el('div', { class: `juego j-${clave}` }), g = Object.assign({ hoy: null, libre: null, modo: 'hoy', racha: 0, ult: '', v: version }, leer(K, {}));
+  if (g.v !== version) { for (const x of ['hoy', 'libre', ...modos.map((q) => q[0])]) g[x] = null; g.v = version; }
+  if (!['hoy', 'libre', ...modos.map((q) => q[0])].includes(g.modo)) g.modo = 'hoy';
+  const graba = () => guardar(K, g), nuevo = (modo) => { const libre = modo !== 'hoy', e = { dia: libre ? '' : hoyISO(), s: libre ? Math.floor(Math.random() * 2 ** 31) : semilla(clave + hoyISO()) }; if (niveles && modo === 'libre') e.nv = niveles.some(([k]) => k === g.nivel) ? g.nivel : niveles[0][0]; crear(e, libre, modo); return e; };
+  let recien = false;
   const ver = () => {
-    const libre = g.modo === 'libre'; if (!libre && g.hoy?.dia !== hoyISO()) g.hoy = null;
-    const m = { libre, ver, guardar: graba, racha: g.racha, nueva: () => { g.libre = nuevo(true); graba(); ver(); scrollTo({ top: 0 }); }, cerrar: (bien) => { const e = g[g.modo]; if (e.fin) return; e.fin = bien ? 'si' : 'no'; if (!libre) { g.racha = g.ult === hoyISO() ? g.racha : g.ult === ayer() ? g.racha + 1 : 1; g.ult = hoyISO(); } graba(); if (bien) papelitos(); } };
+    const modo = g.modo, libre = modo !== 'hoy'; if (!libre && g.hoy?.dia !== hoyISO()) g.hoy = null;
+    const m = { clave, libre, modo, ver, guardar: graba, racha: g.racha, get recien() { return recien; }, visto: () => { recien = false; }, nueva: () => { g[modo] = nuevo(modo); graba(); ver(); document.querySelector('.portada-j')?.scrollIntoView({ block: 'start' }); },
+      cerrar: (bien, x = {}) => { const e = g[modo]; if (e.fin) return; e.fin = bien ? 'si' : 'no'; if (!libre) { g.racha = g.ult === hoyISO() ? g.racha : g.ult === ayer() ? g.racha + 1 : 1; g.ult = hoyISO(); } e.pr = premiar({ k: clave, libre, bien, racha: g.racha, hoy: hoyISO(), ...x }); recien = true; graba(); son(bien ? 'gana' : 'pierde'); if (bien) papelitos(); } };
     const mesaDe = el('div', { class: 'tablero' });
-    const dibujar = () => { g[g.modo] ??= nuevo(libre); m.racha = g.racha; pintar(mesaDe, g[g.modo], m); };
-    try { dibujar(); } catch (err) { console.error(err); g[g.modo] = null; poner(mesaDe); dibujar(); } // una partida guardada que ya no sirve (cambió la base): se reparte de nuevo
+    const dibujar = () => { g[modo] ??= nuevo(modo); m.racha = g.racha; pintar(mesaDe, g[modo], m); };
+    try { dibujar(); } catch (err) { console.error(err); g[modo] = null; poner(mesaDe); dibujar(); } // una partida guardada que ya no sirve (cambió la base): se reparte de nuevo
     graba();
-    poner(caja, el('div', { class: 'renglon-juego' }, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Modo' }, [['hoy', 'El de hoy'], ['libre', 'Libre']].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === g.modo), onclick: () => { g.modo = v; ver(); } }, t))), el('details', { class: 'reglas' }, el('summary', {}, 'Cómo se juega'), el('ul', {}, reglas.map((r) => el('li', {}, r))))), mesaDe);
+    const empezada = g[modo];
+    poner(caja, el('div', { class: 'barra-juego' }, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Modo' }, [['hoy', 'El de hoy'], ['libre', 'Libre'], ...modos].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === modo), onclick: () => { son('toque'); g.modo = v; ver(); } }, t))), g.racha > 1 && (g.ult === hoyISO() || g.ult === ayer()) && el('span', { class: 'racha-j' }, insignia('fuego'), `${g.racha} días`), botonSonido()),
+      niveles && modo === 'libre' && el('div', { class: 'grupo suelto niveles', role: 'group', 'aria-label': rotuloNiveles }, niveles.map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(k === (empezada.nv ?? niveles[0][0])), onclick: () => { son('toque'); g.nivel = k; m.nueva(); } }, t))),
+      mesaDe, comoSeJuega(reglas));
   };
-  poner(raiz, cab(titulo, sub), caja); ver();
+  poner(raiz, portadaJuego(clave, titulo, sub), caja); ver();
 }
-// Pie de una partida terminada. cuadros: filas de letras (v verde, a amarillo, r rojo, g gris) para compartir sin contar las respuestas.
+
+// ---------- El final de una partida ----------
+// cuadros: filas de letras (v verde, a amarillo, r rojo, g gris) para compartir sin contar las respuestas.
 const EMOJI = { v: '🟩', a: '🟨', r: '🟥', g: '⬜', b: '🟦', m: '🟪' };
 export function final(m, { titulo, numero, texto, img, cuadros = [], nombre, h, extra, imagen }) {
-  const reto = `${titulo}${m.libre ? '' : ` del ${hoyISO().split('-').reverse().slice(0, 2).join('/')}`}`;
+  const reto = `${titulo}${m.libre ? '' : ` del ${hoyISO().split('-').reverse().slice(0, 2).join('/')}`}`, e = leer(`mg-j-${m.clave}`, {})[m.modo] ?? {}, pr = e.pr, nuevo = m.recien; if (nuevo) { m.visto(); if (pr?.logros.length) setTimeout(() => anunciar(pr.logros), 900); }
   const copiar = el('button', { type: 'button', class: 'boton claro', onclick: async () => { const t = [`${reto}: ${numero}`, ...cuadros.map((f) => [...f].map((c) => EMOJI[c]).join('')), `${location.origin}${location.pathname}#${h}`].join('\n'); try { await navigator.clipboard.writeText(t); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'No se pudo copiar'; } } }, 'Copiar el texto');
-  return el('div', { class: 'fin fin-juego' }, el('b', {}, numero), el('p', { class: 'tit' }, texto), !m.libre && el('p', {}, m.racha > 1 ? `Llevás ${m.racha} días seguidos jugando. ` : '', 'Mañana hay otro.'), extra, el('div', { class: 'acciones' }, compartirBoton('Compartir', imagen ?? (() => placaJuego(reto, String(numero), img ?? texto, cuadros)), nombre), copiar, m.libre && el('button', { type: 'button', class: 'boton claro', onclick: m.nueva }, 'Jugar otra vez')));
+  const sigue = !m.libre && HOY.find(([k]) => k !== m.clave && estadoDe(k) !== 'Jugado'), num = el('b', { class: 'num-f' }, String(numero)); if (nuevo && /^\d+$/.test(String(numero))) subir(num, +numero);
+  return el('div', { class: `fin fin-juego ${nuevo ? 'recien' : ''} ${e.fin === 'si' ? 'gano' : ''}` }, num, el('p', { class: 'tit' }, texto),
+    cuadros.length > 0 && el('div', { class: 'cuadros', 'aria-hidden': 'true' }, cuadros.map((f) => el('div', {}, [...f].map((c, i) => el('i', { class: `q-${c}`, estilo: { '--i': i } }))))), extra, pr && premio(pr, nuevo),
+    !m.libre && el('p', {}, m.racha > 1 ? `Llevás ${m.racha} días seguidos jugando. ` : '', 'Mañana hay otro.'),
+    el('div', { class: 'acciones' }, m.libre && el('button', { type: 'button', class: 'boton', onclick: m.nueva }, 'Jugar otra vez'), compartirBoton('Compartir', imagen ?? (() => placaJuego(reto, String(numero), img ?? texto, cuadros)), nombre), copiar),
+    sigue && el('a', { class: 'sigue-j', href: `#${sigue[0]}` }, arte(sigue[0]), el('span', {}, 'Seguí con', el('b', { class: 'tit' }, sigue[1]))));
+}
+function premio(pr, nuevo) {
+  const a = nivelDe(pr.antes), b = nivelDe(pr.xp), sob = perfil().sobres;
+  return el('div', { class: 'premio' }, el('div', { class: 'premio-xp' }, el('span', {}, pr.sube ? `¡Subiste a ${b.n}!` : b.n), el('b', {}, `+${pr.xp - pr.antes}`)), barraXP(pr.sube || !nuevo ? (nuevo ? 0 : b.parte) : a.parte, b.parte), el('div', { class: 'premio-pie' }, el('span', {}, b.b ? `Faltan ${miles(b.falta)} puntos para ${nivelDe(b.b).n}` : 'Llegaste a lo más alto'), pr.rec && el('span', { class: 'rec-j' }, 'Tu mejor marca')), pr.sobres > 0 && sob > 0 && el('a', { href: '#album', class: 'gana-sobre' }, insignia('sobre'), el('span', {}, `Ganaste ${pr.sobres === 1 ? 'un sobre' : `${pr.sobres} sobres`} de figuritas`)));
 }
 
 // ---------- La sala: todos los juegos juntos ----------
-const HOY = [['armalo', 'Armá tu Lanús', 'Te sale un año, elegís un jugador. Con los once, a jugar la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro. ¿Terminás como ídolo?'], ['grilla', 'La grilla', 'Nueve casilleros y un jugador que cumpla las dos cosas.'], ['masomenos', 'Más o menos', '¿Tiene más o menos que el anterior? Hasta que falles.'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos escondidos.'], ['oncetapado', 'El once incompleto', 'Un partido para recordar. ¿Quiénes jugaron?'], ['quiensoy', '¿Quién soy?', 'Tres jugadores, por los clubes donde pasaron.'], ['bingo', 'Bingo granate', 'Van saliendo jugadores y los ubicás en el cartón.']];
-const SIEMPRE = [['#impostor', 'El impostor', 'Para jugar en grupo con un solo celular'], ['#trivia', 'Trivia', '¿Cuánto sabés de Lanús?'], ['#once', 'Once ideal', 'Armalo y compartilo'], ['#duelo', 'Mano a mano', 'Jugadores, técnicos y rivales'], ['#album', 'Figuritas', 'El álbum granate']];
+export const HOY = [['armalo', 'Armá tu Lanús', 'Un año, un jugador. Con los once, a la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro.'], ['grilla', 'La grilla', 'Un jugador que cumpla las dos cosas.'], ['desafio', 'Adiviná el jugador', 'Ocho intentos y una foto tapada.'], ['masomenos', 'Más o menos', '¿Más o menos que el anterior?'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos.'], ['trivia', 'Trivia', 'Diez preguntas contra el reloj.'], ['oncetapado', 'El once incompleto', 'Un partido inolvidable. ¿Quiénes jugaron?'], ['quiensoy', '¿Quién soy?', 'Tres misterios y tarjetas para dar vuelta.'], ['bingo', 'Bingo granate', 'Vos contra la máquina.']];
+const GRUPO = [['#impostor', 'El impostor', 'En grupo, con un solo celular'], ['#grilla', 'Ta-te-ti granate', 'La grilla de a dos: tres en línea', 'grilla']], SIEMPRE = [['#album', 'El álbum', 'Abrí sobres y completalo'], ['#once', 'Once ideal', 'Con química y una final para jugar'], ['#duelo', 'Mano a mano', 'Jugadores, técnicos y rivales']];
+const estadoDe = (k) => { const g = leer(`mg-j-${k}`, {}); return g.hoy?.dia === hoyISO() ? (g.hoy.fin ? 'Jugado' : 'Empezado') : ''; };
 export function sala(raiz) {
-  const hoy = hoyISO(), d = leer('mg-desafio', {}), est = (g) => (g?.hoy?.dia === hoy ? (g.hoy.fin ? 'Jugado' : 'Empezado') : 'Sin jugar');
-  const l = [...HOY.map(([k, t, s]) => { const g = leer(`mg-j-${k}`, {}); return [`#${k}`, t, s, est(g), g.ult === hoy || g.ult === ayer() ? g.racha : 0]; }), ['#desafio', 'Adiviná el jugador', 'Una foto borrosa y seis pistas.', d.dia === hoy ? (d.fin ? 'Jugado' : d.mal?.length ? 'Empezado' : 'Sin jugar') : 'Sin jugar', d.ult === hoy || d.ult === ayer() ? d.racha : 0]];
-  const n = l.filter((x) => x[3] === 'Jugado').length;
-  poner(raiz, cab('Juegos', n === l.length ? 'Completaste todos los de hoy' : n ? `Hoy jugaste ${n} de ${l.length}` : 'Nueve por día, los mismos para todos'),
-    el('div', { class: 'sala' }, l.map(([h, t, s, e, r]) => el('a', { href: h, class: `mesa-j ${e === 'Jugado' ? 'hecho' : ''}` }, el('b', { class: 'tit' }, t), el('span', {}, s), el('small', {}, e, r > 1 && `, ${r} días seguidos`)))),
-    sec('Sin límite', el('div', { class: 'accesos' }, SIEMPRE.map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s))))),
-    el('p', { class: 'chica' }, 'En los de arriba también hay partidas libres. Lo que jugás queda en este dispositivo.'));
+  const hoy = hoyISO(), p = perfil(), nv = nivelDe(p.xp), l = HOY.map(([k, t, s]) => { const g = leer(`mg-j-${k}`, {}); return { k, t, s, e: estadoDe(k), r: g.ult === hoy || g.ult === ayer() ? g.racha : 0 }; }), n = l.filter((x) => x.e === 'Jugado').length, van = Object.keys(p.logros).length, sig = l.find((x) => x.e === 'Empezado') ?? l.find((x) => !x.e);
+  const carta = (x, clase = '') => el('a', { href: `#${x.k}`, class: `carta-j pj-${x.k} ${x.e === 'Jugado' ? 'hecho' : ''} ${clase}` }, arte(x.k), el('div', { class: 'carta-pie' }, el('b', { class: 'tit' }, x.t), el('span', {}, x.s)), (x.e || x.r > 1) && el('small', {}, x.e || '', x.r > 1 && el('span', { class: 'racha-j' }, insignia('fuego'), x.r)));
+  const suelta = ([h, t, s, k], i) => el('a', { href: h, class: `carta-j pj-${k ?? h.slice(1)} ${k ? 'de-a-dos' : ''}`, onclick: k ? () => { const g = leer(`mg-j-${k}`, {}); guardar(`mg-j-${k}`, { ...g, modo: 'dos' }); } : () => {} }, arte(k ?? h.slice(1)), el('div', { class: 'carta-pie' }, el('b', { class: 'tit' }, t), el('span', {}, s)), h === '#album' && p.sobres > 0 && el('small', {}, plural(p.sobres, 'sobre', 'sobres')));
+  poner(raiz, el('div', { class: 'perfil-j' }, el('div', { class: 'galon' }, el('b', {}, nv.i + 1)), el('div', { class: 'perfil-t' }, el('h1', { class: 'tit' }, nv.n), barraXP(nv.parte, nv.parte), el('p', {}, nv.b ? `${miles(p.xp)} puntos. Faltan ${miles(nv.falta)} para ${nivelDe(nv.b).n}.` : `${miles(p.xp)} puntos. Llegaste a lo más alto.`)), el('div', { class: 'perfil-n' }, el('a', { href: '#album' }, insignia('sobre'), el('b', {}, p.sobres), p.sobres === 1 ? 'sobre' : 'sobres'), el('a', { href: '#album' }, insignia('album'), el('b', {}, Object.keys(figus()).length), 'figuritas'), el('button', { type: 'button', onclick: () => document.querySelector('.medallas')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, insignia('copa'), el('b', {}, van), 'logros'))),
+    el('div', { class: 'jornada' }, el('p', {}, n === l.length ? 'Completaste los diez de hoy. Mañana hay otros.' : n ? `Hoy jugaste ${n} de ${l.length}` : 'Diez por día, los mismos para todos'), el('div', { class: 'diez-d', 'aria-hidden': 'true' }, l.map((x) => el('i', { class: x.e === 'Jugado' ? 'si' : '' })))),
+    el('div', { class: 'naipes' }, sig && carta(sig, 'primera'), l.filter((x) => x !== sig).map((x) => carta(x))),
+    sec('Con amigos', el('div', { class: 'naipes chicos' }, GRUPO.map(suelta))), sec('Sin límite', el('div', { class: 'naipes chicos' }, SIEMPRE.map(suelta))),
+    sec(`Logros: ${van} de ${LOGROS.length}`, medallas(p.logros)),
+    el('p', { class: 'chica' }, 'Cada juego del día suma puntos y un sobre de figuritas. Si completás los diez, el último te da tres. En las partidas libres, un sobre cada tres. Todo queda en este dispositivo.'));
 }
-
