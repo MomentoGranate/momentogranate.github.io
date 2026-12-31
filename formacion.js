@@ -1,5 +1,5 @@
 // Tu formación: cada uno arma su equipo con el plantel actual, elige (o no) contra quién y lo comparte como posteo o historia.
-import { el, poner, ruta, lista, botones, norm, ESCUDO_SUELTO } from './util.js';
+import { el, poner, ruta, lista, norm, ESCUDO_SUELTO } from './util.js';
 import { D, C, oficiales } from './datos.js';
 import { fixture, proximo } from './extras.js';
 import { puestoDe } from './carrera.js';
@@ -7,6 +7,7 @@ import { principal } from './posiciones.js';
 import { cabe, NOMBRE, SIGLA } from './armalo.js';
 import { solo, leer, guardar } from './mesa.js';
 import { SITIO_WEB } from './enlaces.js';
+import { ventana } from './compartir.js';
 
 // ---------- Los dibujos: cada línea va de abajo hacia arriba y de izquierda a derecha, con el puesto de cada lugar ----------
 const LINEAS = {
@@ -86,8 +87,8 @@ export function formacion(raiz, id) {
   for (const k of Object.keys(e.j)) if (!porId.has(e.j[k])) delete e.j[k]; // el que se fue deja su lugar
   const rivales = [...D.R, ...nuevos()]; if (id && rivales.some((r) => r.id === id)) e.r = id;
   const graba = () => guardar(CLAVE, e), F = () => lugares(e.f), en = (i) => porId.get(e.j[i]), rival = () => rivales.find((r) => r.id === e.r), cuantos = () => F().filter((_, i) => en(i)).length;
-  const cancha = el('div', { class: 'fo-cancha' }), cabeza = el('div', { class: 'fo-cabeza' }), pie = el('div', { class: 'fo-pie' }), hoja = el('dialog', { class: 'fo-hoja', 'aria-label': 'Elegir jugador' }), vista = el('dialog', { class: 'fo-vista', 'aria-label': 'Compartir la formación' }); let recien = null;
-  for (const d of [hoja, vista]) d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+  const cancha = el('div', { class: 'fo-cancha' }), cabeza = el('div', { class: 'fo-cabeza' }), pie = el('div', { class: 'fo-pie' }), hoja = el('dialog', { class: 'fo-hoja', 'aria-label': 'Elegir jugador' }); let recien = null;
+  hoja.addEventListener('click', (ev) => { if (ev.target === hoja) hoja.close(); });
   const pintar = () => {
     graba(); const R = rival(), n = cuantos();
     poner(cabeza, el('div', {}, el('span', { class: 'fo-nombre' }, e.t.trim() || 'Mi formación'), el('b', { class: 'tit' }, R ? `Ante ${corto(R)}` : e.f)), el('div', { class: 'fo-escudos' }, el('img', { src: LANUS, alt: 'Lanús' }), R && escudoDe(R) && el('img', { src: escudoDe(R), alt: R.n })));
@@ -106,30 +107,16 @@ export function formacion(raiz, id) {
       del.length > 0 && el('div', { class: 'fo-ops' }, del.map(ficha)), resto.length > 0 && [el('h3', {}, 'El resto del plantel'), el('div', { class: 'fo-ops' }, resto.map(ficha))]);
     hoja.showModal(); hoja.scrollTop = 0;
   };
-  // La imagen se arma antes de tocar Compartir: el iPhone no deja abrir el menú si hay que esperar.
-  let formato = 'historia';
   const mostrar = () => {
-    const R = rival(), marco = el('div', { class: 'fo-marco' }), acc = el('div', { class: 'acciones' }), nombre = e.t.trim() || 'Mi formación'; let vez = 0;
-    const armar = async () => {
-      const esta = ++vez, f = formato; poner(vista, el('div', { class: 'fo-hoja-c' }, el('h2', { class: 'tit' }, 'Así queda'), el('button', { type: 'button', class: 'ver', onclick: () => vista.close() }, 'Cerrar')), botones('Formato', [['historia', 'Historia'], ['post', 'Posteo']], formato, (v) => { formato = v; armar(); }), marco, acc);
-      marco.className = `fo-marco ${f}`; poner(marco, el('p', { class: 'nada', role: 'status' }, 'Armando la imagen…')); poner(acc);
-      try {
-        const c = await imagenFormacion(f, { nombre, forma: e.f, js: F().map((_, i) => en(i)), cap: e.c, rival: R && { ...R, n: corto(R) } }), b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.93)); if (esta !== vez) return;
-        const archivo = new File([b], `mi-formacion${R ? `-ante-${R.id}` : ''}.jpg`, { type: 'image/jpeg' }), url = URL.createObjectURL(b), puede = matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [archivo] }), texto = `Mi formación de Lanús${R ? ` ante ${R.n}` : ''}. Armá la tuya: ${SITIO_WEB}/formacion/`;
-        poner(marco, el('img', { src: url, alt: `${nombre}${R ? ` ante ${R.n}` : ''}: ${F().map((_, i) => ape(en(i))).join(', ')}` }));
-        const bajar = () => { const a = el('a', { href: url, download: archivo.name }); document.body.append(a); a.click(); a.remove(); };
-        poner(acc, puede && el('button', { type: 'button', class: 'boton', onclick: async () => { try { await navigator.share({ files: [archivo], text: texto }); } catch (x) { if (x.name !== 'AbortError') bajar(); } } }, 'Compartir'), el('button', { type: 'button', class: `boton ${puede ? 'claro' : ''}`, onclick: bajar }, 'Guardar la imagen'));
-        vista.addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 20000), { once: true });
-      } catch (x) { console.error(x); if (esta === vez) poner(marco, el('p', { class: 'nada' }, 'No se pudo armar la imagen. Revisá la señal y probá de nuevo.')); }
-    };
-    vista.showModal(); armar();
+    const R = rival(), nombre = e.t.trim() || 'Mi formación', once = F().map((_, i) => en(i)), ante = R ? ` ante ${R.n}` : '';
+    ventana({ nombre: `mi-formacion${R ? `-ante-${R.id}` : ''}`, hacer: (f) => imagenFormacion(f, { nombre, forma: e.f, js: once, cap: e.c, rival: R && { ...R, n: corto(R) } }), texto: `Mi formación de Lanús${ante}. Armá la tuya: ${SITIO_WEB}/formacion/`, alt: `${nombre}${ante}: ${once.map(ape).join(', ')}` });
   };
   const prox = [...new Set(fixture().filter((x) => x.R && x.f && x.f >= (proximo()?.f ?? '9')).map((x) => x.R))].slice(0, 4), van = new Set(prox.map((r) => r.id)), liga = [...D.c27.map((c) => c[2]).filter((r) => r !== null).map((r) => D.R[r]), ...nuevos()].filter((r) => !van.has(r.id) && van.add(r.id)), mas = D.R.filter((r) => r.foto && !van.has(r.id) && r.ps.some((p) => p.anio >= 1990)), abc = (l) => l.sort((a, b) => norm(a.n).localeCompare(norm(b.n))).map((r) => [r.id, r.n]);
   if (e.r && !van.has(e.r) && !mas.some((r) => r.id === e.r)) mas.push(rival());
   const nombre = el('input', { type: 'text', maxlength: 26, placeholder: 'Mi formación', autocomplete: 'off', enterkeyhint: 'done' }); nombre.value = e.t; nombre.addEventListener('input', () => { e.t = nombre.value; pintar(); }); nombre.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') nombre.blur(); });
   poner(raiz, el('div', { class: 'cab' }, el('h1', { class: 'tit' }, 'Tu formación'), el('p', {}, 'Armá tu equipo con el plantel actual y compartilo.')),
     el('div', { class: 'fo' }, el('div', { class: 'fo-lienzo' }, cabeza, cancha), el('div', { class: 'fo-lado' },
-      el('div', { class: 'fo-ajustes' }, lista('¿Ante quién?', [['', 'Sin rival'], { grupo: 'Próximos partidos', opciones: prox.map((r) => [r.id, r.n]) }, { grupo: 'Liga 2027', opciones: abc(liga) }, { grupo: 'Otros rivales', opciones: abc(mas) }], e.r, (v) => { e.r = v; pintar(); }), lista('Dibujo', Object.keys(LINEAS).map((f) => [f, f]), e.f, (v) => { const l = F().map((_, i) => en(i)).filter(Boolean); e.f = v; e.j = acomodar(F(), l); pintar(); }), el('label', { class: 'campo' }, el('span', {}, 'Título'), nombre)), pie, el('p', { class: 'chica' }, 'Tocá un lugar para elegir. Si tocás a uno que ya está, lo podés cambiar, sacar o hacerlo capitán. Se guarda solo en este dispositivo.'))), hoja, vista);
+      el('div', { class: 'fo-ajustes' }, lista('¿Ante quién?', [['', 'Sin rival'], { grupo: 'Próximos partidos', opciones: prox.map((r) => [r.id, r.n]) }, { grupo: 'Liga 2027', opciones: abc(liga) }, { grupo: 'Otros rivales', opciones: abc(mas) }], e.r, (v) => { e.r = v; pintar(); }), lista('Dibujo', Object.keys(LINEAS).map((f) => [f, f]), e.f, (v) => { const l = F().map((_, i) => en(i)).filter(Boolean); e.f = v; e.j = acomodar(F(), l); pintar(); }), el('label', { class: 'campo' }, el('span', {}, 'Título'), nombre)), pie, el('p', { class: 'chica' }, 'Tocá un lugar para elegir. Si tocás a uno que ya está, lo podés cambiar, sacar o hacerlo capitán. Se guarda solo en este dispositivo.'))), hoja);
   pintar();
 }
 

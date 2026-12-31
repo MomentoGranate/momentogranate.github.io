@@ -12,7 +12,7 @@ const DE = [
   ['Resultados y técnicos de otros clubes', 'Las bases abiertas transfermarkt-datasets (CC0) y football-data, de schochastics (ODC-BY), más Wikipedia.', 'https://github.com/schochastics/football-data', 'football-data'],
   ['Calendario y tablas de 2027', 'AFA, Conmebol, Balón Latino y Mundo Ascenso. Los resultados del día, TheSportsDB.', 'https://www.afa.com.ar', 'AFA'],
   ['Videos', 'El canal de Momento Granate y los canales oficiales de la Liga Profesional, ESPN, TNT Sports, TyC Sports, Conmebol y el club, en YouTube.', 'https://www.youtube.com/@momentogranate', 'Nuestro canal'],
-  ['Fotos y escudos', 'Club Atlético Lanús, Museo Granate, FotMob y Momento Granate. Los escudos y las marcas son de sus dueños.'],
+  ['Fotos y escudos', 'Club Atlético Lanús, Museo Granate, FotMob y Momento Granate. Los escudos y las marcas son de sus dueños. Dos de las copas de las imágenes para compartir son de LCont5, en Wikimedia Commons.'],
 ];
 const punto = (t, ...h) => el('li', {}, el('b', {}, t), ' ', ...h);
 function borrar() {

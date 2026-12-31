@@ -4,7 +4,7 @@ import { D, C, P, sumar, balance, racha, RACHAS, agrupar, edadEn } from './datos
 import { cab, sec, nada, enlace, cifra, barra, fila, filas, filaT, ranking, marcador, equipos, porCancha, tablaBal, extremos } from './vistas.js';
 import { afiche, compartirBoton } from './extras.js';
 import { promedio } from './estadisticas.js';
-import { placaLista } from './compartir.js';
+import { placa } from './compartir.js';
 import { segunPrimero, dosPrimeros, tramosDe, dibujoTramos } from './momentos.js';
 
 // ---------- Cuentas (sin pantalla, para poder controlarlas aparte) ----------
@@ -55,14 +55,14 @@ export function anio(raiz, id) {
     est && ['Estadísticas', promedio(ps)],
   ].filter(Boolean).map(([t, h]) => [t, sec(t, h)]);
   const ir = (s) => () => { s.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' }); const h = s.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); };
-  const placaAnio = () => placaLista('post', `Lanús ${a}`, 'El año en números', [['Partidos', [b.pj]], ['Ganados', [b.g], true], ['Empatados', [b.e]], ['Perdidos', [b.p]], ['Goles a favor', [b.gf]], ['Goles en contra', [b.gc]], ['Vallas invictas', [con.filter((p) => p.gr === 0).length]], ['Jugadores utilizados', [js.length]]], true);
+  const placaAnio = placa('anio', { a, b, ps, goleador: goleador?.s[C.g] && { j: goleador.j, n: goleador.s[C.g] } });
   const goleadores = [...js].filter((x) => x.s[C.g]).sort((x, y) => y.s[C.g] - x.s[C.g] || x.s[C.pj] - y.s[C.pj]).slice(0, 10);
   const en = anios.indexOf(a);
   poner(raiz, afiche(goleador?.s[C.g] && goleador.j.foto ? goleador.j : { k: 't', ps }, el('span', { class: 'rotulo' }, 'El año en números'), el('h1', { class: 'tit' }, a), el('p', {}, `${G(b)}. ${goleador?.s[C.g] ? `Goleador: ${goleador.j.n}, ${plural(goleador.s[C.g], 'gol', 'goles')}.` : ''}`)),
     el('div', { class: 'elige-anio' }, anios[en + 1] ? enlace(`#anio/${anios[en + 1]}`, `‹ ${anios[en + 1]}`, 'boton claro') : el('span'), lista('Temporada', anios.map((x) => [String(x), String(x)]), String(a), (v) => { location.hash = `#anio/${v}`; }), anios[en - 1] ? enlace(`#anio/${anios[en - 1]}`, `${anios[en - 1]} ›`, 'boton claro') : el('span')),
     barra(b), el('div', { class: 'cifras seis' }, cifra(b.pj, 'partidos'), cifra(signo(b.g - b.p), 'saldo (G - P)'), cifra(`${dec(b.ef, 0)}%`, 'de los puntos'), cifra(b.gf, 'goles a favor'), cifra(b.gc, 'en contra'), cifra(signo(b.dg), 'diferencia'), con.length > 0 && cifra(dec(con.reduce((n, p) => n + p.gl + p.gr, 0) / con.length), 'goles por partido'), cifra(con.filter((p) => p.gr === 0).length, 'vallas invictas'), cifra(con.filter((p) => !p.gl && !p.gr).length, 'partidos 0 a 0'), cifra(js.length, 'jugadores'), cifra(js.filter((x) => x.s[C.g]).length, 'con gol'), cifra(c.debut.length, 'debutantes')),
     nj > 0 && nota(`Incluye ${plural(nj, 'partido no jugado', 'partidos no jugados')}, como los cuenta el club.`),
-    el('div', { class: 'acciones' }, compartirBoton('Compartir el año', placaAnio, `lanus-${a}`), goleadores.length > 1 && compartirBoton('Compartir goleadores', () => placaLista('post', `Goleadores ${a}`, 'Lanús, partidos oficiales', goleadores.map((x) => [x.j.n, [x.s[C.g]]])), `goleadores-${a}`)),
+    el('div', { class: 'acciones' }, compartirBoton('Compartir el año', placaAnio, `lanus-${a}`), goleadores.length > 1 && compartirBoton('Compartir goleadores', placa('ranking', 'Goleadores', a, goleadores.map((x) => ({ j: x.j, n: x.s[C.g] }))), `goleadores-${a}`)),
     el('nav', { class: 'saltos', 'aria-label': 'Ir a' }, el('div', {}, partes.map(([t, s]) => el('button', { type: 'button', onclick: ir(s) }, t)))),
     el('div', { class: 'anio' }, partes.map((x) => x[1])),
     anios[en + 1] && enlace(`#duelo/tt|${a}|${anios[en + 1]}`, `Comparar con ${anios[en + 1]}`, 'ver'), ' ', enlace(`#temporada/${a}`, `Todos los partidos de ${a}`, 'ver'), el('p', { class: 'pie' }, `Fuente: estadísticas oficiales del club, consultadas el ${dia(D.consulta)}. Solo partidos oficiales. Los torneos que cruzan dos años van en el del club.`));

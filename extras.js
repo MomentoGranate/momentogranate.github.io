@@ -7,7 +7,7 @@ import { D, C, P, era, oficiales, sumar, etapa, balance, racha, RACHAS, golesDe,
 import { cab, sec, nada, enlace, ultimos, listaVerdugos, chip, cifra, dato, barra, resumen, fila, filas, listado, ranking, deJug, pestanas, estado, marcador, equipos, saldo, porCancha, extremos, actual, mas } from './vistas.js';
 import { cuentaAtras, numeroVivo, avisoVivo } from './envivo.js';
 import { otros, traerOtros, hayOtros, tecnicoDe, balanceM, jugadorPorRival, pieM, LANUS, ALCANCE } from './otros.js';
-import { placa, figurita as figuritaImg, enviar } from './compartir.js';
+import { placa, compartirBoton } from './compartir.js';
 import { mesNoticias } from './meses.js';
 import { canales } from './canales.js';
 import { losGoles } from './goles.js';
@@ -17,7 +17,7 @@ import { porFecha } from './efemerides.js';
 import { telon, cruce, frasesDe } from './portadas.js';
 
 export const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
-export const compartirBoton = (texto, hacer, nombre) => el('button', { class: 'boton', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await enviar(await hacer(), nombre); } finally { b.disabled = false; } } }, texto);
+export { compartirBoton };
 
 // ---------- Afiche: la cabecera con foto de cada pantalla ----------
 export const afiche = (ent, ...h) => { const foto = !!ent?.foto, atras = foto ? null : telon(ent); return el('div', { class: `afiche ${foto ? 'con-foto' : ''} ${ent?.foto === 2 ? 'recorte' : ''} ${atras ? 'con-telon' : ''}` }, foto && el('div', { class: 'retrato' }, imagen(ent)), atras, el('div', { class: 'texto' }, h)); };
@@ -55,7 +55,7 @@ export function curiosidades() {
 const mcd = (a, b) => (b ? mcd(b, a % b) : a);
 const salteado = (c) => { let s = Math.floor(c.length * 0.618) || 1; while (mcd(s, c.length) > 1) s++; return c.map((_, i) => c[(i * s + delDia(c.length)) % c.length]); };
 export const datoDelDia = (salto = 0) => { const c = curiosidades(); return c[delDia(c.length, salto)]; };
-export const tarjetaDato = (x) => el('article', { class: 'dato-color' }, x.e && (x.e.foto ? mini(x.e) : null), el('p', {}, x.t), el('div', { class: 'acciones' }, enlace(x.h, 'Ver más', 'boton claro'), compartirBoton('Compartir', () => placa('Dato granate', x.t, x.e), 'dato-granate')));
+export const tarjetaDato = (x) => el('article', { class: 'dato-color' }, x.e && (x.e.foto ? mini(x.e) : null), el('p', {}, x.t), el('div', { class: 'acciones' }, enlace(x.h, 'Ver más', 'boton claro'), compartirBoton('Compartir', placa('dato', 'Dato granate', x.t, x.e), 'dato-granate')));
 export function datosColor(raiz) {
   const e = estado('color', { q: '', n: 12 }), caja = el('div'), c = curiosidades();
   const b = el('input', { type: 'search', placeholder: 'Jugador, rival o árbitro', 'aria-label': 'Buscar datos', autocomplete: 'off' }); b.value = e.q; b.addEventListener('input', () => { e.q = b.value; e.n = 12; pintar(); });
@@ -208,7 +208,7 @@ export function frases(R, c) {
 export function previa(raiz, k) {
   const x = fixture()[+k] ?? proximo(); if (!x) return false; const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j));
   const vid = D.videos.filter((v) => v[2] === 'transmision' && v[4] && ps.some((p) => p.id === v[4])).slice(0, 6), enPl = jugadoresEn(ps).filter((y) => act.has(y.j.i));
-  poner(raiz, el('div', { class: 'afiche sin previa-tapa' }, el('h1', { class: 'tit' }, 'La previa'), cruceProximo(x), el('p', {}, { L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c])), !esEquipo() ? !x.h && el('p', { class: 'chica' }, 'Día y hora a confirmar.') : el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? (x.A ? 'Falta TV.' : 'Falta árbitro y TV.') : `Falta día y hora exactos${x.A ? '' : ', árbitro'} y TV.`),
+  poner(raiz, el('div', { class: 'afiche sin previa-tapa' }, el('h1', { class: 'tit' }, 'La previa'), cruceProximo(x), el('p', {}, { L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c])), !esEquipo() ? !x.h && el('p', { class: 'chica' }, 'Día y hora a confirmar.') : el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? (x.A ? 'Falta TV.' : 'Falta árbitro y TV.') : `Falta día y hora exactos${x.A ? '' : ', árbitro'} y TV.`), el('div', { class: 'acciones' }, compartirBoton('Compartir el partido', placa('proximo', x), `lanus-${R?.id ?? 'proximo'}`)),
     ps.length ? [resumen(balance(ps)), R && esEquipo() && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', frasesDe(frases(R, x.c))), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), contraRival(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), contraRival(R), sumaOtros(R, x.n)],
     disponibles().hay && verDisponibles().slice(0, 2),
     x.A && sec(`El árbitro: ${x.A.n}`, resumen(balance(x.A.ps.filter((p) => p.T.oficial))), loQueCobra(x.A.ps.filter((p) => p.T.oficial)), enlace(`#a/${x.A.id}`, 'Ver su ficha', 'ver')),
@@ -303,4 +303,4 @@ export function noticias(raiz) {
 
 // ---------- Figuritas ----------
 export const cifrasDe = (j) => { const t = j.t; return [[t[C.pj], 'partidos'], j.arquero ? [t[C.vi], 'invictas'] : [t[C.g], 'goles'], j.arquero ? [t[C.gc], 'recibidos'] : [t[C.a], 'asistencias'], [t[C.gan], 'triunfos']]; };
-export const compartirFigurita = (j) => compartirBoton('Compartir figurita', () => figuritaImg(j, cifrasDe(j), [j.puesto || j.pos, etapa(j)].filter(Boolean).join(' · ')), `figurita-${j.id}`);
+export const compartirFigurita = (j) => compartirBoton('Compartir imagen', placa('jugador', j), j.id);

@@ -3,8 +3,8 @@ import { el, poner, norm, papelitos, apellido, mini, plural, miles } from './uti
 import { D, C, primeros } from './datos.js';
 import { sec } from './vistas.js';
 import { hoyISO, compartirBoton } from './extras.js';
-import { placaJuego } from './compartir.js';
 import { aviso } from './anuncios.js';
+import { SITIO_WEB } from './enlaces.js';
 import { arte, insignia } from './arte.js';
 import { perfil, nivelDe, premiar, anunciar, son, botonSonido, barraXP, medallas, subir, LOGROS, figus } from './premios.js';
 
@@ -69,16 +69,16 @@ export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar, niveles,
 }
 
 // ---------- El final de una partida ----------
-// cuadros: filas de letras (v verde, a amarillo, r rojo, g gris) para compartir sin contar las respuestas.
+// cuadros: filas de letras (v verde, a amarillo, r rojo, g gris) para compartir sin contar las respuestas. imagen: la que se comparte, con placa() de app/compartir.js.
 const EMOJI = { v: '🟩', a: '🟨', r: '🟥', g: '⬜', b: '🟦', m: '🟪' };
-export function final(m, { titulo, numero, texto, img, cuadros = [], nombre, h, extra, imagen }) {
+export function final(m, { titulo, numero, texto, cuadros = [], nombre, h, extra, imagen }) {
   const reto = `${titulo}${m.libre ? '' : ` del ${hoyISO().split('-').reverse().slice(0, 2).join('/')}`}`, e = leer(`mg-j-${m.clave}`, {})[m.modo] ?? {}, pr = e.pr, nuevo = m.recien; if (nuevo) { m.visto(); if (pr?.logros.length) setTimeout(() => anunciar(pr.logros), 900); }
   const copiar = el('button', { type: 'button', class: 'boton claro', onclick: async () => { const t = [`${reto}: ${numero}`, ...cuadros.map((f) => [...f].map((c) => EMOJI[c]).join('')), `${location.origin}${location.pathname}#${h}`].join('\n'); try { await navigator.clipboard.writeText(t); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'No se pudo copiar'; } } }, 'Copiar el texto');
   const sigue = !m.libre && HOY.find(([k]) => k !== m.clave && estadoDe(k) !== 'Jugado'), num = el('b', { class: 'num-f' }, String(numero)); if (nuevo && /^\d+$/.test(String(numero))) subir(num, +numero);
   return el('div', { class: `fin fin-juego ${nuevo ? 'recien' : ''} ${e.fin === 'si' ? 'gano' : ''}` }, num, el('p', { class: 'tit' }, texto),
     cuadros.length > 0 && el('div', { class: 'cuadros', 'aria-hidden': 'true' }, cuadros.map((f) => el('div', {}, [...f].map((c, i) => el('i', { class: `q-${c}`, estilo: { '--i': i } }))))), extra, pr && premio(pr, nuevo),
     !m.libre && el('p', {}, m.racha > 1 ? `Llevás ${m.racha} días seguidos jugando. ` : '', 'Mañana hay otro.'),
-    el('div', { class: 'acciones' }, m.libre && el('button', { type: 'button', class: 'boton', onclick: m.nueva }, 'Jugar otra vez'), compartirBoton('Compartir', imagen ?? (() => placaJuego(reto, String(numero), img ?? texto, cuadros)), nombre), copiar),
+    el('div', { class: 'acciones' }, m.libre && el('button', { type: 'button', class: 'boton', onclick: m.nueva }, 'Jugar otra vez'), compartirBoton('Compartir', imagen, nombre, { texto: `${reto}: ${numero}. ${SITIO_WEB}/#${h}` }), copiar),
     sigue && el('a', { class: 'sigue-j', href: `#${sigue[0]}` }, arte(sigue[0]), el('span', {}, 'Seguí con', el('b', { class: 'tit' }, sigue[1]))));
 }
 function premio(pr, nuevo) {

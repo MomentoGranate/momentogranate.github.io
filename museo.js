@@ -4,7 +4,6 @@ import { D, C, P, balance, jugadoresEn, agrupar, etapa } from './datos.js';
 import { cab, sec, nada, estado, resumen, listado, deJug, pestanas, enlace, dato, barra, mas } from './vistas.js';
 import { filtrar } from './piezas.js';
 import { compartirBoton } from './extras.js';
-import { placa } from './compartir.js';
 
 export const oficialesDe = (c) => c.ps.filter((p) => p.T.oficial && p.jugado);
 const foto = (c, chica) => el('img', { src: `medios/c/${c.id}${chica ? '-m' : ''}.webp`, alt: `Camiseta ${c.n.toLowerCase()}`, loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() });

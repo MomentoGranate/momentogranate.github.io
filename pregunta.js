@@ -1,10 +1,10 @@
 // La Pregunta del día: una sola, la misma para todos. Las arma herramientas/preguntas.mjs (tabla preguntas) y llegan en preguntas.json.
 // El equipo ve además las de los próximos días, con la imagen para historias.
-import { el, poner, dia, mini, imagen, papelitos, esEquipo, botones } from './util.js';
+import { el, poner, dia, mini, imagen, papelitos, esEquipo } from './util.js';
 import { D } from './datos.js';
 import { cab, sec } from './vistas.js';
 import { hoyISO, compartirBoton } from './extras.js';
-import { placaPregunta } from './compartir.js';
+import { placa } from './compartir.js';
 import { leer, guardar } from './mesa.js';
 import { SITIO_WEB, compartirEnlace } from './enlaces.js';
 
@@ -39,10 +39,10 @@ export function preguntaDeHoy() {
 }
 // Solo para el equipo: las de los próximos días, listas para bajar o compartir.
 function paraPublicar(l) {
-  const prox = l.filter((x) => x.f >= hoyISO()).slice(0, 10); let formato = 'historia'; const caja = el('div');
-  const ver = () => poner(caja, el('p', { class: 'sub' }, 'Solo lo ve el equipo. En la historia hay lugar abajo para pegar el enlace.'), el('div', { class: 'acciones' }, botones('Formato', [['historia', 'Historia'], ['post', 'Posteo']], formato, (v) => { formato = v; ver(); }), compartirEnlace(URL_P, 'La pregunta del día', 'boton claro', 'Copiar el enlace')),
+  const prox = l.filter((x) => x.f >= hoyISO()).slice(0, 10); const caja = el('div');
+  const ver = () => poner(caja, el('p', { class: 'sub' }, 'Solo lo ve el equipo. En la historia hay lugar abajo para pegar el enlace.'), el('div', { class: 'acciones' }, compartirEnlace(URL_P, 'La pregunta del día', 'boton claro', 'Copiar el enlace')),
     el('ul', { class: 'lista pd-prox' }, prox.map((q) => el('li', {}, el('div', {}, el('b', {}, q.f === hoyISO() ? 'Hoy' : `${semana(q.f)} ${dia(q.f).slice(0, 5)}`), el('p', {}, q.t), el('p', { class: 'sub' }, `Respuesta: ${q.op[q.ok]}`)),
-      el('div', { class: 'acciones' }, compartirBoton('Pregunta', () => placaPregunta(formato, q), `pregunta-${q.f}`), compartirBoton('Respuesta', () => placaPregunta(formato, q, true), `respuesta-${q.f}`))))));
+      el('div', { class: 'acciones' }, compartirBoton('Pregunta', placa('pregunta', q, false), `pregunta-${q.f}`), compartirBoton('Respuesta', placa('pregunta', q, true), `respuesta-${q.f}`))))));
   ver(); return sec('Para publicar', caja);
 }
 export function pregunta(raiz) {

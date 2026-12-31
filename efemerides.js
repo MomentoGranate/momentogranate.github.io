@@ -45,7 +45,7 @@ export const delMesDia = (md) => armar().get(md) ?? [];
 export const hoyPaso = () => delMesDia(hoyISO().slice(5));
 export const rotuloDe = (x) => (x.tipo === 'Nacimiento' ? `Cumpleaños, ${dia(x.f)}` : `${x.tipo}, ${dia(x.f)}`);
 export const frase = (x) => `Un día como hoy, en ${x.a}: ${x.t}`;
-export const tarjetaFecha = (x) => { const n = +hoyISO().slice(0, 4) - x.a; return el('article', { class: 'dato-color' }, el('div', { class: 'cuando' }, x.e && mini(x.e), el('div', {}, el('b', { class: 'tit' }, x.a), el('small', {}, `${x.tipo === 'Nacimiento' ? 'Cumpleaños' : x.tipo}${n > 0 && n % 5 === 0 && x.tipo !== 'Nacimiento' ? `, hace ${n} años` : ''}`))), el('p', { class: 'medio' }, x.t), el('div', { class: 'acciones' }, enlace(x.h, 'Ver más', 'boton claro'), compartirBoton('Compartir', () => placa(`${diaMes(x.f.slice(5))} de ${x.a}`, x.t, x.e), `un-dia-como-hoy-${x.f}`))); };
+export const tarjetaFecha = (x) => { const n = +hoyISO().slice(0, 4) - x.a; return el('article', { class: 'dato-color' }, el('div', { class: 'cuando' }, x.e && mini(x.e), el('div', {}, el('b', { class: 'tit' }, x.a), el('small', {}, `${x.tipo === 'Nacimiento' ? 'Cumpleaños' : x.tipo}${n > 0 && n % 5 === 0 && x.tipo !== 'Nacimiento' ? `, hace ${n} años` : ''}`))), el('p', { class: 'medio' }, x.t), el('div', { class: 'acciones' }, enlace(x.h, 'Ver más', 'boton claro'), compartirBoton('Compartir', placa('fecha', x), `un-dia-como-hoy-${x.f}`))); };
 
 // La sección de Datos de color: arranca en hoy y se puede ir a cualquier día, para preparar el posteo antes.
 export function porFecha() {

@@ -6,7 +6,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const s = (t, p = {}, ...h) => { const e = document.createElementNS(NS, t); for (const k in p) e.setAttribute(k, p[k]); e.append(...h); return e; };
 
 // La camiseta que más usó, según el club. Si sus partidos no la informan, la titular de esos años.
-function prendaDe(ps, arq) {
+export function prendaDe(ps, arq) {
   const para = arq ? 'Arquero' : 'Jugador', usadas = [...agrupar(ps.flatMap((p) => p.cam).filter((c) => c.para === para), (c) => c)].sort((a, b) => b[1].length - a[1].length);
   if (usadas.length) return usadas[0][0];
   const a = ps[Math.floor(ps.length / 2)]?.anio; if (!a) return null;
