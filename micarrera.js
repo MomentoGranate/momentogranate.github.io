@@ -1,123 +1,197 @@
 // Tu carrera granate: una carrera inventada, de las inferiores al retiro. Al final se la compara con los números reales del club.
-import { el, poner, miles, plural, mini } from './util.js';
+// Cada año: dos consignas (app/consignas.js), a veces una oferta o una lesión, y el resumen de la temporada. Los dibujos están en app/trofeos.js.
+import { el, poner, miles, plural, mini, quieto, papelitos } from './util.js';
 import { D, C } from './datos.js';
 import { cifra } from './vistas.js';
 import { placaJuego } from './compartir.js';
 import { mesa, final, tirar, uno, leer, guardar } from './mesa.js';
+import { CONSIGNAS, puede } from './consignas.js';
+import { copaDe, nombreCopa, temaDe, curva } from './trofeos.js';
 
-const POS = { ARQ: 'Arquero', DEF: 'Defensor', MED: 'Mediocampista', DEL: 'Delantero' };
-const tope = (n, a = 0, b = 100) => Math.max(a, Math.min(b, n));
+const VERSION = 2, POS = { ARQ: 'Arquero', DEF: 'Defensor', MED: 'Mediocampista', DEL: 'Delantero' }, PIE = { D: 'Diestro', Z: 'Zurdo', A: 'Las dos' };
+const tope = (n, a = 0, b = 100) => Math.max(a, Math.min(b, n)), mayus = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
+export const plata = (v) => (Math.round(v) < 1 ? 'US$\u00a00' : v < 1000 ? `US$\u00a0${miles(Math.round(v))}\u00a0mil` : `US$\u00a0${(v / 1000).toLocaleString('es-AR', { maximumFractionDigits: v < 10000 ? 1 : 0 })}\u00a0M`);
 
-// ---------- Situaciones ----------
-// si: cuándo puede salir. op: [lo que se elige, chance de que salga bien (o null si es seguro), lo bueno, lo malo].
-// Cada final: [texto, { n: nivel, f: físico, h: hinchas, d: confianza del técnico, les: parte de la temporada perdida, pj, g }].
-const S = (id, t, op, si = () => true, veces = 1) => ({ id, t, op, si, veces });
-const joven = (c) => c.e <= 20, grande = (c) => c.e >= 30, hecho = (c) => c.pj >= 40, ataca = (c) => c.p === 'DEL' || c.p === 'MED';
-const SITIOS = [
-  S('pension', 'Estás en la pensión del club y extrañás a tu familia. El domingo hay entrenamiento optativo.', [['Me quedo a entrenar', null, ['El cuerpo técnico te vio solo en la cancha y lo anotó.', { d: 8, n: 2 }]], ['Viajo a mi casa', null, ['Volviste renovado y con la cabeza limpia.', { f: 5, n: 1 }]]], joven),
-  S('cambiopuesto', 'El técnico te quiere probar en otro puesto. No es el tuyo.', [['Acepto', 0.6, ['Le encontraste la vuelta y ahora sos más completo.', { n: 5, d: 8 }], ['No te sentiste cómodo y perdiste ritmo.', { n: -1, d: 3 }]], ['Le digo que prefiero mi lugar', 0.45, ['Lo entendió y te dio la chance donde rendís.', { n: 2, d: 4 }], ['No le gustó. Vas al banco un tiempo.', { d: -10 }]]], (c) => c.e <= 24 && c.p !== 'ARQ'),
-  S('estudio', 'Terminás el secundario o te entrenás doble turno.', [['Termino el secundario', null, ['Cumpliste con los dos. Tu vieja, orgullosa.', { d: 3, f: 2 }]], ['Doble turno', 0.6, ['Diste un salto físico.', { f: 6, n: 3 }], ['Te sobrecargaste y paraste un mes.', { f: -4, les: 0.15 }]]], joven),
-  S('debutclasico', 'Se lesiona el titular en la semana del clásico con Banfield. El técnico te pregunta si estás.', [['Estoy', 0.55, ['Partidazo. La tribuna cantó tu apellido.', { h: 14, n: 3, d: 6 }], ['Te pesó y perdimos. Se habló toda la semana.', { h: -7, n: 1 }]], ['Prefiero ir de a poco', null, ['Fuiste al banco. Nadie se enojó, nadie se enteró.', { d: -4 }]]], (c) => c.e <= 23),
-  S('representante', 'Un representante conocido te ofrece llevar tu carrera y te regala los botines.', [['Firmo con él', 0.5, ['Te ordenó los números y la cabeza.', { n: 2, f: 2 }], ['Filtró que te querías ir. A la gente no le cayó bien.', { h: -8 }]], ['Sigo con mi familia', null, ['Decisión tranquila.', { h: 3 }]]], (c) => c.e <= 23),
-  S('penal', 'Último minuto, 0 a 0, penal para Lanús. El encargado no quiere patear.', [['Lo pateo yo, al medio', 0.72, ['El arquero se tiró. Gol y triunfo.', { h: 9, g: 1 }], ['El arquero se quedó parado. Qué bronca.', { h: -6 }]], ['Lo pateo yo, al ángulo', 0.62, ['Imposible de atajar. Se vino la cancha abajo.', { h: 12, g: 1, n: 1 }], ['Se fue por arriba.', { h: -6 }]], ['Que lo patee otro', null, ['Lo metió un compañero. Festejaste igual.', { d: -2 }]]], (c) => c.p !== 'ARQ' && c.pj > 15, 2),
-  S('atajar', 'Definición por penales. Quinto tiro del rival: si lo atajás, pasamos.', [['Me tiro a la derecha', 0.4, ['¡Lo sacaste! Te llevaron en andas.', { h: 15, n: 2 }], ['Fue al otro lado. Nadie te reprocha nada.', { h: -1 }]], ['Espero hasta el final', 0.42, ['Aguantaste y lo tapaste con el pie.', { h: 15, n: 2 }], ['Pateó al ángulo.', { h: -1 }]]], (c) => c.p === 'ARQ' && c.pj > 10, 2),
-  S('rodilla', 'Sentís una molestia en la rodilla y el sábado hay partido.', [['Juego infiltrado', 0.4, ['Aguantaste los 90. El vestuario te respeta.', { d: 9, h: 5, f: -4 }], ['Se rompió la rodilla. Varios meses afuera.', { f: -14, les: 0.6, n: -3 }]], ['Aviso y paro', null, ['Tres semanas y a otra cosa.', { les: 0.12, d: -2 }]]], (c) => c.e >= 19, 2),
-  S('gimnasio', 'El preparador físico te arma un plan aparte para la pretemporada.', [['Lo hago entero', 0.75, ['Volaste todo el año.', { f: 9, n: 2 }], ['Te pasaste de carga y arrancaste cansado.', { f: -3 }]], ['Hago lo de todos', null, ['Cumpliste.', { f: 2 }]]], () => true, 2),
-  S('noche', 'Cumpleaños de un compañero, dos días antes del partido.', [['Paso un rato', 0.55, ['Saludaste y a las doce estabas en tu casa.', { d: 1, f: 1 }], ['Apareció una foto a las cuatro de la mañana.', { h: -9, d: -9 }]], ['Me quedo en casa', null, ['Descansaste. El grupo te cargó un poco.', { f: 3 }]], ['Invito yo y cierro el lugar', 0.35, ['Unió al grupo y ganaron cinco seguidos.', { d: 6, n: 2, h: 2 }], ['Se enteró el presidente.', { d: -14, h: -4 }]]], (c) => c.e >= 19),
-  S('banfield', 'Gol tuyo en el clásico. ¿Cómo lo festejás?', [['Me saco la camiseta', null, ['Amarilla y foto para siempre.', { h: 13, g: 1 }]], ['Dedo a la boca, mirando a la visita', 0.6, ['La gente lo pintó en una bandera.', { h: 17, g: 1 }], ['Te expulsaron y te dieron dos fechas.', { h: 8, g: 1, les: 0.05, d: -4 }]], ['Abrazo con todos', null, ['El técnico lo puso de ejemplo.', { h: 7, d: 5, g: 1 }]]], (c) => c.p !== 'ARQ' && c.pj > 10),
-  S('silbidos', 'Racha mala. La platea te silba cada vez que la tocás.', [['La pido más', 0.5, ['La diste vuelta y terminaron aplaudiendo.', { h: 10, n: 3 }], ['Erraste dos y te sacaron.', { h: -6, d: -4 }]], ['Hablo con la prensa', 0.45, ['Fuiste honesto y se valoró.', { h: 5 }], ['Se entendió mal.', { h: -8 }]], ['Sigo callado', null, ['El tiempo acomodó las cosas.', { h: 1, n: 1 }]]], hecho),
-  S('tecnico', 'Llega un técnico nuevo y arranca de cero con todos.', [['Me quedo después de hora', null, ['Le gustó tu actitud.', { d: 9, f: -1, n: 1 }]], ['Le pido una charla', 0.55, ['Te explicó qué quiere de vos.', { d: 11, n: 2 }], ['Le pareció apurado.', { d: -5 }]]], (c) => c.e >= 20, 3),
-  S('renueva', 'Se termina tu contrato y el club te ofrece menos de lo que esperabas.', [['Firmo igual, por la camiseta', null, ['El anuncio explotó de corazones granates.', { h: 13 }]], ['Pido un poco más', 0.55, ['Llegaron a un acuerdo.', { h: 2, d: 2 }], ['Se estiró meses y te hicieron la cruz un rato.', { h: -8, les: 0.15 }]]], hecho, 2),
-  S('juveniles', 'Te piden que hables con los pibes de las inferiores.', [['Voy todas las semanas', null, ['Los chicos te tienen de póster.', { h: 8, d: 3, f: -1 }]], ['Voy una vez', null, ['Se sacaron fotos y listo.', { h: 3 }]]], (c) => c.pj > 80),
-  S('cinta', 'El capitán se va y el plantel te propone la cinta.', [['La acepto', 0.75, ['Capitán de Lanús. No se le explica a cualquiera.', { h: 12, d: 8, cap: 1 }], ['Te pesó al principio, pero la llevás.', { h: 5, n: -2, cap: 1 }]], ['Que la lleve otro', null, ['Hablás igual, sin cinta.', { d: 1 }]]], (c) => c.pj > 120 && !c.cap),
-  S('altura', 'Partido de copa en la altura. Falta el aire y vamos empatando.', [['Presiono igual', 0.45, ['Forzaste el error y ganamos.', { h: 11, n: 2 }], ['Terminaste con calambres y te cambiaron.', { f: -5 }]], ['Bajo un cambio', null, ['Empate y a casa. Buen negocio.', { d: 4 }]]], hecho),
-  S('gambeta', 'Mano a mano con el arquero, y un compañero solo al lado.', [['Defino yo', 0.55, ['Golazo.', { h: 7, g: 1, n: 1 }], ['La tapó. Tu compañero todavía te está pidiendo la pelota.', { d: -4, h: -3 }]], ['Se la doy', null, ['La empujó y te señaló a vos.', { d: 6, h: 3 }]]], ataca, 2),
-  S('cruce', 'El delantero rival se te va solo. Sos el último.', [['Lo bajo', null, ['Roja, pero el resultado se mantuvo.', { h: 6, d: 2, les: 0.04 }]], ['Aguanto y le cierro el arco', 0.5, ['Se la sacaste limpia. Ovación.', { h: 9, n: 3 }], ['Te gambeteó y fue gol.', { h: -5, n: -1 }]]], (c) => c.p === 'DEF', 2),
-  S('salida', 'El técnico te pide salir jugando desde el área, aunque presionen.', [['Salgo jugando', 0.6, ['Te animaste y el equipo creció.', { n: 5, d: 6 }], ['La perdiste en el área. Gol en contra.', { h: -8, d: 1 }]], ['Reviento cuando hace falta', null, ['La tribuna, tranquila.', { h: 3, d: -3 }]]], (c) => c.p === 'ARQ' || c.p === 'DEF'),
-  S('redes', 'Una frase tuya en una nota se hace viral, sacada de contexto.', [['Aclaro en un video', 0.6, ['Quedó como una anécdota.', { h: 4 }], ['Lo empeoraste.', { h: -6 }]], ['Dejo que pase', null, ['A los tres días hablaban de otra cosa.', { h: -1 }]]], hecho),
-  S('vecino', 'Un nene te reconoce en el barrio y te pide los botines.', [['Se los doy', null, ['Volviste a tu casa en medias. La foto dio la vuelta.', { h: 8 }]], ['Le firmo la remera', null, ['No se la sacó por una semana.', { h: 4 }]]], (c) => c.pj > 20),
-  S('dieta', 'Pasaste los treinta. La nutricionista te arma un plan en serio.', [['Lo sigo al pie de la letra', null, ['Te sentís de 25.', { f: 10 }]], ['El asado no se negocia', null, ['El vestuario te banca, la balanza no.', { f: -5, d: 2, h: 2 }]]], grande),
-  S('pibe', 'Un pibe de 19 juega en tu puesto y la rompe.', [['Le enseño todo', null, ['Se lo ganó, y lo dice en cada nota.', { h: 9, d: 5, les: 0.12 }]], ['Le peleo cada minuto', 0.5, ['Te mantuvo joven.', { n: 3, f: 2, d: 3 }], ['Te ganó el puesto.', { d: -9, les: 0.25 }]]], grande, 2),
-  S('estatua', 'Los hinchas juntan plata para pintarte en un mural cerca de la cancha.', [['Voy a pintar con ellos', null, ['Quedaste lleno de pintura granate.', { h: 12 }]], ['Les mando una camiseta firmada', null, ['La enmarcaron al lado del mural.', { h: 6 }]]], (c) => c.h >= 70 && c.pj > 150),
-  S('prestamo', 'El técnico te lo dice de frente: este año no vas a tener lugar. Hay un club del ascenso que te quiere a préstamo.', [['Me voy un año a jugar', null, ['Jugaste todos los domingos, en canchas de tierra y con hinchadas arriba tuyo. Volviste hecho.', { n: 7, f: 3, d: 10, h: -1, prest: 1, les: 1 }]], ['Me quedo a pelearla', 0.35, ['Te ganaste el lugar a pura insistencia.', { d: 18, n: 3, h: 5 }], ['Miraste casi todo desde el banco.', { d: -4, n: 1, les: 0.5 }]]], (c) => c.e >= 19 && c.e <= 27 && c.anios.at(-1)?.[1] < 14, 2),
-  S('final', 'Final. En la charla técnica todos te miran a vos.', [['Hablo yo', 0.65, ['Salieron a comerse la cancha.', { h: 8, d: 5, tit: 0.12 }], ['Se te quebró la voz. Valió igual.', { h: 5 }]], ['Pongo un audio de las familias', null, ['No quedó nadie sin llorar.', { d: 6, tit: 0.07 }]]], (c) => c.pj > 100, 2),
-];
-const AFUERA = [['Europa', ['un club de Italia', 'un club de España', 'un club de Portugal', 'un club de Francia'], 74, 5], ['América', ['un club de Brasil', 'un club de México', 'un club de los Estados Unidos'], 68, 1], ['Grande', ['River', 'Boca', 'Racing', 'San Lorenzo', 'Independiente'], 66, -20], ['Banfield', ['Banfield'], 58, -55]];
-const OBJ = [['Llegá a 200 partidos en Lanús', (c) => c.pj >= 200], ['Ganá dos títulos con Lanús', (c) => c.tit.length >= 2], ['Ganá una copa internacional con Lanús', (c) => c.tit.some((t) => /Sudamericana|Libertadores/.test(t[1]))], ['Terminá como ídolo', (c) => puntos(c) >= 190], ['Jugá en otro club, volvé y retirate en Lanús', (c) => c.vueltas > 0 && c.club === ''], ['Llegá a 250 partidos en Lanús', (c) => c.pj >= 250]];
+// ---------- Los clubes que pueden llamar: nombre, escudo, nivel, grupo y zona (letras de app/consignas.js) ----------
+const EU = 'F X EUR I', EH = 'F X EUR', AR = 'F', AM = 'F X', BR = 'F X I';
+export const CLUBES = [['Genoa', 782, 76, 'eu', EU], ['Betis', 878, 80, 'eu', EH], ['Porto', 220, 82, 'eu', EU], ['Benfica', 221, 83, 'eu', EU], ['Juventus', 802, 86, 'eu', EU], ['Lazio', 225, 82, 'eu', EU], ['Udinese', 942, 76, 'eu', EU], ['Torino', 934, 77, 'eu', EU], ['Bologna', 1092, 79, 'eu', EU], ['Parma', 1254, 75, 'eu', EU], ['Real Sociedad', 886, 80, 'eu', EH], ['Getafe', 1173, 76, 'eu', EH], ['Granada', 786, 73, 'eu', EH], ['Elche', 744, 73, 'eu', EH], ['Braga', 1305, 77, 'eu', EU], ['Olympiakos', 1244, 77, 'eu', EU], ['Fiorentina', 652, 80, 'eu', EU],
+  ['Cruzeiro', 203, 76, 'am', BR], ['Gremio', 188, 75, 'am', BR], ['Flamengo', 168, 81, 'am', BR], ['Palmeiras', 261, 81, 'am', BR], ['Santos', 262, 73, 'am', BR], ['Corinthians', 151, 75, 'am', BR], ['Toluca', 216, 73, 'am', AM], ['Cruz Azul', 724, 73, 'am', AM], ['Tigres', 931, 74, 'am', AM], ['Santos Laguna', 176, 69, 'am', AM], ['Atlanta United', 678, 68, 'am', BR], ['Columbus Crew', 716, 68, 'am', BR], ['Colorado Rapids', 1122, 65, 'am', BR], ['Colo Colo', 228, 67, 'am', AM], ['Universidad de Chile', 171, 65, 'am', AM], ['Nacional', 184, 67, 'am', AM], ['Olimpia', 169, 65, 'am', AM], ['Libertad', 163, 64, 'am', AM], ['Cerro Porteño', 167, 64, 'am', AM],
+  ['River', 50, 76, 'gr', AR], ['Boca', 67, 76, 'gr', AR], ['Racing', 43, 72, 'gr', AR], ['Independiente', 46, 69, 'gr', AR], ['San Lorenzo', 48, 67, 'gr', AR], ['Estudiantes', 42, 69, 'gr', AR], ['Banfield', 28, 62, 'ba', AR],
+  ['Temperley', 82, 47, 'as', AR], ['Quilmes', 21, 50, 'as', AR], ['Los Andes', 80, 46, 'as', AR], ['Almagro', 68, 46, 'as', AR], ['Chacarita', 66, 48, 'as', AR], ['Deportivo Morón', 86, 46, 'as', AR], ['Atlanta', 45, 47, 'as', AR], ['Talleres de Escalada', 62, 45, 'as', AR]].map(([n, esc, niv, gr, zona]) => ({ n, esc, niv, gr, zona: zona.split(' ') }));
+const LANUS = { n: 'Lanús', niv: 62, gr: '', zona: [] }, club = (e) => CLUBES[e.club - 1] ?? LANUS, num = (c) => CLUBES.indexOf(c) + 1; // e.club: 0 es Lanús
+const HACIA = { eu: 3, am: 0, gr: -14, ba: -48, as: 0 }; // cómo lo toman los hinchas
+const LESIONES = [['Desgarro en el isquiotibial', 18], ['Esguince de tobillo', 16], ['Pubalgia', 28], ['Fractura en un dedo del pie', 22], ['Rotura de meniscos', 38], ['Rotura de ligamentos cruzados', 80], ['Desgarro en el gemelo', 16], ['Luxación de hombro', 26]];
+const GOL = { DEL: 0.36, MED: 0.12, DEF: 0.05, ARQ: 0 }, PASE = { DEL: 0.15, MED: 0.17, DEF: 0.06, ARQ: 0 };
+const TORNEOS = [['el campeonato', 0.02], ['la Copa Argentina', 0.026], ['la Copa Sudamericana', 0.026], ['la Copa Libertadores', 0.007]];
 
-export const crear = (e, libre) => Object.assign(e, { paso: 'alta', p: libre ? 'DEL' : uno(e, Object.keys(POS)), ob: libre ? null : Math.floor(tirar(e) * OBJ.length) });
-export function arrancar(e, nom, num) { const p = e.p; Object.assign(e, { nom, num, e: 17, n: 34 + Math.floor(tirar(e) * 9), f: 78, h: 12, d: 40, pj: 0, g: 0, vi: 0, cap: 0, tit: [], af: [], club: '', vueltas: 0, anios: [], us: {}, p, pot: 50 + (tirar(e) + tirar(e)) * 21, paso: 'elige' }); proximo(e); }
+const OBJ = [['Jugá 150 partidos en Lanús', (c) => c.pj >= 150], ['Salí campeón con Lanús', (c) => enLanus(c).length > 0], ['Ganá dos títulos con Lanús', (c) => enLanus(c).length >= 2], ['Ganá una copa internacional con Lanús', (c) => enLanus(c).some((t) => /Sudamericana|Libertadores/.test(t[1]))], ['Terminá como ídolo', (c) => puntos(c) >= 190], ['Jugá en otro club, volvé y retirate en Lanús', (c) => c.vueltas > 0 && !c.club], ['Llegá a 250 partidos en Lanús', (c) => c.pj >= 250], ['Llegá a valer 8 millones de dólares', (c) => Math.max(...c.vals) >= 8000], ['Jugá en la Selección', (c) => c.sel > 0], ['Sé capitán de Lanús', (c) => c.cap > 0]];
+const enLanus = (c) => c.tit.filter((t) => !t[2]);
+
+export const crear = (e, libre) => Object.assign(e, { v: VERSION, paso: 'alta', p: libre ? 'DEL' : uno(e, Object.keys(POS)), pie: 'D', ob: libre ? null : Math.floor(tirar(e) * OBJ.length) });
+export function arrancar(e, nom, dorsal) {
+  Object.assign(e, { nom, num: dorsal, e: 17, n: 36 + Math.floor(tirar(e) * 9), f: 78, c: 66, h: 12, d: 42, pj: 0, g: 0, a: 0, vi: 0, afpj: 0, afg: 0, afa: 0, afvi: 0, cap: 0, tur: 0, sel: 0, tit: [], les: [], club: 0, etapas: [[0, 17, 0, 0, 0]], vueltas: 0, anios: [], us: {}, plata: 0, sueldo: 6, vals: [], pot: 52 + (tirar(e) + tirar(e)) * 21, mi: 0, yr: null, av: null, paso: 'elige' });
+  e.val = valor(e); e.vals.push(e.val); nuevoAnio(e); proximo(e);
+}
+const nuevoAnio = (e) => { e.mi = 0; e.yr = { l: 0, g: 0, a: 0, t: 0, les: null }; };
+// En miles de dólares: sube con el nivel, baja con la edad, y pesa más si juega en Europa.
+function valor(e) { const x = 95 * Math.exp((e.n - 45) * 0.122) * (e.e <= 21 ? 1.35 : e.e <= 26 ? 1.2 : e.e <= 29 ? 0.95 : e.e <= 31 ? 0.62 : e.e <= 33 ? 0.34 : e.e <= 35 ? 0.16 : 0.06) * (0.65 + (e.anios.at(-1)?.[2] ?? 6) / 75) * ({ eu: 1.35, gr: 1.12, am: 1.05 }[club(e).gr] ?? 1); return x < 1000 ? Math.max(20, Math.round(x / 10) * 10) : Math.round(x / 100) * 100; }
+
+// ---------- Qué pasa ahora ----------
+function mercado(e) {
+  const c = club(e), libres = (gr) => CLUBES.filter((x) => gr.includes(x.gr) && x !== c && e.n >= x.niv - 7 && e.n <= x.niv + 16);
+  if (e.prest) return null;
+  if (!e.club && e.pj < 14 && e.e >= 18 && e.e <= 21 && tirar(e) < 0.4) { const l = CLUBES.filter((x) => x.gr === 'as'), a = uno(e, l), b = uno(e, l.filter((x) => x !== a)); return { id: 'prestamo', l: [num(a), num(b)] }; }
+  const pasó = e.anios.length - (e.ultO ?? -9) < 2; if (pasó) return null;
+  if (!e.club && (e.pj < 25 || e.e > 33 || tirar(e) > 0.33 + (e.n > 74 ? 0.12 : 0))) return null;
+  if (e.club && tirar(e) > (e.e >= 31 ? 0.6 : 0.36)) return null;
+  const l = [], gr = e.e <= 28 ? ['eu', 'eu', 'am', 'gr'] : e.e <= 31 ? ['am', 'am', 'gr'] : ['am', 'gr'];
+  if (!e.club && tirar(e) < 0.1) l.push(CLUBES.find((x) => x.gr === 'ba'));
+  for (let i = 0, n = 1 + Math.floor(tirar(e) * 3); i < n * 2 && l.length < n; i++) { const o = libres([uno(e, gr)]).filter((x) => !l.includes(x)); if (o.length) l.push(uno(e, o)); }
+  if (!l.length && !e.club) return null; e.ultO = e.anios.length;
+  return { id: 'oferta', l: l.map((x) => { const v = e.val * (0.85 + tirar(e) * 0.5); return [num(x), v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100, Math.max(20, Math.round((e.sueldo * 1.5 + e.val * (x.gr === 'eu' ? 0.16 : x.gr === 'ba' ? 0.14 : 0.1)) / 10) * 10)]; }), vuelta: e.club > 0 };
+}
 function proximo(e) {
-  e.res = null;
-  if (e.e >= 32 && (e.e >= 41 || tirar(e) < 0.35 + (e.e - 32) * 0.12)) return (e.ev = { id: 'retiro' });
-  if (!e.club && e.pj >= 30 && e.e >= 19 && e.e <= 31 && tirar(e) < 0.3) { const l = AFUERA.filter((x) => e.n >= x[2] - 6 && (x[0] !== 'Europa' || e.e < 28)); if (l.length) { const x = l.length > 1 && tirar(e) < 0.85 ? uno(e, l.filter((y) => y[0] !== 'Banfield')) : uno(e, l); return (e.ev = { id: 'oferta', q: x[0], club: uno(e, x[1]) }); } }
-  const l = SITIOS.filter((s) => (e.us[s.id] ?? 0) < s.veces && s.si(e) && s.id !== e.ult); const s = uno(e, l.length ? l : SITIOS.filter((x) => x.veces > 1 && x.si(e))); e.us[s.id] = (e.us[s.id] ?? 0) + 1; e.ult = s.id; e.ev = { id: s.id };
+  e.paso = 'elige';
+  if (e.mi === 0) {
+    if (!e.ley && e.e >= 33 && (e.e >= 36 || e.f < 34 || tirar(e) < 0.35)) return (e.ev = { id: 'retiro' }); // se pregunta una sola vez
+    const o = mercado(e); if (o) return (e.ev = o);
+  } else if (tirar(e) < tope(0.05 + (72 - e.f) * 0.0035 + (40 - e.c) * 0.001 + (e.e - 28) * 0.004, 0.03, 0.3)) { const [t, l] = LESIONES[Math.floor(tirar(e) ** 1.2 * LESIONES.length)]; return (e.ev = { id: 'lesion', t, l }); }
+  const z = club(e).zona, l = CONSIGNAS.filter((q) => q.tema !== e.tema && puede(q, e, z)), sel = l.find((q) => q.tema === 'seleccion' && !e.sel);
+  // las del puesto, la edad y el lugar salen más seguido que las generales
+  const peso = (q) => (1 + (q.si.pos?.length === 1 ? 1.3 : 0) + (q.si.donde ? 0.8 : 0) + (q.si.a - q.si.de < 12 ? 0.8 : 0) + (q.si.tur || q.si.cap ? 5 : 0)) / (1 + 3 * (e.us[q.id] ?? 0)); let u = tirar(e) * l.reduce((s, q) => s + peso(q), 0);
+  const q = sel && tirar(e) < 0.6 ? sel : l.find((x) => (u -= peso(x)) <= 0) ?? l[0] ?? CONSIGNAS.find((x) => !x.si.pos && x.si.de === 17 && x.si.a === 45);
+  e.us[q.id] = (e.us[q.id] ?? 0) + 1; e.tema = q.tema; e.ev = { id: 'q', q: q.id };
 }
-// Lo que se lee y se elige en cada vuelta.
+// Lo que se lee y se elige. Cada opción: texto, y si hace falta club, línea chica y escudo.
 export function situacion(e) {
-  const v = e.ev;
-  if (v.id === 'retiro') return e.e >= 41 ? { t: 'El cuerpo dijo basta. Llegó la hora.', op: ['Me retiro'] } : { t: `Tenés ${e.e} años y las rodillas te hablan. ¿Un año más?`, op: ['Un año más', 'Me retiro en Lanús'] };
-  if (v.id === 'oferta') return { t: v.q === 'Banfield' ? 'Suena el teléfono: te llama Banfield, con mucha plata.' : `${v.club[0].toUpperCase()}${v.club.slice(1)} quiere comprarte. El club te deja decidir.`, op: [v.q === 'Banfield' ? 'Los escucho y firmo' : 'Me voy', v.q === 'Banfield' ? 'Corto el teléfono' : 'Me quedo en Lanús'] };
-  if (v.id === 'vuelta') return { t: `Pasaron ${v.a} años en ${v.club}: ${plural(v.pj, 'partido', 'partidos')}${e.p === 'ARQ' ? '' : ` y ${plural(v.g, 'gol', 'goles')}`}. Lanús te quiere de vuelta.`, op: ['Vuelvo a casa', 'Sigo afuera'] };
-  const s = SITIOS.find((x) => x.id === v.id); return { t: s.t, op: s.op.map((o) => o[0]) };
+  const v = e.ev, c = club(e);
+  if (v.id === 'retiro') return { tema: 'grande', t: `Tenés ${e.e} años y las rodillas te hablan. ¿Cómo querés terminar?`, op: [{ t: 'Sigo hasta que el cuerpo aguante', s: 'No se pregunta más: seguís mientras te dé' }, { t: 'Esta es mi última temporada', s: 'Una vuelta más y colgás los botines' }, e.club && { t: 'Vuelvo a Lanús para despedirme', s: 'Seguís ahí mientras te dé', lanus: 1 }].filter(Boolean) };
+  if (v.id === 'lesion') { const n = Math.round(v.l * 0.36); return { tema: 'medico', t: `${v.t}. Unos ${plural(n, 'partido', 'partidos')} afuera.`, op: [{ t: 'Rehabilitación completa', s: 'Volvés cuando dice el médico' }, { t: 'Apuro la vuelta', s: 'Si sale bien, perdés la mitad. Si no, es peor' }] }; }
+  if (v.id === 'prestamo') return { tema: 'mercado', t: 'No sumás minutos en Primera. Te quieren a préstamo por un año.', op: [...v.l.map((i) => ({ t: `Me voy a ${CLUBES[i - 1].n}`, club: i, s: 'Un año, para jugar todos los fines de semana' })), { t: 'Me quedo a pelearla', s: 'En Lanús, desde atrás', lanus: 1 }] };
+  if (v.id === 'oferta') return { tema: 'mercado', t: v.l.length === 0 ? `Lanús te quiere de vuelta. ¿Dejás ${c.n}?` : v.l.length > 1 ? `Sonó el teléfono ${v.l.length === 2 ? 'dos' : 'tres'} veces. ¿Qué hacés?` : `${CLUBES[v.l[0][0] - 1].n} te quiere.`, op: [...v.l.map(([i, m, s]) => ({ t: CLUBES[i - 1].n, club: i, s: `Ofrece ${plata(m)}. Sueldo: ${plata(s)} por año` })), v.vuelta ? { t: 'Vuelvo a Lanús', s: `Sueldo: ${plata(deCasa(e))} por año`, lanus: 1 } : null, { t: `Me quedo en ${c.n}`, club: e.club || null, lanus: e.club ? 0 : 1, s: `Sueldo: ${plata(e.sueldo)} por año` }].filter(Boolean) };
+  const q = CONSIGNAS[v.q]; return { tema: q.tema, t: q.t, op: q.op.map((o) => ({ t: o.t })) };
 }
-const aplica = (e, x) => { e.n = tope(e.n + (x.n ?? 0), 20, 97); e.f = tope(e.f + (x.f ?? 0)); e.h = tope(e.h + (x.h ?? 0)); e.d = tope(e.d + (x.d ?? 0)); if (x.cap) e.cap = 1; e.g += x.g ?? 0; };
-const GOL = { DEL: 0.36, MED: 0.12, DEF: 0.05, ARQ: 0 };
-const TORNEOS = [['el campeonato', 0.022], ['la Copa Argentina', 0.028], ['la Copa Sudamericana', 0.028], ['la Copa Libertadores', 0.008]];
-const crece = (e) => { const falta = Math.max(0, e.pot - e.n); e.n = tope(e.n + (e.e < 22 ? falta * 0.2 + 1.5 : e.e < 27 ? falta * 0.16 : e.e < 31 ? falta * 0.05 : -(e.e - 30) * 0.9 + (e.f - 60) * 0.03), 20, 97); e.f = tope(e.f - (e.e < 28 ? 0.5 : e.e < 32 ? 2.5 : 4)); };
+const deCasa = (e) => Math.max(20, Math.round((e.val * 0.07 + 30) / 10) * 10);
+const QUE = { n: 'Nivel', f: 'Físico', c: 'Cabeza', d: 'Técnico', h: 'Hinchas' };
+function aplica(e, x) {
+  const antes = { ...e }; e.n = tope(e.n + (x.n ?? 0), 20, 97); for (const k of ['f', 'c', 'd', 'h']) e[k] = tope(e[k] + (x[k] ?? 0));
+  e.plata = Math.max(0, e.plata + (x.p ?? 0)); if (x.cap) e.cap = 1; e.tur = tope(e.tur + (x.tur ?? 0), 0, 9); e.sel += x.sel ?? 0; e.yr.g += x.g ?? 0; e.yr.a += x.a ?? 0; e.yr.l += (x.l ?? 0) / 100; e.yr.t += (x.t ?? 0) / 100;
+  return [...Object.keys(QUE).map((k) => [QUE[k], Math.round(e[k]) - Math.round(antes[k])]), ['Plata', Math.round(e.plata - antes.plata), 1], ['Gol', x.g ?? 0], ['Asistencia', x.a ?? 0], ['Selección', x.sel ?? 0]].filter((q) => q[1]);
+}
+function pasa(e, i, prest) { e.club = i; e.prest = prest; e.etapas.push([i, e.e, 0, 0, 0]); if (!i) e.vueltas++; e.d = 46; }
 export function decidir(e, i) {
-  const v = e.ev; let x = {}, txt = '';
-  if (v.id === 'retiro' && (e.e >= 41 || i === 1)) { e.paso = 'fin'; return; }
-  if (v.id === 'oferta') {
-    if (i === 0) { const q = AFUERA.find((y) => y[0] === v.q), a = 2 + Math.floor(tirar(e) * 3); let pj = 0, g = 0; for (let k = 0; k < a; k++) { crece(e); const p = Math.round(38 * tope((e.n - q[2] + 22) / 32, 0.15, 0.95) * (0.75 + tirar(e) * 0.25)); pj += p; g += Math.round(p * GOL[e.p] * (e.n / 78) ** 2 * (0.6 + tirar(e) * 0.8)); e.e++; } aplica(e, { h: q[3] }); e.af.push([v.club, a, pj, g]); e.club = v.club; e.ev = { id: 'vuelta', club: v.club, a, pj, g }; return; }
-    x = { h: v.q === 'Banfield' ? 16 : 11, d: 4 }; txt = v.q === 'Banfield' ? 'Se filtró el audio donde cortás. Ya hay remeras.' : 'La gente te esperó en la puerta del entrenamiento.';
-  } else if (v.id === 'vuelta') {
-    if (i === 1 || e.e >= 38) { if (e.e >= 34) { e.paso = 'fin'; return; } const a = 2; let pj = 0, g = 0; for (let k = 0; k < a; k++) { crece(e); const p = Math.round(24 + tirar(e) * 12); pj += p; g += Math.round(p * GOL[e.p] * (e.n / 80) ** 2 * (0.6 + tirar(e) * 0.8)); e.e++; } const u = e.af.at(-1); u[1] += a; u[2] += pj; u[3] += g; aplica(e, { h: -6 }); e.ev = { ...v, a: u[1], pj: u[2], g: u[3] }; return; }
-    e.club = ''; e.vueltas++; x = { h: 16, d: 14 }; txt = 'Volviste. La presentación fue con la cancha llena.';
-  } else if (v.id === 'retiro') { x = { h: 3 }; txt = 'Un año más, con la vincha puesta.'; } else { const o = SITIOS.find((s) => s.id === v.id).op[i], bien = o[1] === null || tirar(e) < o[1], f = bien ? o[2] : o[3]; [txt, x] = f; e.bien = o[1] === null ? null : bien; }
-  if (x.prest) { const pj = 22 + Math.floor(tirar(e) * 12); e.af.push(['el ascenso, a préstamo', 1, pj, Math.round(pj * GOL[e.p] * 0.7)]); }
-  aplica(e, x); temporada(e, x, txt);
+  const v = e.ev; let x = {}, txt = '', bien = null;
+  if (v.id === 'q') { const o = CONSIGNAS[v.q].op[i]; bien = o.pr === null ? null : tirar(e) < o.pr; [txt, x] = bien === false ? o.mal : o.bien; }
+  else if (v.id === 'retiro') { e.ley = 1; if (i === 1) { e.ultima = 1; txt = 'Lo anunciaste en una conferencia, con toda tu familia sentada adelante.'; x = { h: 5, c: 6 }; } else if (i === 2) { pasa(e, 0); e.sueldo = deCasa(e); txt = 'Volviste a casa. La presentación fue con la cancha llena.'; x = { h: 14, c: 8 }; } else { txt = 'Mientras dé, se sigue. Vincha y a la cancha.'; x = { h: 2, c: 3 }; } }
+  else if (v.id === 'lesion') { let l = v.l; if (i === 1) { bien = tirar(e) < 0.45; l = Math.round(l * (bien ? 0.5 : 1.5)); } l = Math.min(l, 95); txt = i === 0 ? 'Gimnasio, pileta y paciencia. Volviste bien.' : bien ? 'Volviste antes de lo que decía el parte.' : 'Recaída. Hubo que empezar de cero.'; x = { l, f: i === 0 ? 2 : bien ? -4 : -11, c: bien === false ? -8 : -3, d: -2, n: l > 60 ? -3 : 0 }; e.yr.les = v.t; }
+  else if (v.id === 'prestamo') { if (i < v.l.length) { pasa(e, v.l[i], 1); txt = `Te presentaste en ${club(e).n} con un bolso y muchas ganas.`; x = { c: 3 }; } else { txt = 'Te quedaste. A ganarse el lugar en cada práctica.'; x = { d: 7, n: 1 }; } }
+  else if (i < v.l.length) { const [j, m, s] = v.l[i], de = club(e), vend = !e.club; pasa(e, j); e.sueldo = s; const c = club(e); e.plata += Math.round(m * 0.05); txt = c.gr === 'ba' ? 'Firmaste con Banfield. En Lanús quemaron tu póster.' : `Firmaste con ${c.n}. ${de.n} cobró ${plata(m)}.`; x = { h: HACIA[c.gr] * (vend ? 1 : c.gr === 'ba' ? 1 : 0.4), c: c.gr === 'eu' ? -3 : 0 }; }
+  else if (v.vuelta && i === v.l.length) { pasa(e, 0); e.sueldo = deCasa(e); txt = 'Volviste. La presentación fue con la cancha llena.'; x = { h: 15, c: 7 }; }
+  else { const ba = v.l.some((q) => CLUBES[q[0] - 1].gr === 'ba'); txt = e.club ? `Te quedaste en ${club(e).n}. Renovaste la confianza.` : ba ? 'Se filtró el audio donde le cortás a Banfield. Ya hay remeras.' : 'La gente te esperó en la puerta del entrenamiento.'; x = e.club ? { d: 5 } : { h: ba ? 15 : 9, d: 5 }; e.sueldo = Math.round((e.sueldo * 1.15) / 10) * 10 || e.sueldo; }
+  const cambios = aplica(e, x); if (v.id === 'lesion') e.yr.lp = x.l;
+  e.av = { txt, bien, cambios };
+  if (['retiro', 'oferta', 'prestamo'].includes(v.id)) { e.mi = 0.5; proximo(e); return; } // el mercado no gasta una consigna
+  if (e.mi < 1) { e.mi = 1; proximo(e); } else temporada(e);
 }
-function temporada(e, x, txt) {
-  const p = Math.round((30 + Math.floor(tirar(e) * 11)) * tope((e.n * 0.75 + e.d * 0.25 - 44) / 34, 0.02, 0.95) * (0.6 + 0.4 * tope(e.f / 70, 0, 1)) * (1 - (x.les ?? 0)) * (0.88 + tirar(e) * 0.12)), g = Math.round(p * GOL[e.p] * (e.n / 78) ** 2.2 * (0.55 + tirar(e) * 0.9)), vi = e.p === 'ARQ' ? Math.round(p * (0.2 + e.n / 420) * (0.8 + tirar(e) * 0.4)) : 0;
-  e.pj += p; e.g += g; e.vi += vi; const plus = (p > 15 ? Math.max(0, e.n - 62) / 1500 : 0) + (x.tit ?? 0) / 2, t = [];
-  if (p >= 5) for (const [n, pr] of TORNEOS) if (tirar(e) < pr + plus && t.length < 2) t.push(n);
-  for (const n of t) e.tit.push([e.e, `${n[0].toUpperCase()}${n.slice(1)}`]);
-  aplica(e, { h: (p > 25 ? 3 : p < 8 ? -2 : 0) + t.length * 9 + (e.p === 'DEL' && g >= 14 ? 6 : 0), d: (50 - e.d) * 0.25 + (p > 25 ? 3 : 0) });
-  e.anios.push([e.e, p, e.p === 'ARQ' ? vi : g, t]); e.res = { txt, e: e.e, p, g: g + (x.g ?? 0), vi, t, bien: e.bien ?? null }; delete e.bien; crece(e); e.e++; e.paso = 'pasó';
+function temporada(e) {
+  const c = club(e), y = e.yr, base = 44 + (c.niv - 62) * 0.85, cab = 0.86 + e.c / 480, tot = c.gr === 'eu' ? 40 : 32 + Math.floor(tirar(e) * 10);
+  let p = Math.round(tot * tope((e.n * 0.76 + e.d * 0.24 - base) / 32, 0.02, 0.96) * (0.62 + 0.38 * tope(e.f / 70, 0, 1)) * cab * Math.max(0, 1 - y.l) * (0.88 + tirar(e) * 0.12)); if (y.g + y.a > 0) p = Math.max(p, 3);
+  const rinde = (e.n / (78 + (c.niv - 62) * 0.35)) ** 2, g = y.g + Math.round(p * GOL[e.p] * rinde * (0.55 + tirar(e) * 0.9)), a = y.a + Math.round(p * PASE[e.p] * rinde * (0.5 + tirar(e))), vi = e.p === 'ARQ' ? Math.round(p * (0.2 + e.n / 420) * (0.8 + tirar(e) * 0.4)) : 0;
+  // el puesto en la tabla y los títulos
+  const t = [], peso = p > 15 ? Math.max(0, e.n - c.niv) / 1500 : 0;
+  if (p >= 5) { if (!c.gr) { for (const [n, pr] of TORNEOS) if (tirar(e) < pr + peso + y.t / 3 && t.length < 2) t.push(n); } else { const fuerte = Math.max(0, c.niv - 66) / 90; if (c.gr === 'gr' || c.gr === 'ba') { for (const [n, pr] of TORNEOS) if (tirar(e) < pr * (1 + fuerte * 9) + peso && t.length < 2) t.push(n); } else if (c.gr === 'as') { if (tirar(e) < 0.06) t.push('el ascenso'); } else { const s = Math.max(0, c.niv - (c.gr === 'eu' ? 75 : 66)) / 80; if (tirar(e) < 0.015 + s + peso) t.push('la liga'); if (tirar(e) < 0.03 + s * 0.7 + peso) t.push('la copa'); } } }
+  const eq = c.gr === 'eu' || c.gr === 'am' ? 18 : c.gr === 'as' ? 36 : 30, medio = c.gr === 'gr' ? 8 : c.gr === 'eu' ? 9 : c.gr === 'am' ? 6 : 12, camp = t.some((x) => /campeonato|liga|ascenso/.test(x));
+  const pos = camp ? 1 : tope(Math.round(medio + (tirar(e) + tirar(e) - 1) * eq * 0.45 - (peso * 60 + (t.length ? 3 : 0))), 2, eq);
+  if (e.sel && e.n > 78 && e.e < 36) { e.sel += Math.round(2 + tirar(e) * 6); if (e.e % 4 === e.pie.charCodeAt(0) % 4 && tirar(e) < 0.22) t.push('la Copa América'); }
+  for (const n of t) e.tit.push([e.e, n, n === 'la Copa América' ? -1 : e.club]);
+  const k = c.gr === '' ? ['pj', 'g', 'a', 'vi'] : ['afpj', 'afg', 'afa', 'afvi']; e[k[0]] += p; e[k[1]] += g; e[k[2]] += a; e[k[3]] += vi; const et = e.etapas.at(-1); et[2] += p; et[3] += e.p === 'ARQ' ? vi : g; et[4] += a;
+  if (y.les) e.les.push([e.e, y.les, Math.round((tot * Math.min(y.lp, 95)) / 100)]);
+  const antes = e.val, casa = !c.gr; e.h = tope(e.h + (casa ? (p > 25 ? 3 : p < 8 ? -2 : 0) + t.length * 9 + (e.p === 'DEL' && g >= 14 ? 6 : 0) + (pos <= 5 ? 2 : 0) : -1)); e.d = tope(e.d + (50 - e.d) * 0.25 + (p > 25 ? 3 : 0)); e.c = tope(e.c + (62 - e.c) * 0.18 + t.length * 5);
+  e.plata += Math.round(e.sueldo * 0.45); if (casa && p > 12) e.sueldo = Math.round(Math.max(e.sueldo, deCasa(e) * 0.8)); 
+  e.anios.push([e.e, e.club, p, e.p === 'ARQ' ? vi : g, a, pos, t, 0]);
+  const falta = Math.max(0, e.pot - e.n) * (0.75 + p / 110); e.n = tope(e.n + (e.e < 22 ? falta * 0.2 + 1.5 : e.e < 27 ? falta * 0.16 : e.e < 31 ? falta * 0.05 : -(e.e - 30) * 0.9 + (e.f - 60) * 0.03), 20, 97); e.f = tope(e.f - (e.e < 28 ? 0.5 : e.e < 32 ? 2.5 : 4));
+  e.val = valor(e); e.vals.push(e.val); e.anios.at(-1)[7] = e.val;
+  e.res = { e: e.e, p, g, a, vi, pos, eq, t, antes, les: y.les ? e.les.at(-1) : null, club: e.club }; e.e++; e.paso = 'pasó';
 }
-export const seguir = (e) => { e.paso = 'elige'; proximo(e); };
-export const puntos = (c) => c.pj * 0.3 + (c.p === 'ARQ' ? c.vi * 0.35 : c.g * { DEL: 0.5, MED: 0.9, DEF: 1.5 }[c.p]) + c.tit.length * 18 + c.h * 0.6 + (c.cap ? 10 : 0) - (c.af.some((x) => x[0] === 'Banfield') ? 60 : 0);
+export function seguir(e) {
+  const p = e.res.p; e.av = null;
+  if (e.ultima || e.e >= 42 || (e.ley && (e.f < 10 || (p < 7 && e.e >= 35) || tirar(e) < (e.e - 35) * 0.11))) { e.paso = 'fin'; e.adios = e.ultima ? 'Te despediste como lo habías planeado.' : e.f < 10 ? 'El cuerpo dijo basta.' : 'Un lunes te levantaste y supiste que era el momento.'; return; }
+  if (e.prest) { e.prest = 0; e.club = 0; e.etapas.push([0, e.e, 0, 0, 0]); e.d = 50; e.av = { txt: p > 18 ? 'Terminó el préstamo. Volviste a Lanús con ritmo y otra cara.' : 'Terminó el préstamo y volviste a Lanús. A empezar de nuevo.', bien: null, cambios: [] }; if (p > 18) e.n = tope(e.n + 2, 20, 97); }
+  nuevoAnio(e); proximo(e);
+}
+export const puntos = (c) => c.pj * 0.3 + (c.p === 'ARQ' ? c.vi * 0.35 : (c.g + c.a * 0.4) * { DEL: 0.5, MED: 0.8, DEF: 1.4 }[c.p]) + enLanus(c).length * 18 + c.h * 0.6 + (c.cap ? 10 : 0) - (c.etapas.some((x) => CLUBES[x[0] - 1]?.gr === 'ba') ? 60 : 0);
 const ESCALA = [[260, 'Leyenda'], [190, 'Ídolo'], [130, 'Referente'], [80, 'Querido'], [40, 'Uno más del plantel'], [-999, 'Paso fugaz']];
 export const como = (c) => ESCALA.find((x) => puntos(c) >= x[0])[1];
 const frente = (k, n) => { const l = D.J.filter((j) => j.t[C[k]] > n).sort((a, b) => a.t[C[k]] - b.t[C[k]]); return [l.length + 1, l[0]]; };
 
+// ---------- La pantalla ----------
+const FOTO = { clasico: 'platea', hinchada: 'platea', cancha: 'color', arquero: 'area', defensa: 'area', medio: 'estadio', ataque: 'area', entrena: 'estadio', vestuario: 'lanus', mercado: 'color', prensa: 'platea', grande: 'lanus' };
+const escudo = (i, clase = '') => el('span', { class: `esc-m ${clase}`, 'aria-hidden': 'true' }, i ? el('img', { src: `medios/o/${CLUBES[i - 1].esc}.webp`, alt: '' }) : el('img', { src: 'medios/lanus/actual.webp', alt: '' }));
+const deLanus = (n) => D.J.filter((j) => j.t[C.pj] >= 30 && j.fuera.some((x) => x[0] === 0 && x[1] === n)).sort((a, b) => b.t[C.pj] - a.t[C.pj]).slice(0, 2).map((j) => j.n);
+let ultimo = null; // lo que mostraban las barras y los números, para que se muevan desde ahí
+const desde = (k, v) => (ultimo && !quieto() ? ultimo[k] ?? v : v);
+function cuenta(nodo, de, a, forma) { nodo.textContent = forma(a); if (de === a || quieto()) return nodo; const t0 = performance.now(), paso = (t) => { const x = Math.min(1, (t - t0) / 800), y = 1 - (1 - x) ** 4; nodo.textContent = forma(x < 1 ? de + (a - de) * y : a); if (x < 1) requestAnimationFrame(paso); }; nodo.textContent = forma(de); requestAnimationFrame(paso); return nodo; }
+function cambio(nodo, de, a) { if (de !== a) nodo.animate([{ transform: `scaleX(${de / 100})` }, { transform: `scaleX(${a / 100})` }], { duration: 650, easing: 'cubic-bezier(.23, 1, .32, 1)' }); return nodo; }
+const camiseta = (e) => el('div', { class: 'cami-c' }, e.club ? escudo(e.club, 'grande') : el('img', { src: `medios/c/titular-${e.p === 'ARQ' ? 'arquero' : 'jugador'}-2027-m.webp`, alt: '' }), el('b', { class: e.club ? 'afuera' : '' }, e.num));
+function encabezado(e) {
+  const barra = (t, k) => { const v = Math.round(e[k]), de = desde(k, v); return el('div', { class: 'med-c' }, el('span', {}, t), cuenta(el('b', {}), de, v, (x) => String(Math.round(x))), el('i', {}, cambio(el('u', { class: v < 30 ? 'poco' : '', estilo: { transform: `scaleX(${v / 100})` } }), de, v))); };
+  const h = el('div', { class: 'carnet' }, el('div', { class: 'yo-c' }, camiseta(e), el('div', {}, el('h2', { class: 'tit' }, e.nom), el('p', {}, `${POS[e.p]} ${{ D: 'diestro', Z: 'zurdo', A: 'ambidiestro' }[e.pie]}, ${e.e} años${e.cap && !e.club ? ', capitán' : ''}`), el('p', { class: 'enclub' }, `${club(e).n}${e.prest ? ', a préstamo' : ''}`)),
+    el('div', { class: 'vale-c' }, el('small', {}, 'Valor de mercado'), cuenta(el('b', {}), desde('val', e.val), e.val, plata), el('small', {}, 'En el banco: ', cuenta(el('span', {}), desde('plata', e.plata), e.plata, plata)))),
+    el('div', { class: 'medidores' }, barra('Nivel', 'n'), barra('Físico', 'f'), barra('Cabeza', 'c'), barra('Técnico', 'd'), barra('Hinchas', 'h')));
+  ultimo = { n: Math.round(e.n), f: Math.round(e.f), c: Math.round(e.c), d: Math.round(e.d), h: Math.round(e.h), val: e.val, plata: e.plata }; return h;
+}
+const chips = (l) => l.length > 0 && el('ul', { class: 'cambios-c' }, l.map(([t, n, p]) => el('li', { class: n > 0 ? 'sube' : 'baja' }, `${t} ${n > 0 ? '+' : '-'}${p ? plata(Math.abs(n)).replace('US$\u00a0', '') : Math.abs(n)}`)));
+const loQuePaso = (a) => a && el('div', { class: `paso-c ${a.bien === null ? '' : a.bien ? 'bien' : 'mal'}`, role: 'status' }, a.bien !== null && el('b', {}, a.bien ? 'Salió bien' : 'Salió mal'), el('p', {}, a.txt), chips(a.cambios));
+const vitrina = (e, nueva = 0) => { const g = new Map(); for (const [ed, t, c] of e.tit) { const k = `${t}|${c}`; if (!g.has(k)) g.set(k, [t, c, []]); g.get(k)[2].push(ed); } return el('ul', { class: `estante ${nueva ? 'nuevas' : ''}` }, [...g.values()].map(([t, c, l]) => el('li', {}, copaDe(t), l.length > 1 && el('b', {}, `x${l.length}`), el('span', {}, nombreCopa(t)), el('small', {}, c === -1 ? 'Selección' : c ? CLUBES[c - 1].n : 'Lanús')))); };
+function porAnio(e) {
+  const arq = e.p === 'ARQ';
+  return el('div', { class: 'desliza' }, el('table', { class: 'cuadro anios-c' }, el('thead', {}, el('tr', {}, ['Edad', 'Club', 'PJ', arq ? 'Invictas' : 'Goles', !arq && 'Asist.', 'Puesto', 'Títulos', 'Valor'].filter(Boolean).map((t) => el('th', { scope: 'col' }, t)))),
+    el('tbody', {}, [...e.anios].reverse().map(([ed, c, p, g, a, pos, t, v]) => el('tr', { class: t.length ? 'campeon' : '' }, el('td', {}, ed), el('td', { class: 'club-c' }, escudo(c), el('span', {}, c ? CLUBES[c - 1].n : 'Lanús')), el('td', {}, p), el('td', {}, g), !arq && el('td', {}, a), el('td', {}, `${pos}°`), el('td', {}, t.map(nombreCopa).join(', ') || '-'), el('td', {}, plata(v)))))));
+}
+function resumen(e) {
+  const r = e.res, arq = e.p === 'ARQ', dif = e.val - r.antes, casa = !r.club, dato = (v, t, c = '') => el('div', { class: c }, el('b', {}, v), el('span', {}, t));
+  return el('section', { class: `temporada-c ${r.t.length ? 'gloria' : ''}` }, el('div', { class: 'cinta-c' }, escudo(r.club), el('h3', { class: 'tit' }, `Temporada a los ${r.e}`)),
+    r.t.length > 0 && el('div', { class: 'festejo-c' }, r.t.map((t) => el('figure', {}, copaDe(t), el('figcaption', {}, t === 'la Copa América' ? '¡Copa América!' : `¡Campeón! ${nombreCopa(t)}`)))),
+    el('div', { class: 'numeros-c' }, dato(r.p, r.p === 1 ? 'partido' : 'partidos'), arq ? dato(r.vi, r.vi === 1 ? 'valla invicta' : 'vallas invictas') : dato(r.g, r.g === 1 ? 'gol' : 'goles'), !arq && dato(r.a, r.a === 1 ? 'asistencia' : 'asistencias'), dato(`${r.pos}°`, `${casa ? 'Lanús' : CLUBES[r.club - 1].n}, de ${r.eq}`, r.pos === 1 ? 'uno' : '')),
+    r.les && el('p', { class: 'parte-c' }, temaDe('medico'), `${r.les[1]}: ${plural(r.les[2], 'partido', 'partidos')} afuera.`),
+    el('div', { class: 'cotiza' }, el('p', {}, 'Valor de mercado: ', el('b', {}, plata(e.val)), dif !== 0 && el('span', { class: dif > 0 ? 'sube' : 'baja' }, ` ${dif > 0 ? 'sube' : 'baja'} ${plata(Math.abs(dif))}`)), curva(e.vals, `Valor de mercado, de ${plata(e.vals[0])} a ${plata(e.val)}`)));
+}
 export function micarrera(raiz) {
-  mesa(raiz, { clave: 'micarrera', titulo: 'Tu carrera granate', sub: 'De las inferiores al retiro, en unos minutos', crear,
-    reglas: ['Cada año te toca una situación y elegís qué hacer. Algunas decisiones son seguras; otras, una apuesta.', 'El nivel te hace jugar; el físico, durar; la confianza del técnico, ser titular; los hinchas, ser ídolo.', 'Si rendís, te van a querer comprar. Lo que hagas en otro club no suma en Lanús.', 'Al final te comparamos con los números reales de la historia del club. Todo lo demás es inventado.', 'En "El de hoy" a todos les toca el mismo puesto, el mismo talento y el mismo objetivo.'],
+  ultimo = null; let fiesta = '';
+  mesa(raiz, { clave: 'micarrera', titulo: 'Tu carrera granate', sub: 'De las inferiores al retiro', crear,
+    reglas: ['Cada año te tocan dos consignas, según tu puesto, tu edad y dónde jugás. Algunas decisiones son seguras; otras, una apuesta.', 'El nivel te hace jugar; el físico, durar; la cabeza, rendir; la confianza del técnico, ser titular; los hinchas, ser ídolo.', 'Si rendís, sube tu valor y te van a querer comprar. Lo que hagas en otro club no suma en Lanús.', 'El retiro se pregunta una sola vez, después de los 33.', 'Al final te comparamos con los números reales de la historia del club. Todo lo demás es inventado.', 'En "El de hoy" a todos les toca el mismo puesto, el mismo talento y el mismo objetivo.'],
     pintar: (caja, e, m) => {
+      if (e.v !== VERSION) throw new Error('partida vieja');
       const va = (f) => { f(); m.guardar(); m.ver(); document.querySelector('.juego')?.scrollIntoView({ block: 'start' }); };
       if (e.paso === 'alta') {
-        const g = leer('mg-micarrera-yo', ['', '10']), a = el('input', { type: 'text', class: 'entrada', maxlength: 16, 'aria-label': 'Tu apellido', placeholder: 'Tu apellido', autocomplete: 'off' }), n = el('input', { type: 'number', class: 'entrada', min: 1, max: 99, inputmode: 'numeric', 'aria-label': 'Tu número' }); a.value = g[0]; n.value = g[1];
-        return poner(caja, el('form', { class: 'alta', onsubmit: (ev) => { ev.preventDefault(); const nom = a.value.trim() || 'Granate', num = tope(Math.round(+n.value) || 10, 1, 99); guardar('mg-micarrera-yo', [nom, String(num)]); va(() => arrancar(e, nom, num)); } },
-          e.ob !== null && el('p', { class: 'objetivo' }, el('small', {}, 'Objetivo de hoy'), OBJ[e.ob][0]), el('div', { class: 'alta-dos' }, el('label', { class: 'campo' }, el('span', {}, 'Apellido'), a), el('label', { class: 'campo' }, el('span', {}, 'Número'), n)),
-          m.libre ? el('div', { class: 'grupo suelto', role: 'group', 'aria-label': 'Puesto' }, Object.entries(POS).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(k === e.p), onclick: () => { e.p = k; guardar('mg-micarrera-yo', [a.value, n.value]); m.guardar(); m.ver(); } }, t))) : el('p', {}, `Hoy te toca ser ${POS[e.p].toLowerCase()}.`), el('button', { type: 'submit', class: 'boton' }, 'Firmar con Lanús')));
+        ultimo = null; const g = leer('mg-micarrera-yo', ['', '10', 'D']), a = el('input', { type: 'text', class: 'entrada', maxlength: 24, 'aria-label': 'Tu apellido', placeholder: 'Tu apellido', autocomplete: 'off' }), n = el('input', { type: 'number', class: 'entrada', min: 1, max: 99, inputmode: 'numeric', 'aria-label': 'Tu número' }); a.value = g[0]; n.value = g[1]; e.pie = g[2] ?? e.pie;
+        const recuerda = () => guardar('mg-micarrera-yo', [a.value, n.value, e.pie]), grupo = (t, l, k) => el('div', { class: 'campo' }, el('span', {}, t), el('div', { class: 'grupo suelto', role: 'group', 'aria-label': t }, Object.entries(l).map(([c, x]) => el('button', { type: 'button', 'aria-pressed': String(c === e[k]), onclick: () => { e[k] = c; recuerda(); m.guardar(); m.ver(); } }, x))));
+        return poner(caja, el('div', { class: 'firma-c' }, el('div', { class: 'afiche-c' }, el('img', { class: 'cami-g', src: `medios/c/titular-${e.p === 'ARQ' ? 'arquero' : 'jugador'}-2027.webp`, alt: '' }), el('p', { class: 'tit' }, m.libre ? 'Tenés 17 años y Lanús te hace firmar' : `Tenés 17 años, sos ${POS[e.p].toLowerCase()} y Lanús te hace firmar`)),
+          el('form', { class: 'alta', onsubmit: (ev) => { ev.preventDefault(); const nom = a.value.trim() || 'Granate', d = tope(Math.round(+n.value) || 10, 1, 99); recuerda(); va(() => arrancar(e, nom, d)); } },
+            e.ob !== null && el('p', { class: 'objetivo' }, el('small', {}, 'Objetivo de hoy'), OBJ[e.ob][0]), el('div', { class: 'alta-dos' }, el('label', { class: 'campo' }, el('span', {}, 'Apellido'), a), el('label', { class: 'campo' }, el('span', {}, 'Número'), n)),
+            m.libre && grupo('Puesto', POS, 'p'), grupo('Pierna hábil', PIE, 'pie'), el('button', { type: 'submit', class: 'boton' }, 'Firmar con Lanús'))));
       }
-      const arq = e.p === 'ARQ', tabla = el('div', { class: 'desliza' }, el('table', { class: 'cuadro anios-c' }, el('thead', {}, el('tr', {}, ['Edad', 'PJ', arq ? 'Invictas' : 'Goles', 'Títulos'].map((t) => el('th', { scope: 'col' }, t)))), el('tbody', {}, [...e.anios].reverse().map(([ed, p, g, t]) => el('tr', { class: t.length ? 'campeon' : '' }, el('td', {}, ed), el('td', {}, p), el('td', {}, g), el('td', {}, t.map((x) => x.replace(/^(el|la) /, '')).join(', ') || '-'))))));
+      const arq = e.p === 'ARQ', historia = (abierta) => e.anios.length > 0 && el('details', { class: 'historia-c', open: abierta }, el('summary', {}, 'Año por año'), porAnio(e)), copas = e.tit.length > 0 && el('section', { class: 'mueble' }, el('h3', { class: 'tit' }, 'Tu vitrina'), vitrina(e));
       if (e.paso === 'fin') {
-        const [pp, ap] = frente('pj', e.pj), k = arq ? 'vi' : 'g', mio = arq ? e.vi : e.g, [pg, ag] = frente(k, mio), ok = e.ob === null ? puntos(e) >= 190 : OBJ[e.ob][1](e), t = como(e), L = e.tit.length;
+        const [pp, ap] = frente('pj', e.pj), k = arq ? 'vi' : 'g', mio = arq ? e.vi : e.g, [pg, ag] = frente(k, mio), ok = e.ob === null ? puntos(e) >= 190 : OBJ[e.ob][1](e), t = como(e), L = e.tit.length, mejor = Math.max(...e.vals);
         m.cerrar(ok); // la primera vez guarda el resultado; después no hace nada
         const parecido = D.J.filter((j) => j.puesto === POS[e.p] && j.t[C.pj] >= 5).sort((a, b) => ((x) => x(a) - x(b))((j) => Math.abs(j.t[C.pj] - e.pj) / 10 + Math.abs(j.t[C[k]] - mio) / (arq ? 5 : 3)))[0];
-        return poner(caja, final(m, { titulo: 'Tu carrera granate', numero: t, texto: `${e.nom}, el ${e.num}`, nombre: 'tu-carrera-granate', h: 'micarrera', extra: [e.ob !== null && el('p', { class: `objetivo ${ok ? 'si' : ''}` }, el('small', {}, ok ? 'Objetivo cumplido' : 'Objetivo sin cumplir'), OBJ[e.ob][0]),
-          el('div', { class: 'cifras' }, cifra(e.pj, 'partidos'), cifra(mio, arq ? 'vallas invictas' : 'goles'), cifra(L, L === 1 ? 'título' : 'títulos'), cifra(e.e - 1, 'años al retirarte'))], imagen: () => placaJuego('Tu carrera granate', t, `${e.nom}, el ${e.num}`, [], [['Partidos en Lanús', e.pj], [arq ? 'Vallas invictas' : 'Goles', mio], ['Títulos', L], ['Puesto en partidos', `${pp}°`], [`Puesto en ${arq ? 'vallas invictas' : 'goles'}`, `${pg}°`]]) }),
-          el('div', { class: 'ranking-c' }, el('p', {}, `Con ${plural(e.pj, 'partido', 'partidos')} quedarías ${pp}° en la historia de Lanús`, ap ? `, justo detrás de ${ap.n} (${miles(ap.t[C.pj])}).` : ', por encima de todos.'), mio > 0 && el('p', {}, `En ${arq ? 'vallas invictas' : 'goles'}, ${pg}°`, ag ? `, detrás de ${ag.n} (${miles(ag.t[C[k]])}).` : ', por encima de todos.'), parecido && el('a', { href: `#j/${parecido.id}`, class: 'hito' }, mini(parecido), el('span', {}, el('span', { class: 'sub' }, 'Al que más te pareciste'), el('span', { class: 'nom' }, parecido.n), el('span', { class: 'sub' }, `${plural(parecido.t[C.pj], 'partido', 'partidos')} y ${arq ? plural(parecido.t[C.vi], 'valla invicta', 'vallas invictas') : plural(parecido.t[C.g], 'gol', 'goles')}`)), el('span'))),
-          e.af.length > 0 && el('p', {}, 'También jugaste en ', e.af.map(([c, a, p]) => `${c} (${plural(a, 'año', 'años')}, ${p} PJ)`).join(', '), '.'), tabla);
+        const etapas = e.etapas.filter((x) => x[2] > 0).reduce((l, x) => { if (l.length && l.at(-1)[0] === x[0]) l[l.length - 1] = [x[0], l.at(-1)[1], l.at(-1)[2] + x[2], l.at(-1)[3] + x[3], l.at(-1)[4] + x[4]]; else l.push([...x]); return l; }, []);
+        return poner(caja, el('div', { class: 'despedida' }, camiseta({ ...e, club: 0 }), el('p', { class: 'tit' }, e.nom), el('p', {}, `${e.adios} Fueron ${plural(e.anios.length, 'temporada', 'temporadas')}, de los 17 a los ${e.e - 1}.`)),
+          final(m, { titulo: 'Tu carrera granate', numero: t, texto: `${e.nom}, el ${e.num}`, nombre: 'tu-carrera-granate', h: 'micarrera', extra: [e.ob !== null && el('p', { class: `objetivo ${ok ? 'si' : ''}` }, el('small', {}, ok ? 'Objetivo cumplido' : 'Objetivo sin cumplir'), OBJ[e.ob][0]),
+            el('div', { class: 'cifras de-a-tres' }, cifra(e.pj, 'partidos en Lanús'), cifra(mio, arq ? 'vallas invictas' : 'goles'), arq ? cifra(e.sel, 'en la Selección') : cifra(e.a, 'asistencias'), cifra(L, L === 1 ? 'título' : 'títulos'), cifra(plata(mejor), 'valor más alto'), cifra(plata(e.plata), 'en el banco'))], imagen: () => placaJuego('Tu carrera granate', t, `${e.nom}, el ${e.num}`, [], [['Partidos en Lanús', e.pj], [arq ? 'Vallas invictas' : 'Goles', mio], arq ? ['Valor más alto', plata(mejor)] : ['Asistencias', e.a], ['Títulos', L], ['Puesto en partidos', `${pp}°`], [`Puesto en ${arq ? 'vallas invictas' : 'goles'}`, `${pg}°`]]) }),
+          copas, el('section', { class: 'mueble claro' }, el('h3', { class: 'tit' }, 'Tu camino'), el('ol', { class: 'camino-c' }, etapas.map(([c, ed, p, g, a]) => el('li', {}, escudo(c), el('div', {}, el('b', {}, c ? CLUBES[c - 1].n : 'Lanús'), el('span', {}, `Desde los ${ed}: ${plural(p, 'partido', 'partidos')}, ${arq ? plural(g, 'valla invicta', 'vallas invictas') : `${plural(g, 'gol', 'goles')}, ${plural(a, 'asistencia', 'asistencias')}`}`)))), e.sel > 0 && el('li', {}, el('span', { class: 'esc-m' }, temaDe('seleccion')), el('div', {}, el('b', {}, 'Selección'), el('span', {}, plural(e.sel, 'partido', 'partidos'))))),
+            el('div', { class: 'cotiza' }, el('p', {}, `Tu valor, año por año. Lo más alto: `, el('b', {}, plata(mejor))), curva(e.vals, `Valor de mercado año por año, con un máximo de ${plata(mejor)}`)), e.les.length > 0 && el('p', { class: 'parte-c' }, temaDe('medico'), e.les.map(([ed, t2, n]) => `${t2} a los ${ed} (${n} PJ)`).join(', '), '.')),
+          el('div', { class: 'ranking-c' }, el('p', {}, `Con ${plural(e.pj, 'partido', 'partidos')} quedarías ${pp}° en la historia de Lanús`, ap ? `, justo detrás de ${ap.n} (${miles(ap.t[C.pj])}).` : ', por encima de todos.'), mio > 0 && el('p', {}, `En ${arq ? 'vallas invictas' : 'goles'}, ${pg}°`, ag ? `, detrás de ${ag.n} (${miles(ag.t[C[k]])}).` : ', por encima de todos.'), parecido && el('a', { href: `#j/${parecido.id}`, class: 'hito' }, mini(parecido), el('span', {}, el('span', { class: 'sub' }, 'Al que más te pareciste'), el('span', { class: 'nom' }, parecido.n), el('span', { class: 'sub' }, `${plural(parecido.t[C.pj], 'partido', 'partidos')} y ${arq ? plural(parecido.t[C.vi], 'valla invicta', 'vallas invictas') : plural(parecido.t[C.g], 'gol', 'goles')}`)), el('span'))), historia(true));
       }
-      const barra = (t, v) => el('div', { class: 'barra-c' }, el('span', {}, t), el('i', {}, el('u', { estilo: { width: `${Math.round(v)}%` } })), el('b', {}, Math.round(v)));
-      const tablero = el('div', { class: 'ficha-c' }, el('div', { class: 'camiseta-c', 'aria-hidden': 'true' }, el('b', {}, e.num)), el('div', {}, el('h2', { class: 'tit' }, e.nom), el('p', {}, `${POS[e.p]}, ${e.e} años${e.cap ? ', capitán' : ''}`), el('p', {}, `${plural(e.pj, 'partido', 'partidos')}, ${arq ? plural(e.vi, 'valla invicta', 'vallas invictas') : plural(e.g, 'gol', 'goles')}, ${plural(e.tit.length, 'título', 'títulos')}`)), el('div', { class: 'barras-c' }, barra('Nivel', e.n), barra('Físico', e.f), barra('Técnico', e.d), barra('Hinchas', e.h)));
-      const obj = e.ob !== null && el('p', { class: 'chica' }, 'Objetivo: ', OBJ[e.ob][0].toLowerCase().replace('lanús', 'Lanús'), '.');
-      if (e.paso === 'pasó') { const r = e.res; return poner(caja, tablero, obj, el('div', { class: `escena ${r.bien === null ? '' : r.bien ? 'bien' : 'mal'}` }, el('p', { class: 'dicho' }, r.txt), el('p', {}, `Temporada a los ${r.e}: ${plural(r.p, 'partido', 'partidos')}${arq ? ` y ${plural(r.vi, 'valla invicta', 'vallas invictas')}` : ` y ${plural(r.g, 'gol', 'goles')}`}.`), r.t.length > 0 && el('p', { class: 'copa-c' }, `¡Ganaron ${r.t.join(' y ')}!`), el('button', { type: 'button', class: 'boton', onclick: () => va(() => seguir(e)) }, 'Seguir')), e.anios.length > 1 && tabla); }
-      const s = situacion(e); poner(caja, tablero, obj, el('div', { class: 'escena' }, el('p', { class: 'dicho' }, s.t), el('div', { class: 'opciones-c' }, s.op.map((t, i) => el('button', { type: 'button', onclick: () => va(() => decidir(e, i)) }, t)))), e.anios.length > 0 && tabla);
+      const obj = e.ob !== null && el('p', { class: 'meta-c' }, 'Objetivo: ', el('b', {}, OBJ[e.ob][0]));
+      if (e.paso === 'pasó') {
+        const clave = `${e.s}-${e.res.e}`; if (e.res.t.length && fiesta !== clave) { fiesta = clave; papelitos(); }
+        return poner(caja, el('div', { class: 'carrera' }, encabezado(e), obj, loQuePaso(e.av), resumen(e), el('button', { type: 'button', class: 'boton ancho-c', onclick: () => va(() => seguir(e)) }, `Seguir, a los ${e.e}`), copas, historia(false)));
+      }
+      const s = situacion(e), foto = e.club && FOTO[s.tema] && s.tema !== 'mercado' ? null : FOTO[s.tema];
+      poner(caja, el('div', { class: 'carrera' }, encabezado(e), obj, loQuePaso(e.av), el('section', { class: `consigna-c ${s.op.some((o) => o.s) ? 'pasa-c' : ''}` }, el('div', { class: `ilustra ${foto ? `foto-${foto}` : ''}` }, temaDe(s.tema)), el('p', { class: 'dice-c' }, s.t),
+        el('div', { class: 'elegir-c' }, s.op.map((o, i) => { const antes = o.club && e.ev.id === 'oferta' && o.club !== e.club ? deLanus(CLUBES[o.club - 1].n) : []; return el('button', { type: 'button', onclick: () => va(() => decidir(e, i)) }, (o.club || o.lanus) && escudo(o.club || 0), el('span', {}, el('b', {}, o.t), o.s && el('small', {}, o.s), antes.length > 0 && el('small', { class: 'antes-c' }, `Jugaron ahí: ${antes.join(' y ')}`))); }))), copas, historia(false)));
     } });
 }
 export const _objetivos = OBJ;

@@ -40,7 +40,7 @@ export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar }) {
   const graba = () => guardar(K, g), nuevo = (libre) => { const e = { dia: libre ? '' : hoyISO(), s: libre ? Math.floor(Math.random() * 2 ** 31) : semilla(clave + hoyISO()) }; crear(e, libre); return e; };
   const ver = () => {
     const libre = g.modo === 'libre'; if (!libre && g.hoy?.dia !== hoyISO()) g.hoy = null;
-    const m = { libre, ver, guardar: graba, racha: g.racha, nueva: () => { g.libre = nuevo(true); graba(); ver(); scrollTo({ top: 0 }); }, cerrar: (bien) => { const e = g[g.modo]; if (e.fin) return; e.fin = bien ? 'si' : 'no'; if (!libre) { g.racha = g.ult === ayer() ? g.racha + 1 : 1; g.ult = hoyISO(); } graba(); if (bien) papelitos(); } };
+    const m = { libre, ver, guardar: graba, racha: g.racha, nueva: () => { g.libre = nuevo(true); graba(); ver(); scrollTo({ top: 0 }); }, cerrar: (bien) => { const e = g[g.modo]; if (e.fin) return; e.fin = bien ? 'si' : 'no'; if (!libre) { g.racha = g.ult === hoyISO() ? g.racha : g.ult === ayer() ? g.racha + 1 : 1; g.ult = hoyISO(); } graba(); if (bien) papelitos(); } };
     const mesaDe = el('div', { class: 'tablero' });
     const dibujar = () => { g[g.modo] ??= nuevo(libre); m.racha = g.racha; pintar(mesaDe, g[g.modo], m); };
     try { dibujar(); } catch (err) { console.error(err); g[g.modo] = null; poner(mesaDe); dibujar(); } // una partida guardada que ya no sirve (cambió la base): se reparte de nuevo
