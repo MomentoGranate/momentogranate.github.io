@@ -13,7 +13,7 @@ const SITIO = [
   ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
   ['#noticias', 'Noticias'],
   ['#mg', 'Videos'],
-  ['#duelo', 'Juegos', [['#duelo', 'Mano a mano'], ['#desafio', 'Adiviná el jugador'], ['#album', 'Figuritas'], ['#trivia', 'Trivia'], ['#once', 'Once ideal']]],
+  ['#juegos', 'Juegos', [['#juegos', 'Todos los juegos'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'Figuritas']]],
   ['#taller', 'Taller', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
 ];
 const deQuien = (h) => SITIO.find((s) => s[0] === h || s[2]?.some((x) => x[0] === h))?.[0];

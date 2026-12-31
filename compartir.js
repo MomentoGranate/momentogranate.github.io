@@ -96,3 +96,13 @@ export async function dibujarZocalo(z) {
   return c;
 }
 export const enviarPng = async (c, nombre) => { const b = await new Promise((r) => c.toBlob(r, 'image/png')), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${nombre}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+
+// ---------- Resultado de un juego: número gigante y, si hay, los cuadraditos (no cuentan las respuestas) ----------
+const TONO = { v: '#2FA56A', a: '#FFAC33', r: '#C0392B', g: '#ffffff55', b: '#3C7DC4', m: '#9A62B8' };
+export async function placaJuego(titulo, numero, texto, cuadros = [], filas = []) {
+  const [c, x] = await base(1080, 1350); letra(x, titulo.toUpperCase(), 54, 60, 70, { color: '#FFAC33', max: 2 });
+  let y = letra(x, numero.toUpperCase(), numero.length > 14 ? 120 : numero.length > 7 ? 170 : 300, 60, 200, { max: 2 }); y = letra(x, texto, 56, 60, y + 20, { max: 4, alto: 1.15 }) + 40;
+  const L = Math.min(110, (1160 - y) / Math.max(1, cuadros.length) - 14); cuadros.forEach((f, i) => [...f].forEach((k, j) => { x.fillStyle = TONO[k]; x.fillRect(60 + j * (L + 14), y + i * (L + 14), L, L); }));
+  filas.forEach(([a, b], i) => { const Y = y + i * 74; x.fillStyle = '#ffffff30'; x.fillRect(60, Y - 12, 960, 2); letra(x, a, 44, 60, Y, { peso: 500, color: '#F3E3E5', ancho: 700, max: 1 }); letra(x, String(b), 48, 1020, Y - 2, { alinear: 'right', max: 1 }); });
+  await firma(x, 1080, 1350); return c;
+}
