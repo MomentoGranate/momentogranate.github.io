@@ -14,15 +14,14 @@ const LINEAS = {
   '4-3-3': [[0], [3, 2, 2, 1], [6, 5, 6], [8, 9, 8]], '4-2-3-1': [[0], [3, 2, 2, 1], [5, 5], [8, 6, 8], [9]], '4-4-2': [[0], [3, 2, 2, 1], [6, 5, 5, 6], [9, 9]],
   '4-3-1-2': [[0], [3, 2, 2, 1], [6, 5, 6], [6], [9, 9]], '4-1-4-1': [[0], [3, 2, 2, 1], [5], [8, 6, 6, 8], [9]], '3-5-2': [[0], [2, 2, 2], [3, 6, 5, 6, 1], [9, 9]], '3-4-3': [[0], [2, 2, 2], [3, 5, 5, 1], [8, 9, 8]], '5-3-2': [[0], [3, 2, 2, 2, 1], [6, 5, 6], [9, 9]],
 };
-const ANCHO = { 1: [50], 2: [31, 69], 3: [19, 50, 81], 4: [13.5, 37.8, 62.2, 86.5], 5: [11, 30.5, 50, 69.5, 89] };
-// [{ k: puesto, x, y }] de 0 a 100; y es la base del nombre. Las líneas se reparten todo el alto y los de afuera van apenas más adelante.
-export const lugares = (f) => LINEAS[f].flatMap((l, i, t) => l.map((k, j) => ({ k, x: l.length === 2 && t[i][0] === 5 ? [27, 73][j] : ANCHO[l.length][j], y: 100 - (i * 98) / t.length - (l.length > 2 && (j === 0 || j === l.length - 1) ? 1.6 : 0) })));
-// Ancho de cada foto: la más grande que entra en su línea. w y h: medidas de la cancha.
-const CANCHA = [1080, 1120], RAZON = 0.62; // RAZON: alto del recorte sobre su ancho
-const talle = (f, w, h) => Math.min(((h * 0.98) / LINEAS[f].length / RAZON) * 0.98, w * (LINEAS[f].some((l) => l.length === 5) ? 0.35 : 0.42));
+const ANCHO = { 1: [50], 2: [34, 66], 3: [20, 50, 80], 4: [12.5, 37.5, 62.5, 87.5], 5: [10.5, 30, 50, 70, 89.5] };
+// [{ k: puesto, x, y }] de 0 a 100. Los de afuera van apenas más adelante que los del medio.
+const ALTURA = { 4: [91.5, 67.5, 43.5, 19.5], 5: [92, 73, 54, 35.5, 14.5], '4-3-1-2': [91.5, 72, 54.5, 32.5, 15] }, TALLE = { 4: 320, 5: 253 }; // alto de cada línea y ancho de cada jugador (la cancha mide 1000)
+export const lugares = (f) => LINEAS[f].flatMap((l, i, t) => l.map((k, j) => ({ k, x: l.length === 2 && t[i][0] === 5 ? [25, 75][j] : ANCHO[l.length][j], y: (ALTURA[f] ?? ALTURA[t.length])[i] - (l.length > 2 && i !== 1 && (j === 0 || j === l.length - 1) ? 2.5 : 0) })));
 
 // ---------- Las fotos: recortadas a la altura del pecho ----------
 // Las de estudio tienen todas el mismo encuadre (760 x 855). El que no tiene va con la camiseta: una foto de partido recortada desentona.
+const RAZON = 0.6; // alto del recorte sobre su ancho
 const deEstudio = (j) => j.foto === 2;
 const LANUS = 'medios/lanus/actual.webp', CAMISETA = 'medios/c/titular-jugador-2027.webp';
 function busto(j) {
@@ -40,7 +39,7 @@ const caber = (x, i, cx, cy, T) => { if (!i) return; const e = Math.min(T / i.wi
 const achica = (x, t, peso, px, letra, ancho, min = 24) => { do { x.font = `${peso} ${px}px ${letra}`; } while (x.measureText(t).width > ancho && (px -= 2) > min); return px; };
 function pegar(x, j, img, X, Y, w) { // X: centro; Y: arriba
   const h = w * RAZON, c = document.createElement('canvas'), e = 2; c.width = w * e; c.height = h * e; const q = c.getContext('2d'); q.scale(e, e); q.imageSmoothingQuality = 'high';
-  const abajo = () => { q.globalCompositeOperation = 'destination-in'; const g = q.createLinearGradient(0, h * 0.72, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; };
+  const abajo = () => { q.globalCompositeOperation = 'destination-in'; const g = q.createLinearGradient(0, h * 0.8, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; };
   if (deEstudio(j)) q.drawImage(img, 0, 0, w, (w * img.height) / img.width);
   else caber(q, img, w / 2, h * 0.52, h * 0.96);
   abajo(); x.drawImage(c, X - w / 2, Y, w, h);
@@ -52,22 +51,21 @@ export async function imagenFormacion(formato, { nombre, forma, js, cap, rival }
   const [humo, lanus, otro, marca, ...caras] = await Promise.all([traer('humo-hondo.webp'), traer(LANUS), traer(rival ? escudoDe(rival) : null), traer('logo-nombre.png'), ...js.map((j) => traer(deEstudio(j) ? ruta(j) : CAMISETA))]);
   x.fillStyle = '#4E1019'; x.fillRect(0, 0, W, H); if (humo) cubrir(x, humo, W, H); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7A1F2BB0'); g.addColorStop(1, '#3a0c16C0'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // Título y escudos
-  const M = 56, T = alta ? 215 : 0, der = rival ? 300 : 170; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  x.fillStyle = '#fff'; achica(x, nombre, 'italic 400', 60, CURSIVA, W - M * 2 - der); x.fillText(nombre, M, T + 84);
-  const grande = rival ? `ANTE ${rival.n.toUpperCase()}` : forma, px = achica(x, grande, 400, 88, TITULO, W - M * 2 - der, 40); x.fillStyle = ORO; x.fillText(grande, M, T + 104 + px * 0.96);
-  if (otro) { caber(x, lanus, W - M - 205, T + 108, 124); caber(x, otro, W - M - 60, T + 108, 124); } else caber(x, lanus, W - M - 66, T + 110, 134);
-  // Cancha: a todo el ancho, para que las fotos sean lo más grandes posible
-  const Y0 = T + 200, h = alta ? 1240 : CANCHA[1], cy = Y0 + h / 2; x.strokeStyle = '#ffffff26'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, cy); x.lineTo(W, cy); x.stroke(); x.beginPath(); x.arc(W / 2, cy, 150, 0, 7); x.stroke();
-  const fin = Y0 + h + (alta ? 26 : 34); x.beginPath(); x.moveTo(0, Y0 + 6); x.lineTo(W, Y0 + 6); x.stroke(); for (const [b, s] of [[Y0 + 6, 1], [fin, -1]]) x.strokeRect(W / 2 - 225, b, 450, s * 150); if (alta) { x.beginPath(); x.moveTo(0, fin); x.lineTo(W, fin); x.stroke(); }
-  // Primero todas las fotos, de adelante hacia atrás; los nombres al final, para que ninguna los tape
-  const L = lugares(forma), ps = [...L.keys()].sort((a, b) => L[a].y - L[b].y), B = talle(forma, W, h), donde = (i) => [(L[i].x * W) / 100, Y0 + (L[i].y * h) / 100];
-  for (const i of ps) if (caras[i]) { const [X, Y] = donde(i); pegar(x, js[i], caras[i], X, Y - B * RAZON, B); }
+  const M = 64, T = alta ? 230 : 0, der = rival ? 350 : 190; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.fillStyle = '#fff'; achica(x, nombre, 'italic 400', 68, CURSIVA, W - M * 2 - der); x.fillText(nombre, M, T + 118);
+  const grande = rival ? `ANTE ${rival.n.toUpperCase()}` : forma, px = achica(x, grande, 400, rival ? 104 : 120, TITULO, W - M * 2 - der, 40); x.fillStyle = ORO; x.fillText(grande, M, T + 142 + px);
+  if (otro) { caber(x, lanus, W - M - 255, T + 150, 140); caber(x, otro, W - M - 76, T + 150, 140); } else caber(x, lanus, W - M - 80, T + 152, 156);
+  // Cancha
+  const X0 = 40, Y0 = T + 282, w = W - 80, h = alta ? 1110 : 900, cy = Y0 + h / 2; x.strokeStyle = '#ffffff38'; x.lineWidth = 3; x.strokeRect(X0, Y0, w, h); x.beginPath(); x.moveTo(X0, cy); x.lineTo(X0 + w, cy); x.stroke(); x.beginPath(); x.arc(W / 2, cy, 120, 0, 7); x.stroke();
+  for (const s of [1, -1]) { const b = s > 0 ? Y0 : Y0 + h; x.strokeRect(W / 2 - 240, b, 480, s * 140); x.strokeRect(W / 2 - 105, b, 210, s * 52); }
+  const L = lugares(forma), ps = [...L.keys()].sort((a, b) => L[a].y - L[b].y), B = TALLE[LINEAS[forma].length] * (alta ? 1.12 : 1);
   for (const i of ps) {
-    const j = js[i], [X, Y] = donde(i), t = ape(j).toUpperCase(), r = cap === j.id ? 20 : 0; achica(x, t, 400, alta ? 48 : 46, TITULO, W * 0.225 - (r ? 50 : 0)); const an = x.measureText(t).width, ini = Math.max(14, Math.min(W - 14 - an - (r ? 50 : 0), X - (an + (r ? 50 : 0)) / 2)), by = Y - 6; x.textAlign = 'left'; x.fillStyle = '#fff'; x.shadowColor = '#2a070e'; x.shadowBlur = 14; x.fillText(t, ini, by); x.shadowBlur = 0;
-    if (r) { x.fillStyle = ORO; x.beginPath(); x.arc(ini + an + 10 + r, by - 19, r, 0, 7); x.fill(); x.fillStyle = '#4E1019'; x.font = `400 26px ${TITULO}`; x.textAlign = 'center'; x.fillText('C', ini + an + 10 + r, by - 9); }
+    const j = js[i], X = X0 + (L[i].x * w) / 100, Y = Y0 + (L[i].y * h) / 100, alto = B * RAZON; if (caras[i]) pegar(x, j, caras[i], X, Y - alto + 24, B);
+    const t = ape(j).toUpperCase(), n = achica(x, t, 400, alta ? 42 : 38, TITULO, 205), by = Y + 24 + n * 0.94, an = x.measureText(t).width; x.textAlign = 'left'; x.fillStyle = '#fff'; x.shadowColor = '#2a070ecc'; x.shadowBlur = 10; const r = cap === j.id ? 19 : 0, ini = X - (an + (r ? r * 2 + 10 : 0)) / 2; x.fillText(t, ini, by); x.shadowBlur = 0;
+    if (r) { x.fillStyle = ORO; x.beginPath(); x.arc(ini + an + 10 + r, by - n * 0.42, r, 0, 7); x.fill(); x.fillStyle = '#4E1019'; x.font = `400 25px ${TITULO}`; x.textAlign = 'center'; x.fillText('C', ini + an + 10 + r, by - n * 0.42 + 11); }
   }
-  // Pie: en las esquinas, a los costados del arquero
-  const py = alta ? fin + 62 : H - 92; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `700 30px ${TEXTO}`; x.fillText('Armá la tuya', M, py); x.font = `500 25px ${TEXTO}`; x.fillStyle = '#F3E3E5'; if (alta) x.fillText('momentogranate.github.io/formacion', M, py + 36); else ['momentogranate', '.github.io/formacion'].forEach((l, k) => x.fillText(l, M, py + 34 + k * 30)); caber(x, marca, W - M - 50, alta ? py + 6 : H - 88, 124);
+  // Pie
+  const py = alta ? Y0 + h + 82 : H - 84; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `700 32px ${TEXTO}`; x.fillText('Armá la tuya', M, py - 4); x.font = `500 29px ${TEXTO}`; x.fillStyle = '#F3E3E5'; x.fillText('momentogranate.github.io/formacion', M, py + 36); caber(x, marca, W - M - 66, py - 2, 136);
   return c;
 }
 
@@ -94,8 +92,7 @@ export function formacion(raiz, id) {
   const pintar = () => {
     graba(); const R = rival(), n = cuantos();
     poner(cabeza, el('div', {}, el('span', { class: 'fo-nombre' }, e.t.trim() || 'Mi formación'), el('b', { class: 'tit' }, R ? `Ante ${corto(R)}` : e.f)), el('div', { class: 'fo-escudos' }, el('img', { src: LANUS, alt: 'Lanús' }), R && escudoDe(R) && el('img', { src: escudoDe(R), alt: R.n })));
-    cancha.style.setProperty('--b', `${(talle(e.f, ...CANCHA) / CANCHA[0]) * 62}%`); // el lugar que se toca es más angosto que la foto
-     poner(cancha, F().map((q, i) => { const j = en(i); return el('button', { type: 'button', class: `fo-lugar ${j ? 'lleno' : ''} ${recien === i ? 'entra' : ''}`, estilo: { left: `${q.x}%`, top: `${q.y}%` }, 'aria-label': j ? `${j.n}, ${NOMBRE[q.k].toLowerCase()}. Cambiar` : `Elegir ${NOMBRE[q.k].toLowerCase()}`, onclick: () => abrir(i) }, j ? [busto(j), el('b', {}, ape(j), e.c === j.id && el('i', { title: 'Capitán' }, 'C'))] : [el('span', { class: 'fo-mas', 'aria-hidden': 'true' }, '+'), el('small', {}, SIGLA[q.k])]); }));
+    cancha.style.setProperty('--b', `${TALLE[LINEAS[e.f].length] / 10}%`); poner(cancha, F().map((q, i) => { const j = en(i); return el('button', { type: 'button', class: `fo-lugar ${j ? 'lleno' : ''} ${recien === i ? 'entra' : ''}`, estilo: { left: `${q.x}%`, top: `${q.y}%` }, 'aria-label': j ? `${j.n}, ${NOMBRE[q.k].toLowerCase()}. Cambiar` : `Elegir ${NOMBRE[q.k].toLowerCase()}`, onclick: () => abrir(i) }, j ? [busto(j), el('b', {}, ape(j), e.c === j.id && el('i', { title: 'Capitán' }, 'C'))] : [el('span', { class: 'fo-mas', 'aria-hidden': 'true' }, '+'), el('small', {}, SIGLA[q.k])]); }));
     poner(pie, el('button', { type: 'button', class: 'boton', disabled: n < 11, onclick: mostrar }, n < 11 ? (n ? (11 - n === 1 ? 'Falta 1 jugador' : `Faltan ${11 - n} jugadores`) : 'Elegí a los once') : 'Compartir mi formación'), n > 0 ? el('button', { type: 'button', class: 'boton claro', onclick: () => { e.j = {}; e.c = ''; recien = null; pintar(); } }, 'Vaciar') : el('button', { type: 'button', class: 'boton claro', onclick: ultimo }, 'Empezar con el último once'));
     recien = null;
   };
