@@ -59,7 +59,7 @@ export async function imagenFormacion(formato, { nombre, forma, js, cap, rival }
   for (const s of [1, -1]) { const b = s > 0 ? Y0 : Y0 + h; x.strokeRect(W / 2 - 240, b, 480, s * 140); x.strokeRect(W / 2 - 105, b, 210, s * 52); }
   const L = lugares(forma), ps = [...L.keys()].sort((a, b) => L[a].y - L[b].y), B = TALLE[LINEAS[forma].length] * (alta ? 1.12 : 1);
   for (const i of ps) {
-    const j = js[i], X = X0 + (L[i].x * w) / 100, Y = Y0 + (L[i].y * h) / 100, alto = B * RAZON; { const r = B * 0.46, g = x.createRadialGradient(X, Y - alto * 0.32, 0, X, Y - alto * 0.32, r); g.addColorStop(0, '#D65A7466'); g.addColorStop(1, '#D65A7400'); x.fillStyle = g; x.fillRect(X - r, Y - alto * 0.32 - r, r * 2, r * 2); } if (caras[i]) pegar(x, j, caras[i], X, Y - alto + 24, B);
+    const j = js[i], X = X0 + (L[i].x * w) / 100, Y = Y0 + (L[i].y * h) / 100, alto = B * RAZON; if (caras[i]) pegar(x, j, caras[i], X, Y - alto + 24, B);
     const t = ape(j).toUpperCase(), n = achica(x, t, 400, alta ? 42 : 38, TITULO, 205), by = Y + 24 + n * 0.94, an = x.measureText(t).width; x.textAlign = 'left'; x.fillStyle = '#fff'; x.shadowColor = '#2a070ecc'; x.shadowBlur = 10; const r = cap === j.id ? 19 : 0, ini = X - (an + (r ? r * 2 + 10 : 0)) / 2; x.fillText(t, ini, by); x.shadowBlur = 0;
     if (r) { x.fillStyle = ORO; x.beginPath(); x.arc(ini + an + 10 + r, by - n * 0.42, r, 0, 7); x.fill(); x.fillStyle = '#4E1019'; x.font = `400 25px ${TITULO}`; x.textAlign = 'center'; x.fillText('C', ini + an + 10 + r, by - n * 0.42 + 11); }
   }
