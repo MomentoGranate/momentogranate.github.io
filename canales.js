@@ -13,7 +13,7 @@ async function traer() {
   const pide = async ([canal, id]) => {
     const r = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=UU${id.slice(2)}&key=${YOUTUBE}`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(r.status);
-    return ((await r.json()).items ?? []).filter((x) => x.contentDetails?.videoPublishedAt).map((x) => ({ id: x.contentDetails.videoId, t: x.snippet.title, f: x.contentDetails.videoPublishedAt, canal })); // los privados y borrados vienen sin fecha
+    return ((await r.json()).items ?? []).filter((x) => x.contentDetails?.videoPublishedAt).map((x) => ({ id: x.contentDetails.videoId, t: x.snippet.title.normalize('NFKC'), f: x.contentDetails.videoPublishedAt, canal })); // los privados y borrados vienen sin fecha; NFKC pasa a letras comunes los títulos en negrita, para poder buscarlos
   };
   const r = await Promise.allSettled(CANALES.map(pide)), l = r.flatMap((x) => x.value ?? []).sort((a, b) => b.f.localeCompare(a.f)), d = { t: Date.now(), l, faltan: CANALES.filter((c, i) => r[i].status === 'rejected') };
   if (!d.faltan.length) guardado = d; return d;
