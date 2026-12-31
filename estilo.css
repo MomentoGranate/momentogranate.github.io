@@ -807,3 +807,8 @@ button.enlace { all: unset; cursor: pointer; font-weight: 650; color: var(--gran
 .el-pie { position: relative; flex: 1; padding: 14px 16px 18px; background: var(--hondo); } .el-pie h2 { margin: 0; color: #fff; font-size: 29px; line-height: 1.08; } .el-pie b { display: block; margin-top: 6px; color: var(--amarillo); font-size: 15.5px; } .el-pie p { margin: 7px 0 0; font-size: 15px; line-height: 1.45; color: var(--rosa); text-wrap: pretty; }
 .sin-foto .el-foto { height: 190px; } .sin-foto .el-foto img { height: 120px; bottom: 22px; }
 @media (min-width: 620px) { .elenco { grid-template-columns: 1fr 1fr; } } @media (min-width: 900px) { .elenco { grid-template-columns: repeat(3, 1fr); gap: 18px; } .el-foto { height: 360px; } .el-foto img { height: 326px; } }
+
+/* ---------- Contacto ---------- */
+.contacto { display: grid; gap: 14px; } .contacto > div { background: var(--papel); border-top: 4px solid var(--granate); padding: 16px 18px 20px; } .contacto h3 { margin: 0; font-size: 24px; color: var(--granate); } .contacto p { margin: 8px 0 14px; } @media (min-width: 620px) { .contacto { grid-template-columns: 1fr 1fr; } }
+.pie-contacto { display: flex; flex-wrap: wrap; gap: 4px 18px; } .pie-contacto a { color: #fff; font-weight: 700; padding: 6px 0; }
+.para-copiar { position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px; }

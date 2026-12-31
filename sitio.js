@@ -3,6 +3,7 @@ import { el, poner, icono, quieto, norm, dia, esEquipo } from './util.js';
 import { D } from './datos.js';
 import { resultadosDe } from './vistas.js';
 import { acompanan } from './anuncios.js';
+import { escribir } from './enlaces.js';
 
 // Menú del sitio: [enlace, nombre, subsecciones].
 const SITIO = [
@@ -45,7 +46,7 @@ export function armarSitio(alVolver) {
   nav.addEventListener('pointerleave', () => nav.classList.remove('cerrado')); nav.addEventListener('keydown', () => nav.classList.remove('cerrado'));
   poner(cab, el('div', { class: 'dentro' }, volver, el('a', { href: '#inicio', class: 'nombre', 'aria-label': 'Momento Granate, ir al inicio' }, el('img', { src: 'logo.png', alt: '', width: 40 }), el('span', { class: 'tit' }, 'Momento Granate')), nav,
     boton('Buscar', 'buscar', 'lupa', abrirBuscador), boton('Abrir el menú', 'menu', 'hambur', () => menu.showModal())));
-  poner(document.querySelector('#pie'), el('div', { class: 'dentro' }, el('div', { class: 'pie-marca' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 190, loading: 'lazy', onclick: tocarLogo }), el('p', {}, 'Medio partidario del Club Atlético Lanús.'), el('p', { class: 'pie-fuente' }, `Datos: estadísticas oficiales del club, al ${dia(D.consulta)}.`), el('p', { class: 'pie-fuente' }, 'Sitio partidario: no es el oficial del club.')), acompanan(),
+  poner(document.querySelector('#pie'), el('div', { class: 'dentro' }, el('div', { class: 'pie-marca' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 190, loading: 'lazy', onclick: tocarLogo }), el('p', {}, 'Medio partidario del Club Atlético Lanús.'), el('p', { class: 'pie-fuente' }, `Datos: estadísticas oficiales del club, al ${dia(D.consulta)}.`), el('p', { class: 'pie-fuente' }, 'Sitio partidario: no es el oficial del club.'), el('p', { class: 'pie-contacto' }, escribir('Escribinos', 'Desde la página'), escribir('Anunciá con nosotros', 'Quiero anunciar en Momento Granate'))), acompanan(),
     el('nav', { 'aria-label': 'Mapa del sitio' }, [HOY(), ...visible().filter((s) => s[2])].map(([, t, s]) => el('div', {}, el('b', { class: 'tit' }, t), s.map(([x, n]) => el('a', { href: x }, n)))))));
   addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest?.('input, textarea, select, dialog')) { e.preventDefault(); abrirBuscador(); } });
   let antes = scrollY; addEventListener('scroll', () => { const y = scrollY; if (performance.now() < calma) { antes = y; return; } if (Math.abs(y - antes) < 6) return; document.body.classList.toggle('escondida', y > antes && y > 160); antes = y; }, { passive: true });

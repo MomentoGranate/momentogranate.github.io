@@ -1,5 +1,7 @@
 import { el, poner, esEquipo, fijarEquipo } from './util.js';
 import { aviso } from './anuncios.js';
+import { entrada } from './enlaces.js';
+import { contar } from './visitas.js';
 import { equipo } from './equipo.js';
 import { temporadas } from './temporadas.js';
 import { lugar } from './puestos.js';
@@ -88,6 +90,7 @@ const EPOCAS = [['todo', 'Todo'], ['prof', 'Profesionalismo'], ['amat', 'Amateur
 const selector = () => el('div', { class: `epoca ${era}`, role: 'group', 'aria-label': 'Época' }, EPOCAS.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === era), onclick: () => { epoca = v; V.olvidarPeriodos(); try { localStorage.setItem('mg-epoca', v); } catch { /* sin permiso para guardar */ } ruta(); scrollTo(0, 0); } }, t)));
 
 
+entrada();
 const alturas = new Map(); let donde = null, pasos = 0, armado = false, seccionActual = '#inicio';
 function ruta() {
   if (!D) return;
@@ -104,6 +107,7 @@ function ruta() {
   poner(vista, !tira && conEpoca && selector(), !tira && sub, raiz); animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
   const titulo = typeof nombre === 'string' ? nombre : nombreDe(seccion);
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
+  contar(clave === 'inicio' ? 'Inicio' : titulo);
   seccionActual = seccion; marcarSitio(seccion, id !== undefined || clave === 'vivo');
 }
 let volviendo = false;
