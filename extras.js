@@ -13,7 +13,6 @@ import { filtrar, plegar } from './piezas.js';
 import { comoLlega, contraRival } from './temporada27.js';
 import { porFecha } from './efemerides.js';
 import { telon, cruce, frasesDe } from './portadas.js';
-import { publicaciones, listaPosteos, propios } from './publicaciones.js';
 
 export const hoyISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
 export const compartirBoton = (texto, hacer, nombre) => el('button', { class: 'boton', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await enviar(await hacer(), nombre); } finally { b.disabled = false; } } }, texto);
@@ -265,12 +264,11 @@ export function mg(raiz) {
   const T = { inicio: () => [sec('Nuestra comunidad', contadores(), avisoVivo(), el('p', { class: 'chica' }, `${miles(total)} sumando las cuatro cuentas. Instagram, TikTok y X son del ${dia(D.redesAl)}: esas redes no dejan leerlos solos.`)), sec('Lo último del canal', ultimosVideos(CANALES[0]), enlace('https://www.youtube.com/@momentogranate?sub_confirmation=1', 'Suscribite en YouTube', 'boton')),
       sec('Transmisiones más vistas', videos(porVistas(de('transmision')).slice(0, 4))), sec('Programas más vistos', videos(porVistas(de('programa')).slice(0, 4))), sec('Cortos más vistos', videos(porVistas(de('corto')).slice(0, 6))), sec('Pasaron por Momento Granate', el('div', { class: 'caras' }, g.map((j) => el('a', { href: `#j/${j.id}` }, j.foto ? imagen(j) : el('span', { class: 'letra' }, j.n[0]), el('span', {}, j.n)))))],
     transmisiones: () => { const l = de('transmision'), b = balance([...new Set(l.map((v) => v[4]).filter(Boolean))].map((id) => P.find((p) => p.id === id)).filter((p) => p.T.oficial)); return lista2('t', l, [el('p', {}, `Así le fue a Lanús en los ${b.pj} partidos oficiales transmitidos por el canal:`), resumen(b)]); },
-    programas: () => lista2('p', de('programa')), entrevistas: () => { const e = estado('charlas', { q: '' }), i = el('input', { type: 'search', placeholder: 'Buscar un invitado o un tema', 'aria-label': 'Buscar entrevistas', autocomplete: 'off' }), caja = el('div'), ver = () => { const q = norm(e.q).split(/\s+/).filter(Boolean), l = charlas.filter((v) => q.every((p) => norm(`${v[1]} ${v[7]}`).includes(p))); poner(caja, l.length ? lista2(`e${q.join('-')}`, l) : nada('No encontré entrevistas con eso.')); }; i.value = e.q; i.addEventListener('input', () => { e.q = i.value; ver(); }); ver(); return [el('div', { class: 'buscar chico' }, icono('buscar'), i), caja]; }, textuales: () => buscadorTextuales(), cortos: () => lista2('c', de('corto')), partido: () => lista2('x', de('conferencia', 'reaccion', 'analisis', 'zona mixta', 'especial')),
-    posteos: () => [listaPosteos(propios()), el('p', { class: 'chica' }, 'Instagram, TikTok y X no permiten leer los posteos desde otra app: estos se cargan a mano.')] };
-  poner(raiz, el('div', { class: 'afiche sin mg' }, el('img', { src: 'logo-nombre.png', alt: '', width: 130 }), el('div', {}, el('h1', { class: 'tit' }, 'Momento Granate'), el('p', {}, 'Transmisiones, programas y entrevistas del mundo Lanús'))), pestanas('mg', [['inicio', 'Inicio'], ['transmisiones', 'Transmisiones'], ['programas', 'Programas'], ['entrevistas', 'Entrevistas'], ['textuales', 'Textuales'], ['cortos', 'Cortos'], ['partido', 'Después del partido'], ['posteos', 'Posteos']], (v) => T[v]()));
+    programas: () => lista2('p', de('programa')), entrevistas: () => { const e = estado('charlas', { q: '' }), i = el('input', { type: 'search', placeholder: 'Buscar un invitado o un tema', 'aria-label': 'Buscar entrevistas', autocomplete: 'off' }), caja = el('div'), ver = () => { const q = norm(e.q).split(/\s+/).filter(Boolean), l = charlas.filter((v) => q.every((p) => norm(`${v[1]} ${v[7]}`).includes(p))); poner(caja, l.length ? lista2(`e${q.join('-')}`, l) : nada('No encontré entrevistas con eso.')); }; i.value = e.q; i.addEventListener('input', () => { e.q = i.value; ver(); }); ver(); return [el('div', { class: 'buscar chico' }, icono('buscar'), i), caja]; }, textuales: () => buscadorTextuales(), cortos: () => lista2('c', de('corto')), partido: () => lista2('x', de('conferencia', 'reaccion', 'analisis', 'zona mixta', 'especial')) };
+  poner(raiz, el('div', { class: 'afiche sin mg' }, el('img', { src: 'logo-nombre.png', alt: '', width: 130 }), el('div', {}, el('h1', { class: 'tit' }, 'Momento Granate'), el('p', {}, 'Transmisiones, programas y entrevistas del mundo Lanús'))), pestanas('mg', [['inicio', 'Inicio'], ['transmisiones', 'Transmisiones'], ['programas', 'Programas'], ['entrevistas', 'Entrevistas'], ['textuales', 'Textuales'], ['cortos', 'Cortos'], ['partido', 'Después del partido']], (v) => T[v]()));
 }
 
-// ---------- Noticias y redes ----------
+// ---------- Noticias ----------
 const TEMAS = { primera: 'Primera', mercado: 'Mercado', basquet: 'Básquet', femenino: 'Femenino', inferiores: 'Reserva e inferiores', otros: 'Otras disciplinas', club: 'Club' };
 const URL_NOTICIAS = 'https://raw.githubusercontent.com/MomentoGranate/momentogranate.github.io/noticias/noticias.json';
 let ahora = null;
@@ -297,9 +295,8 @@ export function noticias(raiz) {
     const cuerpo = el('div'), modo = el('div', { class: 'grupo', role: 'group', 'aria-label': 'Ver' }); pintar(); poner(caja, modo, filtrar(filtros), cuerpo, el('p', { class: 'chica' }, 'Cada título lleva a la nota original.'));
   }); return caja; };
   const T = { notas,
-    videos: () => CANALES.map((c) => sec(c[0], ultimosVideos(c), enlace(`https://www.youtube.com/${c[2]}`, 'Ver el canal', 'ver'))),
-    redes: () => publicaciones() };
-  poner(raiz, cab('Noticias', 'Lo que se dice de Lanús'), pestanas('noti', [['notas', 'Notas'], ['videos', 'Videos'], ['redes', 'En las redes']], (v) => T[v]()));
+    videos: () => CANALES.map((c) => sec(c[0], ultimosVideos(c), enlace(`https://www.youtube.com/${c[2]}`, 'Ver el canal', 'ver'))) };
+  poner(raiz, cab('Noticias', 'Lo que se dice de Lanús'), pestanas('noti', [['notas', 'Notas'], ['videos', 'Videos']], (v) => T[v]()));
 }
 
 // ---------- Figuritas ----------

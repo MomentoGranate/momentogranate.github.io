@@ -39,7 +39,7 @@ const GRUPOS = [['Hoy', [
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, disponibles y cedidos'],
   ['#mercado', 'Mercado de pases', 'Refuerzos, bajas y montos de cada mercado'],
-  ['#noticias', 'Noticias y redes', 'Medios partidarios y nacionales'],
+  ['#noticias', 'Noticias', 'Medios partidarios y nacionales'],
   ['#mg', 'Momento Granate', 'Transmisiones, programas y entrevistas'],
 ]], ['Lanús', [
   ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús y sus números', [['#jugadores', 'Jugadores'], ['#rendimiento', 'Rendimiento'], ['#glorias', 'Glorias'], ['#exlanus', 'Los ex hoy']]],
