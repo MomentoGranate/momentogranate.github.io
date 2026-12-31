@@ -4,6 +4,7 @@ import { D, C, primeros } from './datos.js';
 import { sec } from './vistas.js';
 import { hoyISO, compartirBoton } from './extras.js';
 import { placaJuego } from './compartir.js';
+import { aviso } from './anuncios.js';
 import { arte, insignia } from './arte.js';
 import { perfil, nivelDe, premiar, anunciar, son, botonSonido, barraXP, medallas, subir, LOGROS, figus } from './premios.js';
 
@@ -89,13 +90,19 @@ function premio(pr, nuevo) {
 export const HOY = [['armalo', 'Armá tu Lanús', 'Un año, un jugador. Con los once, a la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro.'], ['grilla', 'La grilla', 'Un jugador que cumpla las dos cosas.'], ['desafio', 'Adiviná el jugador', 'Ocho intentos y una foto tapada.'], ['masomenos', 'Más o menos', '¿Más o menos que el anterior?'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos.'], ['trivia', 'Trivia', 'Diez preguntas contra el reloj.'], ['oncetapado', 'El once incompleto', 'Un partido inolvidable. ¿Quiénes jugaron?'], ['quiensoy', '¿Quién soy?', 'Tres misterios y tarjetas para dar vuelta.'], ['bingo', 'Bingo granate', 'Vos contra la máquina.']];
 const GRUPO = [['#impostor', 'El impostor', 'En grupo, con un solo celular'], ['#grilla', 'Ta-te-ti granate', 'La grilla de a dos: tres en línea', 'grilla']], SIEMPRE = [['#album', 'El álbum', 'Abrí sobres y completalo'], ['#once', 'Once ideal', 'Con química y una final para jugar'], ['#duelo', 'Mano a mano', 'Jugadores, técnicos y rivales']];
 const estadoDe = (k) => { const g = leer(`mg-j-${k}`, {}); return g.hoy?.dia === hoyISO() ? (g.hoy.fin ? 'Jugado' : 'Empezado') : ''; };
+const carta = (x, clase = '') => el('a', { href: `#${x.k}`, class: `carta-j pj-${x.k} ${x.e === 'Jugado' ? 'hecho' : ''} ${clase}` }, arte(x.k), el('div', { class: 'carta-pie' }, el('b', { class: 'tit' }, x.t), el('span', {}, x.s)), (x.e || x.r > 1) && el('small', {}, x.e || '', x.r > 1 && el('span', { class: 'racha-j' }, insignia('fuego'), x.r)));
+const deHoy = () => HOY.map(([k, t, s]) => { const g = leer(`mg-j-${k}`, {}); return { k, t, s, e: estadoDe(k), r: g.ult === hoyISO() || g.ult === ayer() ? g.racha : 0 }; });
+// Los juegos en el inicio: los diez, en una fila que se pasa con el dedo. Primero el empezado, después los que faltan.
+export function juegosDeHoy() {
+  const l = deHoy(), n = l.filter((x) => x.e === 'Jugado').length, orden = (x) => (x.e === 'Empezado' ? 0 : x.e ? 2 : 1);
+  return sec('Los juegos de hoy', el('p', { class: 'sub' }, n === l.length ? 'Completaste los diez. Mañana hay otros.' : n ? `Jugaste ${n} de ${l.length}.` : 'Diez por día, los mismos para todos.'), el('div', { class: 'fila-j' }, [...l].sort((a, b) => orden(a) - orden(b)).map((x) => carta(x))), el('a', { href: '#juegos', class: 'ver' }, 'Todos los juegos, tu nivel y el álbum'));
+}
 export function sala(raiz) {
-  const hoy = hoyISO(), p = perfil(), nv = nivelDe(p.xp), l = HOY.map(([k, t, s]) => { const g = leer(`mg-j-${k}`, {}); return { k, t, s, e: estadoDe(k), r: g.ult === hoy || g.ult === ayer() ? g.racha : 0 }; }), n = l.filter((x) => x.e === 'Jugado').length, van = Object.keys(p.logros).length, sig = l.find((x) => x.e === 'Empezado') ?? l.find((x) => !x.e);
-  const carta = (x, clase = '') => el('a', { href: `#${x.k}`, class: `carta-j pj-${x.k} ${x.e === 'Jugado' ? 'hecho' : ''} ${clase}` }, arte(x.k), el('div', { class: 'carta-pie' }, el('b', { class: 'tit' }, x.t), el('span', {}, x.s)), (x.e || x.r > 1) && el('small', {}, x.e || '', x.r > 1 && el('span', { class: 'racha-j' }, insignia('fuego'), x.r)));
+  const p = perfil(), nv = nivelDe(p.xp), l = deHoy(), n = l.filter((x) => x.e === 'Jugado').length, van = Object.keys(p.logros).length, sig = l.find((x) => x.e === 'Empezado') ?? l.find((x) => !x.e);
   const suelta = ([h, t, s, k], i) => el('a', { href: h, class: `carta-j pj-${k ?? h.slice(1)} ${k ? 'de-a-dos' : ''}`, onclick: k ? () => { const g = leer(`mg-j-${k}`, {}); guardar(`mg-j-${k}`, { ...g, modo: 'dos' }); } : () => {} }, arte(k ?? h.slice(1)), el('div', { class: 'carta-pie' }, el('b', { class: 'tit' }, t), el('span', {}, s)), h === '#album' && p.sobres > 0 && el('small', {}, plural(p.sobres, 'sobre', 'sobres')));
   poner(raiz, el('div', { class: 'perfil-j' }, el('div', { class: 'galon' }, el('b', {}, nv.i + 1)), el('div', { class: 'perfil-t' }, el('h1', { class: 'tit' }, nv.n), barraXP(nv.parte, nv.parte), el('p', {}, nv.b ? `${miles(p.xp)} puntos. Faltan ${miles(nv.falta)} para ${nivelDe(nv.b).n}.` : `${miles(p.xp)} puntos. Llegaste a lo más alto.`)), el('div', { class: 'perfil-n' }, el('a', { href: '#album' }, insignia('sobre'), el('b', {}, p.sobres), p.sobres === 1 ? 'sobre' : 'sobres'), el('a', { href: '#album' }, insignia('album'), el('b', {}, Object.keys(figus()).length), 'figuritas'), el('button', { type: 'button', onclick: () => document.querySelector('.medallas')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, insignia('copa'), el('b', {}, van), 'logros'))),
     el('div', { class: 'jornada' }, el('p', {}, n === l.length ? 'Completaste los diez de hoy. Mañana hay otros.' : n ? `Hoy jugaste ${n} de ${l.length}` : 'Diez por día, los mismos para todos'), el('div', { class: 'diez-d', 'aria-hidden': 'true' }, l.map((x) => el('i', { class: x.e === 'Jugado' ? 'si' : '' })))),
-    el('div', { class: 'naipes' }, sig && carta(sig, 'primera'), l.filter((x) => x !== sig).map((x) => carta(x))),
+    el('div', { class: 'naipes' }, sig && carta(sig, 'primera'), l.filter((x) => x !== sig).map((x) => carta(x))), aviso(),
     sec('Con amigos', el('div', { class: 'naipes chicos' }, GRUPO.map(suelta))), sec('Sin límite', el('div', { class: 'naipes chicos' }, SIEMPRE.map(suelta))),
     sec(`Logros: ${van} de ${LOGROS.length}`, medallas(p.logros)),
     el('p', { class: 'chica' }, 'Cada juego del día suma puntos y un sobre de figuritas. Si completás los diez, el último te da tres. En las partidas libres, un sobre cada tres. Todo queda en este dispositivo.'));

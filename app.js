@@ -1,4 +1,5 @@
-import { el, poner } from './util.js';
+import { el, poner, esEquipo, fijarEquipo } from './util.js';
+import { aviso } from './anuncios.js';
 import { temporadas } from './temporadas.js';
 import { lugar } from './puestos.js';
 import { armarSitio, marcarSitio, animar, pasar } from './sitio.js';
@@ -43,6 +44,7 @@ const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 7 ? d
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
+  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, disponibles y cedidos'],
   ['#mercado', 'Mercado de pases', 'Refuerzos, bajas y montos de cada mercado'],
@@ -55,9 +57,8 @@ const GRUPOS = [['Hoy', [
   ['#tecnicos', 'Técnicos, árbitros y estadios', 'Cómo le fue a Lanús con cada uno', [['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
   ['#historia', 'Historia', 'Línea de tiempo, títulos, camisetas y presidentes', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes']]],
   ['#records', 'Récords', 'Marcas, lo que está por pasar y curiosidades', [['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#datos', 'Datos de color']]],
-]], ['Nosotros', [
+]], ['Equipo', [
   ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
-  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
 ]]];
 const SECCIONES = GRUPOS.flatMap((g) => g[1]), categoria = (h) => SECCIONES.find((s) => s[0] === h || s[3]?.some((x) => x[0] === h));
 const nombreDe = (h) => categoria(h)?.[3]?.find((x) => x[0] === h)?.[1] ?? categoria(h)?.[1] ?? 'Menú';
@@ -71,7 +72,7 @@ const RUTAS = {
   torneos: [V.torneos, '#torneos'], t: [V.torneo, '#torneos'], temporada: [V.temporada, '#torneos'], c: [V.competencia, '#torneos'],
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'], zocalos: [zocalos, '#zocalos'],
-  lugar: [lugar, '#records'], temporadas: [temporadas, '#temporadas'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS), '#menu'],
+  lugar: [lugar, '#records'], temporadas: [temporadas, '#temporadas'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS.filter((g) => g[0] !== 'Equipo' || esEquipo())), '#menu'],
   juegos: [sala, '#juegos'], armalo: [armalo, '#armalo'], micarrera: [micarrera, '#micarrera'], grilla: [grilla, '#grilla'], masomenos: [masomenos, '#masomenos'], conexiones: [conexiones, '#conexiones'], oncetapado: [oncetapado, '#oncetapado'], quiensoy: [quiensoy, '#quiensoy'], bingo: [bingo, '#bingo'], impostor: [impostor, '#impostor'],
   duelo: [X.duelo, '#duelo'], album: [album, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
@@ -79,6 +80,7 @@ const RUTAS = {
 };
 
 // El selector de época va solo en los historiales de rivales y en Partidos (pedido del usuario). El resto cuenta siempre todo.
+const DEL_EQUIPO = new Set(['taller', 'zocalos', 'vivo']), CON_AVISO = new Set(['inicio', 'juegos']); // en estas dos, el aviso ya va adentro
 const CON_EPOCA = new Set(['rivales', 'r', 'clasico', 'partidos', 'lugar', 'records']);
 let epoca = 'todo'; try { epoca = localStorage.getItem('mg-epoca') ?? 'todo'; } catch { /* sin permiso para guardar */ }
 const EPOCAS = [['todo', 'Todo'], ['prof', 'Profesionalismo'], ['amat', 'Amateurismo']];
@@ -94,6 +96,7 @@ function ruta() {
   const conEpoca = CON_EPOCA.has(clave); fijarEra(conEpoca && EPOCAS.some((x) => x[0] === epoca) ? epoca : 'todo');
   const raiz = el('div', { class: `hoja h-${clave}` }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
+  if (DEL_EQUIPO.has(clave)) fijarEquipo(true); else if (!CON_AVISO.has(clave)) raiz.append(aviso());
   const cat = categoria(seccion);
   const tira = raiz.firstElementChild?.matches('.cab') ? raiz.firstElementChild : null, sub = id === undefined && cat?.[3] && cat[0] !== '#taller' && subnav(cat, seccion);
   if (tira) { if (conEpoca) tira.append(selector()); if (sub) tira.after(sub); }

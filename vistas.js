@@ -4,7 +4,7 @@ import { linea, remontadas, abrirMarcador, loQueCobra } from './momentos.js';
 import { dondeJuega, enUnaLinea, principal, pieDe } from './posiciones.js';
 import { enLaHistoria } from './puestos.js';
 import { jugadoresDe, partidoAPartido, rachaDe } from './porpartido.js';
-import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos, apellido } from './util.js';
+import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos, apellido, esEquipo } from './util.js';
 import { CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
 import { D, C, P, era, FAMILIAS, oficiales, sumar, etapa, etapas, balance, racha, RACHAS, golesDe, jugadoresEn, agrupar, edadEn, filaEn, verdugos, primeros } from './datos.js';
 import { botonFotos } from './fotos.js';
@@ -22,6 +22,8 @@ import { diaDePartido, partidoDeHoy, verDisponibles, suBaja } from './diapartido
 import { diaLargo } from './meses.js';
 import { eventos as agenda } from './taller.js';
 import { hoyISO } from './extras.js';
+import { juegosDeHoy } from './mesa.js';
+import { aviso } from './anuncios.js';
 import { carrera, porPuesto, puestoDe, puestoLibre, secPuesto, PUESTOS } from './carrera.js';
 import { tablaDe } from './rendimiento.js';
 
@@ -118,18 +120,19 @@ export function inicio(raiz, modo) {
   const caras = D.J.filter((j) => j.foto === 2 && s26de(j) >= 10), fig = caras[delDia(caras.length)] ?? D.J.find((j) => j.foto), num = sumar(fig.of.filter((f) => D.T[f[0]].anio === D.anio));
   const top = porVistas(D.videos), prueba = modo === 'partido', juega = prueba || partidoDeHoy(), semana = agenda(hoyISO(), 14).filter((x) => x.f <= hoyISO() || x.tipo !== 'contrato').slice(0, 6), dichos = D.videos.filter((v) => v[10]), res = resumenesDe((p) => p.res === 'G'), vencen = D.plantel.filter((p) => p.sit === 'plantel' && p.hasta === `12/${hoy.getFullYear()}`).map((p) => [D.J[p.j], p]);
   const hoyFue = () => sec('Un día como hoy', hoyParaCompartir(), efem.length || cumple.length ? [efem.length ? [filas(efem.slice(0, 6)), efem.length > 6 && el('p', { class: 'chica' }, `Y ${efem.length - 6} partidos más en esta fecha.`)] : null, cumple.length ? el('div', { class: 'caras' }, cumple.map((j) => el('a', { href: `#j/${j.id}` }, j.foto ? imagen(j) : el('span', { class: 'letra' }, j.n[0]), el('span', {}, j.n), el('small', { class: 'sub' }, `Nació en ${j.nac.slice(0, 4)}`)))) : null] : enTarjeta.length ? null : nada('Lanús no jugó partidos oficiales en esta fecha.'));
-  const portada = () => juega ? [diaDePartido(prueba), hoyFue(), fuente()] : [
+  const portada = () => juega ? [diaDePartido(prueba), aviso(), juegosDeHoy(), hoyFue(), fuente()] : [
+    juegosDeHoy(), aviso(),
     el('div', { class: 'portal' }, el('div', {}, noti, sec('El dato del día', tarjetaDato(datoDelDia()), enlace('#datos', `Ver los ${miles(curiosidades().length)} datos`, 'ver'))), el('div', {}, sec('Cómo llega Lanús', ultimos(oficiales())), hoyFue())),
     sec('El plantel', plantilla(), enlace('#plantel', 'Plantel y contratos', 'ver')),
     el('div', { class: 'franja granate' }, sec(`Temporada ${D.anio}`, resumen(b), enlace(`#anio/${D.anio}`, 'El año en números', 'ver'))),
     sec(`Lo mejor de ${D.anio}`, el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(js, 'pj', 'PJ', 5)))),
     el('div', { class: 'franja oscura' }, sec('Momento Granate', el('div', { class: 'canal' }, contadorYT(), contadores(true)), videos([top.find((v) => v[2] === 'transmision'), top.find((v) => v[2] === 'programa'), top.find((v) => v[2] === 'entrevista'), top.find((v) => v[2] === 'reaccion')].filter(Boolean)), enlace('#mg', 'Transmisiones, programas, cortos y textuales', 'ver'))),
-    el('div', { class: 'dos' }, el('div', {}, semana.length > 0 && sec('Lo que se viene', el('ul', { class: 'lista' }, semana.map((x) => el('li', {}, el('a', { href: x.h, class: 'cal27' }, el('b', {}, dia(x.f).slice(0, 5)), el('div', {}, el('div', { class: 'nom' }, x.t), x.s && el('div', { class: 'sub' }, x.s)))))), enlace('#taller/calendario', 'Toda la agenda', 'ver')),
+    el('div', { class: 'dos' }, el('div', {}, semana.length > 0 && sec('Lo que se viene', el('ul', { class: 'lista' }, semana.map((x) => el('li', {}, el('a', { href: x.h, class: 'cal27' }, el('b', {}, dia(x.f).slice(0, 5)), el('div', {}, el('div', { class: 'nom' }, x.t), x.s && el('div', { class: 'sub' }, x.s)))))), enlace('#proximo', 'El calendario', 'ver')),
       vencen.length > 0 && sec('Contratos que vencen este mes', el('ul', { class: 'lista' }, vencen.map(([j, p]) => el('li', {}, el('a', { href: `#j/${j.id}`, class: 'hito' }, mini(j), el('div', {}, el('div', { class: 'nom' }, j.n), el('div', { class: 'sub' }, p.conf || p.contrato)), el('div'))))))),
     el('div', {}, hit.length > 0 && sec('Cerca de un récord', el('ul', { class: 'lista' }, hit.map(filaHito)), enlace('#hitos', 'Ver todos', 'ver')), sec('Del ropero', camisetaDelDia(), enlace('#camisetas', `Ver las ${D.C.length} camisetas`, 'ver')))),
     el('div', { class: 'dos' }, res.length > 0 && sec('Un triunfo para volver a ver', tarjetas([res[delDia(res.length, 8)]])), dichos.length > 0 && sec('Lo dijo en Momento Granate', textuales([dichos[delDia(dichos.length, 2)]]))),
     el('div', { class: 'franja granate' }, sec('Los títulos', el('div', { class: 'estrellas' }, titulos.sort((x, y) => x.anio - y.anio).map((t) => enlace(`#t/${t.id}`, [el('b', {}, t.anio), el('span', {}, t.n)]))), enlace('#historia', 'Ver la línea de tiempo', 'ver'))),
-    sec('Para jugar y compartir', el('a', { href: '#juegos', class: 'reto' }, el('b', { class: 'tit' }, 'Los juegos de hoy'), el('span', {}, 'Nueve por día, los mismos para todos.')), el('div', { class: 'accesos' }, [['#goles', 'Los goles', 'Resúmenes en video'], ['#armalo', 'Armá tu Lanús', 'Un once de distintas épocas'], ['#micarrera', 'Tu carrera', 'De las inferiores al retiro'], ['#grilla', 'La grilla', 'Un jugador para cada cruce'], ['#impostor', 'El impostor', 'Para jugar en grupo'], ['#camisetas', 'Camisetas', 'Todas, desde 1915'], ['#glorias', 'Glorias', 'Leyendas, ídolos y selección'], ['#rendimiento', 'Rendimiento', 'Todas las stats, ordenables']].map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s))))),];
+    sec('Más para ver', el('div', { class: 'accesos' }, [['#goles', 'Los goles', 'Resúmenes en video'], ['#camisetas', 'Camisetas', 'Todas, desde 1915'], ['#glorias', 'Glorias', 'Leyendas, ídolos y selección'], ['#rendimiento', 'Rendimiento', 'Todas las stats, ordenables']].map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s))))),];
   // El próximo partido va adentro de la tapa, para que el humo sea uno solo. Mientras se busca, se esconde.
   const viene = !juega && px && el('div', { class: 'que-viene' }, cruceProximo(px), enlace('#proximo', 'Calendario completo', 'ver'));
   const pintar = () => { const busca = norm(e.q).trim().length > 1; if (viene) viene.hidden = busca; poner(abajo, busca ? resultadosDe(e.q) : portada()); };
@@ -308,7 +311,7 @@ export function entidadFicha(raiz, letra, id) {
   const nos = letra === 'r' ? D.videos.filter((v) => v[4] && x.ps.some((p) => p.id === v[4])) : letra === 'dt' ? D.videos.filter((v) => v[7] && norm(v[7]).includes(x.b)) : [];
   const clasico = letra === 'r' && id === 'banfield', px = clasico && fixture().find((y) => y.R === x && y.f >= hoyISO());
   poner(raiz, letra === 'r' ? el('div', { class: 'afiche choque' }, cruce(x, entre), todos.length > 0 && marcador2, (clasico || x.pais !== 'Argentina') && el('p', {}, clasico ? 'El clásico del sur' : x.pais)) : afiche(x, el('h1', { class: 'tit' }, x.n), el('p', {}, { dt: 'Técnico de Lanús', a: 'Árbitro', e: x.pais }[letra])),
-    letra === 'r' && todos.length > 0 && el('div', { class: 'acciones par' }, enlace(`#vivo/${x.id}`, 'Modo transmisión', 'boton'), enlace(`#duelo/dr|mauricio-pellegrino|${x.id}`, 'Con Pellegrino', 'boton claro')),
+    letra === 'r' && todos.length > 0 && el('div', { class: 'acciones par' }, esEquipo() && enlace(`#vivo/${x.id}`, 'Modo transmisión', 'boton'), enlace(`#duelo/dr|mauricio-pellegrino|${x.id}`, 'Con Pellegrino', 'boton claro')),
     letra === 'dt' && todos.length > 0 && el('div', { class: 'acciones' }, enlace(`#duelo/dd|${x.id}|${x.id === 'mauricio-pellegrino' ? 'ramon-cabrero' : 'mauricio-pellegrino'}`, 'Comparar con otro técnico', 'boton'), enlace(`#duelo/dr|${x.id}|${porCantidad(agrupar(todos, (p) => p.R))[0][0].id}`, 'Contra cada equipo', 'boton claro'), botonFotos(x.id, 'dt')),
     caja, px && sec('El próximo clásico', cruceProximo(px)), letra === 'r' && resumenesDe((p) => p.R === x).length > 0 && sec('Resúmenes en video', tarjetas(resumenesDe((p) => p.R === x).slice(0, 6)), enlace('#goles', 'Todos los goles', 'ver')), nos.length > 0 && sec('En Momento Granate', videos(nos.slice(0, 6)))); pintar();
   return x.n;
@@ -469,7 +472,7 @@ export function plantel(raiz) {
         const cara = x.j?.foto ? x.j : { k: 'j', id: x.foto, n: x.n, foto: x.foto ? 2 : 0 }, corto = /^Vuelve/.test(x.sigue) ? 'Vuelve' : /^Sigue/.test(x.sigue) ? 'Sigue' : /^Va a/.test(x.sigue) ? 'Otro préstamo' : x.sigue ? 'A confirmar' : 'Sin dato';
         return el('li', {}, el('div', { class: 'cedido' }, mini(cara), el('div', {}, el('div', { class: 'nom' }, x.j ? enlace(`#j/${x.j.id}`, x.n) : x.n), el('div', { class: 'sub' }, [x.club, x.hasta && `hasta\u00a0${x.hasta.slice(5, 7)}/${x.hasta.slice(0, 4)}`].filter(Boolean).join(' · ')), x.j && el('div', { class: 'sub' }, enUnaLinea(x.j))), el('span', { class: `sello ${corto === 'Vuelve' ? 'llega' : ''}` }, corto),
           el('div', { class: 'cinco' }, [['PJ', x.pj], ['titular', x.tit], ['minutos', x.min], ['goles', x.g], ['asist.', x.as]].map(([t, y]) => el('div', { class: 'n' }, y === null ? '–' : miles(y), el('small', {}, t)))),
-          el('details', {}, el('summary', {}, 'Más datos', x.est !== 'OK' && el('b', { class: 'sello duda' }, x.est === 'CONFIRMAR' ? 'Confirmar' : 'Verificar')), x.sigue && el('p', {}, x.sigue, '.'), el('p', {}, `Entró desde el banco: ${x.ing}. En el banco sin entrar: ${x.ban}. No convocado: ${x.nc}.`), x.nov && el('p', {}, x.nov, '.'), x.est !== 'OK' && x.nota && el('p', {}, x.nota, '.'))));
+          el('details', {}, el('summary', {}, 'Más datos', x.est !== 'OK' && el('b', { class: 'sello duda' }, x.est === 'CONFIRMAR' ? 'A confirmar' : 'En revisión')), x.sigue && el('p', {}, x.sigue, '.'), el('p', {}, `Entró desde el banco: ${x.ing}. En el banco sin entrar: ${x.ban}. No convocado: ${x.nc}.`), x.nov && el('p', {}, x.nov, '.'), x.est !== 'OK' && x.nota && el('p', {}, x.nota, '.'))));
       };
       const grupo = (t, y) => y.length > 0 && secPuesto(t, el('ul', { class: 'lista' }, y.map(ficha)));
       const pintar = () => poner(caja, plegar(lista('Ordenar por', [['pos', 'Posición'], ['sit', 'Quién vuelve y quién sigue'], ['min', 'Minutos'], ['pj', 'Partidos'], ['g', 'Goles']], e.ord, (y) => { e.ord = y; pintar(); })),
