@@ -12,6 +12,9 @@ export const tirar = (e) => { e.s = (e.s + 0x6D2B79F5) | 0; let t = Math.imul(e.
 export const uno = (e, l) => l[Math.floor(tirar(e) * l.length)];
 export const mezcla = (e, l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(tirar(e) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// De una lista, n para hoy: se recorre entera, mezclada, antes de repetir. En las partidas libres, al azar.
+export const turno = (e, l, n = 1) => { if (!e.dia) return mezcla(e, l).slice(0, n); const d = Math.round(Date.parse(`${e.dia}T00:00:00Z`) / 864e5), por = Math.floor(l.length / n), v = Math.floor(d / por), k = (d % por) * n; return mezcla({ s: v * 7919 }, l).slice(k, k + n); };
+
 export const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 export const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio: no pasa nada */ } };
 const ayer = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -55,15 +58,15 @@ export function final(m, { titulo, numero, texto, img, cuadros = [], nombre, h, 
 }
 
 // ---------- La sala: todos los juegos juntos ----------
-const HOY = [['armalo', 'Armá tu Lanús', 'Te sale un año, elegís un jugador. Con los once, a jugar la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro. ¿Terminás como ídolo?'], ['grilla', 'La grilla', 'Nueve casilleros y un jugador que cumpla las dos cosas.'], ['masomenos', 'Más o menos', '¿Tiene más o menos que el anterior? Hasta que falles.'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos escondidos.']];
+const HOY = [['armalo', 'Armá tu Lanús', 'Te sale un año, elegís un jugador. Con los once, a jugar la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro. ¿Terminás como ídolo?'], ['grilla', 'La grilla', 'Nueve casilleros y un jugador que cumpla las dos cosas.'], ['masomenos', 'Más o menos', '¿Tiene más o menos que el anterior? Hasta que falles.'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos escondidos.'], ['oncetapado', 'El once incompleto', 'Un partido para recordar. ¿Quiénes jugaron?'], ['quiensoy', '¿Quién soy?', 'Tres jugadores, por los clubes donde pasaron.'], ['bingo', 'Bingo granate', 'Van saliendo jugadores y los ubicás en el cartón.']];
 const SIEMPRE = [['#impostor', 'El impostor', 'Para jugar en grupo con un solo celular'], ['#trivia', 'Trivia', '¿Cuánto sabés de Lanús?'], ['#once', 'Once ideal', 'Armalo y compartilo'], ['#duelo', 'Mano a mano', 'Jugadores, técnicos y rivales'], ['#album', 'Figuritas', 'El álbum granate']];
 export function sala(raiz) {
   const hoy = hoyISO(), d = leer('mg-desafio', {}), est = (g) => (g?.hoy?.dia === hoy ? (g.hoy.fin ? 'Jugado' : 'Empezado') : 'Sin jugar');
   const l = [...HOY.map(([k, t, s]) => { const g = leer(`mg-j-${k}`, {}); return [`#${k}`, t, s, est(g), g.ult === hoy || g.ult === ayer() ? g.racha : 0]; }), ['#desafio', 'Adiviná el jugador', 'Una foto borrosa y seis pistas.', d.dia === hoy ? (d.fin ? 'Jugado' : d.mal?.length ? 'Empezado' : 'Sin jugar') : 'Sin jugar', d.ult === hoy || d.ult === ayer() ? d.racha : 0]];
   const n = l.filter((x) => x[3] === 'Jugado').length;
-  poner(raiz, cab('Juegos', n === l.length ? 'Completaste los seis de hoy' : n ? `Hoy jugaste ${n} de ${l.length}` : 'Seis por día, los mismos para todos'),
+  poner(raiz, cab('Juegos', n === l.length ? 'Completaste todos los de hoy' : n ? `Hoy jugaste ${n} de ${l.length}` : 'Nueve por día, los mismos para todos'),
     el('div', { class: 'sala' }, l.map(([h, t, s, e, r]) => el('a', { href: h, class: `mesa-j ${e === 'Jugado' ? 'hecho' : ''}` }, el('b', { class: 'tit' }, t), el('span', {}, s), el('small', {}, e, r > 1 && `, ${r} días seguidos`)))),
     sec('Sin límite', el('div', { class: 'accesos' }, SIEMPRE.map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s))))),
-    el('p', { class: 'chica' }, 'En los seis de arriba también hay partidas libres. Lo que jugás queda en este dispositivo.'));
+    el('p', { class: 'chica' }, 'En los de arriba también hay partidas libres. Lo que jugás queda en este dispositivo.'));
 }
 

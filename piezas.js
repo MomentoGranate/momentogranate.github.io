@@ -53,8 +53,12 @@ export function hechos(p) {
 
 // Dónde va cada posición, de 0 a 100. Lanús ataca hacia arriba.
 const DONDE = { Arquero: [50, 91], 'Back derecho': [70, 75], 'Back izquierdo': [30, 75], 'Half derecho': [84, 55], 'Centrojás': [50, 57], 'Half izquierdo': [16, 55], 'Wing derecho': [89, 17], 'Delantero interior derecho': [70, 31], 'Delantero centro': [50, 13], 'Delantero interior izquierdo': [30, 31], 'Wing izquierdo': [11, 17], 'Lateral Derecho': [88, 69], 'Central derecho': [64, 76], 'Central izquierdo': [36, 76], 'Lateral Izquierdo': [12, 69], 'Defensor Central': [50, 77], 'Líbero': [50, 79], 'Volante Central': [50, 56], 'Volante interno derecho': [70, 48], 'Volante interno izquierdo': [30, 48], 'Volante Interno': [50, 48], 'Volante derecho': [88, 38], 'Volante izquierdo': [12, 38], 'Carrilero derecho': [89, 52], 'Carrilero izquierdo': [11, 52], 'Volante Ofensivo': [50, 33], Mediapunta: [50, 33], 'Extremo derecho': [87, 20], 'Extremo izquierdo': [13, 20], Extremo: [50, 20], 'Puntero derecho': [87, 20], Delantero: [50, 13], Defensor: [50, 74], Mediocampista: [50, 48] };
-export function cancha(p) {
+// Los once con su lugar: { a: aparición, x, y }. null si falta alguno.
+export function lugaresDe(p) {
   const tit = p.ap.filter((a) => a[1] === 0), con = tit.map((a) => [a, D.pos[a[7]]]); if (tit.length !== 11 || con.some(([, x]) => !DONDE[x])) return null;
-  const g = [...agrupar(con, (x) => x[1]).values()].flatMap((l) => l.map(([a, x], i) => { const [cx, y] = DONDE[x], paso = l.length > 3 ? 78 / (l.length - 1) : l.length === 3 ? 30 : 28; return { a, x: cx + (i - (l.length - 1) / 2) * paso, y }; }));
+  return [...agrupar(con, (x) => x[1]).values()].flatMap((l) => l.map(([a, x], i) => { const [cx, y] = DONDE[x], paso = l.length > 3 ? 78 / (l.length - 1) : l.length === 3 ? 30 : 28; return { a, x: cx + (i - (l.length - 1) / 2) * paso, y }; }));
+}
+export function cancha(p) {
+  const g = lugaresDe(p); if (!g) return null;
   return el('div', { class: 'cancha formada', role: 'group', 'aria-label': 'Formación de Lanús' }, g.map(({ a, x, y }) => { const j = typeof a[0] === 'number' ? D.J[a[0]] : { n: a[0] || 'Sin dato', foto: 0, k: 'j' }; return el(j.id ? 'a' : 'div', { href: j.id ? `#j/${j.id}` : null, class: 'lugar', 'aria-label': j.n, estilo: { left: `${Math.min(90, Math.max(10, x))}%`, top: `${y}%` } }, loHizo(p, a), mini(j), a[5] && el('small', {}, a[5]), el('b', {}, apellido(j.n, primeros()))); }));
 }

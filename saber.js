@@ -26,8 +26,8 @@ export function rasgos() {
   for (const x of D.DT) { const ps = x.ps.filter((p) => p.T.oficial); if (ps.length >= 60 && ps.at(-1).anio >= 1985) mas(`dt-${x.id}`, `Jugó con ${{ 'robert-carlos-mario-gomez': 'Mario Gómez' }[x.id] ?? apellido(x.n, primeros())} de técnico`, 'dt', new Set(ps.flatMap((p) => p.ap.filter((a) => a[1] !== 2 && typeof a[0] === 'number').map((a) => D.J[a[0]])))); }
   return (cache = r);
 }
-const conocido = (j) => j.t[C.pj] >= 40 && j.anios.at(-1) >= 1985;
-const rasgo = (id) => rasgos().find((x) => x.id === id);
+export const conocido = (j) => j.t[C.pj] >= 40 && j.anios.at(-1) >= 1985;
+export const rasgo = (id) => rasgos().find((x) => x.id === id);
 const cumplen = (a, b) => [...a.q].filter((j) => b.q.has(j)).sort((x, y) => y.t[C.pj] - x.t[C.pj]);
 
 // ---------- La grilla ----------
