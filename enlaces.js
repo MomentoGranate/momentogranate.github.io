@@ -7,6 +7,7 @@ export const CAMINOS = { j: 'jugador', r: 'rival', p: 'partido', dt: 'tecnico' }
 export function entrada() {
   const m = location.pathname.match(/^\/(jugador|rival|partido|tecnico)\/([^/]+)\/?$/);
   if (m) history.replaceState(null, '', `/${location.hash || `#${Object.keys(CAMINOS).find((k) => CAMINOS[k] === m[1])}/${m[2]}`}`);
+  else if (/^\/formacion\/?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash || '#formacion'}`);
   else if (/^\/pregunta\/?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash || '#pregunta'}`);
   else if (!/^\/(index\.html)?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash}`);
 }

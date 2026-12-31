@@ -1,6 +1,7 @@
-Letras que usa la app: Anton y Montserrat, de Google Fonts.
+Letras que usa la app: Anton, Montserrat y DM Serif Display, de Google Fonts.
 
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
