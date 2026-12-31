@@ -1,5 +1,5 @@
 // Lo que sale del Museo Granate: camisetas, presidentes, leyendas y jugadores de selección.
-import { el, poner, lista, plural, imagen, mini, miles, dec, delDia, norm } from './util.js';
+import { el, poner, lista, plural, imagen, mini, miles, dec, delDia, norm, esEquipo } from './util.js';
 import { D, C, P, balance, jugadoresEn, agrupar, etapa } from './datos.js';
 import { cab, sec, nada, estado, resumen, listado, deJug, pestanas, enlace, dato, barra, mas } from './vistas.js';
 import { filtrar } from './piezas.js';
@@ -23,7 +23,7 @@ export function camisetas(raiz) {
 }
 export function camiseta(raiz, id) {
   const c = D.C.find((x) => x.id === id); if (!c) return false; const ps = oficialesDe(c), js = jugadoresEn(ps), tit = [...new Set(ps.filter((p) => p.T.titulo === 'principal' || p.T.titulo === 'ascenso').map((p) => p.T))];
-  poner(raiz, el('div', { class: 'afiche sin prendaza' }, foto(c), el('div', { class: 'texto' }, el('span', { class: 'rotulo' }, c.marca || 'Sin dato de marca'), el('h1', { class: 'tit' }, c.n), c.detalle && norm(c.detalle) !== norm(c.tipo) && el('p', {}, c.detalle))), c.nota && el('p', { class: 'duda' }, el('b', {}, 'Verificar. '), c.nota, '.'),
+  poner(raiz, el('div', { class: 'afiche sin prendaza' }, foto(c), el('div', { class: 'texto' }, el('span', { class: 'rotulo' }, c.marca || 'Sin dato de marca'), el('h1', { class: 'tit' }, c.n), c.detalle && norm(c.detalle) !== norm(c.tipo) && el('p', {}, c.detalle))), esEquipo() && c.nota && el('p', { class: 'duda' }, el('b', {}, 'Verificar. '), c.nota, '.'),
     ps.length ? [resumen(balance(ps)), tit.length > 0 && sec('Con esta camiseta fue campeón', el('div', { class: 'estrellas' }, tit.map((t) => enlace(`#t/${t.id}`, [el('b', {}, t.anio), el('span', {}, t.n)], t.titulo)))), pestanas('camiseta', [['partidos', 'Partidos'], ['jugadores', 'Jugadores']], (v) => (v === 'partidos' ? listado(ps) : el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(js, 'g', 'goles', 10, true)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(js, 'pj', 'PJ', 10, true)))))] : nada(c.hasta > D.anio ? 'Todavía no se estrenó.' : 'El club no tiene partidos cargados con esta camiseta.'), el('p', { class: 'pie' }, 'Qué camiseta se usó en cada partido, según el Museo Granate.', c.hasta >= 2023 && c.desde <= 2025 && ' De 2023 a 2025 el club cargó muy pocos partidos: estos números están incompletos.'));
   return c.n;
 }

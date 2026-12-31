@@ -1,5 +1,5 @@
 // Mercado de pases: refuerzos y bajas de cada ventana desde 2005, con montos, contratos y fuente. Sale de mercado.csv.
-import { el, poner, dia, plural, lista, botones, imagen, mini, norm } from './util.js';
+import { el, poner, dia, plural, lista, botones, imagen, mini, norm, esEquipo } from './util.js';
 import { D } from './datos.js';
 import { cab, sec, nada, estado, enlace, cifra } from './vistas.js';
 import { telon } from './portadas.js';
@@ -21,7 +21,7 @@ function leer() {
 const escudo = (x) => (x.esc ? el('span', { class: 'mini esc', 'aria-hidden': 'true' }, el('img', { src: `medios/o/${x.esc}.webp`, alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() })) : x.R ? mini(x.R) : null);
 const precioDe = (x) => (x.usd ? [x.usd, x.monto ? `${euros(x.monto)} según Transfermarkt` : ''] : x.monto ? [euros(x.monto), 'según Transfermarkt'] : null);
 const nombre = (x) => (x.j ? enlace(`#j/${x.j.id}`, x.n) : x.n);
-const duda = (x) => x.duda && el('p', { class: 'aviso-pase' }, el('span', { class: 'sello duda' }, x.tipo === 'Sin dato' ? 'Completar' : 'Verificar'), ` ${x.duda}.`);
+const duda = (x) => esEquipo() && x.duda && el('p', { class: 'aviso-pase' }, el('span', { class: 'sello duda' }, x.tipo === 'Sin dato' ? 'Completar' : 'Verificar'), ` ${x.duda}.`);
 // El contrato: el que dice el pase o, si sigue en Lanús, el del plantel.
 const contrato = (x, ultimo) => {
   const pl = x.j?.pl, mes = (h) => h.split('-').slice(0, 2).reverse().join('/');
@@ -35,7 +35,7 @@ function ficha(x) {
   return el('li', { class: `fichaje ${x.alta ? 'llega' : 'sale'}` }, cara, el('div', { class: 'cuerpo' },
     el('h3', { class: 'tit' }, nombre(x)), el('p', { class: 'sub' }, [x.pu, x.edad > 0 && `${x.edad} años`].filter(Boolean).join(' · ')),
     el('p', { class: 'viaje' }, x.club ? [escudo(x), el('span', {}, el('small', {}, x.alta ? 'Llegó de' : 'Se fue a'), x.club)] : el('span', {}, x.tipo === 'Retiro' ? 'Dejó el fútbol' : 'Sin club informado')),
-    el('p', { class: 'cuanto' }, el('b', {}, p ? p[0] : x.tipo === 'Sin dato' ? 'Sin dato' : TIPO[x.tipo]), el('span', {}, p ? [TIPO[x.tipo], p[1]].filter(Boolean).join('. ').replace('. según', ', según') : x.tipo === 'Compra' || x.tipo === 'Venta' ? 'Monto no informado' : x.tipo === 'Sin dato' ? 'Falta saber cómo fue el pase' : '')),
+    el('p', { class: 'cuanto' }, el('b', {}, p ? p[0] : x.tipo === 'Sin dato' ? 'Sin dato' : TIPO[x.tipo]), el('span', {}, p ? [TIPO[x.tipo], p[1]].filter(Boolean).join('. ').replace('. según', ', según') : x.tipo === 'Compra' || x.tipo === 'Venta' ? 'Monto no informado' : x.tipo === 'Sin dato' ? 'No se informó cómo fue el pase' : '')),
     c && el('p', { class: 'firma' }, c), x.det && el('p', { class: 'sub' }, x.det), x.f && !/^Fin/.test(x.tipo) && el('p', { class: 'sub' }, dia(x.f)), duda(x)));
 }
 const corta = (x) => el('li', {}, el('div', { class: 'hito ex' }, x.cara ? mini(x.cara) : mini({ k: 'j', n: x.n, foto: 0 }), el('div', {}, el('div', { class: 'nom' }, nombre(x)), x.club && el('div', { class: 'ex-club' }, escudo(x), el('span', {}, x.club)), x.det && el('div', { class: 'sub' }, x.det), duda(x)), el('span')));

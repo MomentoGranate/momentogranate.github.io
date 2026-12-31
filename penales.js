@@ -22,7 +22,7 @@ export function tanda(p) {
   const van = [0, 0], tiro = ([, quien, r]) => el('li', { class: r === 'convertido' ? 'entro-p' : 'fuera-p' }, el('i', { role: 'img', 'aria-label': r }, r === 'convertido' ? '✓' : '×'), el('span', {}, nom(quien), r !== 'convertido' && el('small', {}, r === 'atajado' ? ' (atajado)' : ' (errado)')));
   for (const [q, , r] of l) if (r === 'convertido') van[q]++;
   const dif = p.pl !== null && (van[0] !== p.pl || van[1] !== p.pr);
-  return sec('La definición por penales', el('div', { class: 'tanda' }, (p.cond === 'V' ? [1, 0] : [0, 1]).map((q) => el('div', {}, el('h3', {}, q ? p.R.n : 'Lanús', ' ', el('b', {}, q ? p.pr : p.pl)), el('ol', {}, l.filter((x) => x[0] === q).map(tiro))))), dif && el('p', { class: 'duda' }, el('b', {}, 'Verificar. '), 'El detalle de la ficha del club no coincide con el resultado de la tanda.'));
+  return sec('La definición por penales', el('div', { class: 'tanda' }, (p.cond === 'V' ? [1, 0] : [0, 1]).map((q) => el('div', {}, el('h3', {}, q ? p.R.n : 'Lanús', ' ', el('b', {}, q ? p.pr : p.pl)), el('ol', {}, l.filter((x) => x[0] === q).map(tiro))))), dif && el('p', { class: 'chica' }, 'El detalle tiro por tiro es el que publica el club y no coincide con el resultado de la tanda.'));
 }
 export function penales(ps) {
   const l = enJuego(ps), def = ps.filter((p) => p.pl !== null && p.pr !== null), suyo = l.filter((x) => x.q === 0), ajeno = l.filter((x) => x.q === 1), n = (a, r) => a.filter((x) => x.r === r).length;
