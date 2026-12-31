@@ -828,3 +828,6 @@ button.enlace { all: unset; cursor: pointer; font-weight: 650; color: var(--gran
 /* Fuentes y privacidad */
 .texto-largo { max-width: 720px; } .texto-largo ul { padding-left: 20px; } .texto-largo li { margin: 0 0 10px; } .texto-largo .destaca { font-size: 18px; font-weight: 600; } .texto-largo a:not(.boton) { overflow-wrap: anywhere; }
 .de-donde { margin: 0 0 16px; } .de-donde > div { padding: 12px 0; border-top: 1px solid var(--linea); } .de-donde dt { font-weight: 700; } .de-donde dd { margin: 2px 0 0; color: var(--suave); } .borrar-todo { margin-top: 18px; }
+/* La cabecera que ya vino escrita en la página: al completarse la pantalla no se vuelve a animar */
+.sin-entrada .afiche *, .sin-entrada .ficha *, .liviana .afiche *, .liviana .ficha * { animation: none !important; } #pie:empty { display: none; }
+.luego.alto { min-height: 190px; display: grid; place-items: center; }

@@ -63,7 +63,7 @@ export function animar(raiz) {
   ojo?.disconnect(); if (quieto()) return;
   ojo = new IntersectionObserver((l) => { for (const { target: t, isIntersecting } of l) { if (!isIntersecting) continue; ojo.unobserve(t); if (t.tagName === 'B') numero(t); else { t.classList.add('vio'); setTimeout(() => t.classList.remove('mov', 'vio'), 1300); } } }, { threshold: 0.12 });
   for (const t of raiz.querySelectorAll(MOV)) { if (t.closest('.rival')) continue; const hijos = t.matches('.columnas') ? t.querySelectorAll('li') : t.children; [...hijos].slice(0, 40).forEach((h, i) => h.style.setProperty('--i', Math.min(i, 14))); t.classList.add('mov'); ojo.observe(t); }
-  for (const b of raiz.querySelectorAll('.cifra b, .trio b')) ojo.observe(b);
+  for (const b of raiz.querySelectorAll('.cifra b, .trio b')) if (!(document.body.classList.contains('sin-entrada') && b.closest('.afiche'))) ojo.observe(b); // la cabecera ya se estaba viendo
 }
 
 // Pasar de una pantalla a otra: la foto o el escudo que se tocó viaja hasta la portada de la ficha.

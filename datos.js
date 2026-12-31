@@ -1,5 +1,6 @@
 // Prepara los datos y hace todas las cuentas. Nada viene sumado de antes: sale de los partidos.
 import { norm } from './util.js';
+import { SUELTAS, juntar } from './partes.js';
 
 export let D = null;
 export let C = {};
@@ -18,8 +19,21 @@ export function fijarEra(v) {
   sumarTodo();
 }
 
+// Mientras falta la segunda parte de los datos (ver partes.js), falta es true. alCompletar(f) corre f cuando llega, o ya mismo si está todo.
+export let falta = false; let esperan = [];
+export const alCompletar = (f) => { if (falta) esperan.push(f); else f(); };
+// La ficha de un partido trae lo suyo en la propia página, así no espera al resto.
+export function completarUno(p, [g, t, e]) { if (p.entero) return; p.goles = juntar(p.goles, g); p.tarj = juntar(p.tarj, t); p.est = e || null; p.entero = true; }
+// Suma la segunda parte sin rehacer nada: los partidos y jugadores siguen siendo los mismos objetos. D se renueva para que se olviden las cuentas guardadas.
+export function completar(resto) {
+  if (!falta) return;
+  resto.p.forEach(([g, t, e], i) => { const p = P[i]; if (p.entero) return; p.goles = juntar(p.goles, g); p.tarj = juntar(p.tarj, t); p.est = e || null; });
+  resto.fuera.forEach((f, i) => { D.J[i].fuera = f || []; });
+  D = { ...D }; for (const k of SUELTAS) D[k] = resto[k];
+  falta = false; const l = esperan; esperan = []; for (const f of l) f();
+}
 export function preparar(d) {
-  era = 'todo';
+  era = 'todo'; falta = !!d.parte; esperan = [];
   D = d; C = Object.fromEntries(d.campos.map((c, i) => [c, i]));
   D.anio = +d.ultimoPartido.slice(0, 4);
   D.T = d.torneos.map(([n, anio, cat, era, id, tipo, resultado, campania, titulo], i) => ({ i, id, n, anio, oficial: cat === 'Oficial', cat, era, tipo, resultado, campania: campania.replace(/\(([^()]*?) ?\(([^()]*)\)\)/g, '($1, $2)'), titulo, fam: cat === 'Oficial' ? familia(n, tipo) : '', ps: [] }));

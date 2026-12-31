@@ -2,13 +2,12 @@ import { el, poner, esEquipo, fijarEquipo } from './util.js';
 import { aviso } from './anuncios.js';
 import { entrada } from './enlaces.js';
 import { contar } from './visitas.js';
-import { equipo } from './equipo.js';
 import { pregunta } from './pregunta.js';
-import { fuentes } from './fuentes.js';
 import { temporadas } from './temporadas.js';
 import { lugar } from './puestos.js';
 import { armarSitio, marcarSitio, animar, pasar } from './sitio.js';
-import { D, preparar, era, fijarEra } from './datos.js';
+import { D, P, preparar, completar, completarUno, falta, alCompletar, era, fijarEra } from './datos.js';
+import { unir } from './partes.js';
 import { traerOtros } from './otros.js';
 import * as V from './vistas.js';
 import * as X from './extras.js';
@@ -16,36 +15,32 @@ import { rendimiento } from './rendimiento.js';
 import { torneos27 } from './temporada27.js';
 import { goles } from './goles.js';
 import { anio } from './anio.js';
-import { exLanus } from './exlanus.js';
-import { mercado } from './mercado.js';
-import { taller } from './taller.js';
-import { zocalos } from './zocalos.js';
 import { arrancar as numerosVivos } from './envivo.js';
-import { trivia, once, desafio } from './juegos.js';
 import { sala } from './mesa.js';
-import { grilla, masomenos, conexiones } from './saber.js';
-import { impostor } from './impostor.js';
-import { album } from './album.js';
-import { armalo } from './armalo.js';
-import { oncetapado, quiensoy, bingo } from './masjuegos.js';
-import { micarrera } from './micarrera.js';
 import { temporadaActual } from './meses.js';
 import { camisetas, camiseta, presidentes, glorias } from './museo.js';
+
+// Pantallas con código propio, que se baja recién al entrar. archivo dice cuál.
+const cargados = {}, tarde = (archivo, nombre) => Object.assign((r, id) => cargados[archivo][nombre](r, id), { archivo });
+const equipo = tarde('equipo', 'equipo'), fuentes = tarde('fuentes', 'fuentes'), exLanus = tarde('exlanus', 'exLanus'), mercado = tarde('mercado', 'mercado'), taller = tarde('taller', 'taller'), zocalos = tarde('zocalos', 'zocalos'), trivia = tarde('juegos', 'trivia'), once = tarde('juegos', 'once'), desafio = tarde('juegos', 'desafio'), grilla = tarde('saber', 'grilla'), masomenos = tarde('saber', 'masomenos'), conexiones = tarde('saber', 'conexiones'), impostor = tarde('impostor', 'impostor'), album = tarde('album', 'album'), armalo = tarde('armalo', 'armalo'), oncetapado = tarde('masjuegos', 'oncetapado'), quiensoy = tarde('masjuegos', 'quiensoy'), bingo = tarde('masjuegos', 'bingo'), micarrera = tarde('micarrera', 'micarrera');
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista');
 
 // ---------- Datos: se guardan en el dispositivo para abrir sin señal ----------
-const CACHE = 'mg-datos', ARCHIVO = 'datos.json';
-const local = async () => { const r = await (await caches.open(CACHE)).match(ARCHIVO); return r ? r.text() : null; };
-const guardarLocal = async (t) => (await caches.open(CACHE)).put(ARCHIVO, new Response(t));
-async function deRed() {
-  const p = window.mgDatos; window.mgDatos = null; // lo que ya pidió pronto.js al abrir
-  if (p) { let f; try { return await Promise.race([p, new Promise((_, no) => { f = setTimeout(() => no(new Error('tarda')), 40000); })]); } catch { /* se pide de nuevo */ } finally { clearTimeout(f); } }
-  const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
-  try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
+// Vienen en dos partes (ver partes.js). La primera vez se arranca con la primera; después, siempre con todo lo guardado.
+const CACHE = 'mg-datos', BASE = 'datos.json', RESTO = 'resto.json';
+const local = async () => { const c = await caches.open(CACHE), [a, b] = await Promise.all([BASE, RESTO].map(async (k) => (await c.match(k))?.text())); return a ? { a, b } : null; };
+const guardarLocal = async (a, b) => { const c = await caches.open(CACHE); if (b) await c.put(RESTO, new Response(b)); await c.put(BASE, new Response(a)); };
+async function deRed(que, url = que) {
+  const p = window.mgPartes?.[que]; if (p) delete window.mgPartes[que]; // lo que ya pidió pronto.js al abrir
+  if (p) { let f; try { return await Promise.race([p, new Promise((_, no) => { f = setTimeout(() => no(new Error('tarda')), 60000); })]); } catch { /* se pide de nuevo */ } finally { clearTimeout(f); } }
+  const corte = new AbortController(), t = setTimeout(() => corte.abort(), 60000);
+  try { const r = await fetch(url, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
-const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 7 ? d : null; } catch { return null; } };
+const leerParte = (t) => { try { return JSON.parse(t); } catch { return null; } };
+const sirve = (t) => { const d = leerParte(t); return d && [7, 8].includes(d.version) ? d : null; }; // la 7 venía entera
+const entero = (d, r) => (!d?.parte ? d : r?.sello === d.sello ? unir(d, r) : null);
 
 // ---------- Secciones ----------
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
@@ -93,11 +88,27 @@ const selector = () => el('div', { class: `epoca ${era}`, role: 'group', 'aria-l
 
 entrada();
 const alturas = new Map(); let donde = null, pasos = 0, armado = false, seccionActual = '#inicio';
+// Las que salen igual con la primera parte de los datos: se comprobó una por una. Las demás esperan a que llegue todo.
+const LIGERAS = new Set(['inicio', 'jugadores', 'plantel', 'rivales', 'tecnicos', 'arbitros', 'estadios', 'torneos', 'titulos', 'partidos', 'historia', 'hitos', 'torneos27', 'camisetas', 'presidentes', 'glorias', 'pregunta', 'fuentes', 'equipo', 'menu', 'mg', 'j', 'r', 'dt', 'a', 'e', 'clasico', 'lugar']);
+let esperando = false, fallo = false; const cargando = () => el('div', { class: 'hoja' }, el('p', { class: 'nada', role: 'status' }, 'Cargando…'));
+const armada = (l, clave) => l.classList.contains(`h-${clave}`); // la cabecera que ya vino escrita es la de esta pantalla
 function ruta() {
-  if (!D) return;
+  if (!D) return; window.mgLista = true;
   if (!armado) { armado = true; armarSitio(() => (pasos > 0 ? history.back() : (location.hash = seccionActual))); }
   document.body.classList.add('activa');
   const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); document.body.classList.toggle('panel', location.hash === '#zocalos/aire'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
+  const liviana = vista.querySelector('.liviana'); document.body.classList.toggle('sin-entrada', !!liviana);
+  const suyo = falta && clave === 'p' && liviana?.dataset.resto, este = suyo && P.find((x) => x.id === decodeURIComponent(id)); if (este) completarUno(este, JSON.parse(suyo));
+  if (falta && !LIGERAS.has(clave) && !este?.entero) {
+    if (fallo) { fallo = false; sinDatos(); return; }
+     if (fn.archivo) import(`./${fn.archivo}.js`).catch(() => {}); // se va bajando mientras llegan los datos
+    if (!liviana || !armada(liviana, clave)) poner(vista, cargando()); if (!esperando) { esperando = true; alCompletar(() => { esperando = false; ruta(); }); } marcarSitio(seccion, id !== undefined); return; }
+  if (fn.archivo && !cargados[fn.archivo]) {
+    poner(vista, cargando()); marcarSitio(seccion, id !== undefined);
+    import(`./${fn.archivo}.js`).then((m) => { cargados[fn.archivo] = m; if ((location.hash.slice(1) || 'inicio').split('/')[0] === clave) ruta(); }).catch((e) => { console.error(e); if ((location.hash.slice(1) || 'inicio').split('/')[0] === clave) sinDatos('No se pudo abrir. Revisá la señal.'); });
+    return;
+  }
+  const escrito = clave === 'inicio' && liviana?.querySelector('#buscar'), foco = escrito && document.activeElement === escrito; if (escrito?.value) V.estado('buscar', { q: '' }).q = escrito.value;
   const conEpoca = CON_EPOCA.has(clave); fijarEra(conEpoca && EPOCAS.some((x) => x[0] === epoca) ? epoca : 'todo');
   const raiz = el('div', { class: `hoja h-${clave}` }), nombre = fn(raiz, id && decodeURIComponent(id));
   if (nombre === false) { location.replace('#inicio'); return; }
@@ -105,7 +116,7 @@ function ruta() {
   const cat = categoria(seccion);
   const tira = raiz.firstElementChild?.matches('.cab') ? raiz.firstElementChild : null, sub = id === undefined && cat?.[3] && cat[0] !== '#taller' && subnav(cat, seccion);
   if (tira) { if (conEpoca) tira.append(selector()); if (sub) tira.after(sub); }
-  poner(vista, !tira && conEpoca && selector(), !tira && sub, raiz); animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
+  poner(vista, !tira && conEpoca && selector(), !tira && sub, raiz); if (foco) { const c = vista.querySelector('#buscar'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); } animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
   const titulo = typeof nombre === 'string' ? nombre : nombreDe(seccion);
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
   contar(clave === 'inicio' ? 'Inicio' : titulo);
@@ -123,18 +134,21 @@ addEventListener('hashchange', () => {
 });
 history.scrollRestoration = 'manual';
 
-function sinDatos() {
-  poner(vista, el('div', { class: 'carga' }, el('img', { src: 'logo-chico.webp', alt: 'Momento Granate', width: 220 }), el('p', {}, 'La primera vez hace falta señal para bajar los datos.'), el('button', { type: 'button', onclick: () => location.reload() }, 'Probar de nuevo')));
+function sinDatos(texto = 'La primera vez hace falta señal para bajar los datos.') {
+  poner(vista, el('div', { class: 'carga' }, el('img', { src: 'logo-chico.webp', alt: 'Momento Granate', width: 220 }), el('p', {}, texto), el('button', { type: 'button', onclick: () => location.reload() }, 'Probar de nuevo')));
 }
 const cartel = (t) => { if (nueva) return; const c = $('#cartel'); c.textContent = t; c.hidden = false; setTimeout(() => { c.hidden = true; }, 3500); };
-async function actualizar(actual) {
-  let t; try { t = await deRed(); } catch { return; } // sin señal: sigue con lo guardado
-  if (t === actual && D) return;
-  const d = sirve(t); if (!d) return;
-  const y = scrollY; preparar(d); if (document.activeElement?.tagName !== 'INPUT') { ruta(); scrollTo(0, y); }
-  await guardarLocal(t).catch(console.error);
+async function actualizar(tengo) {
+  let a; try { a = await deRed(BASE); } catch { return; } // sin señal: sigue con lo guardado
+  if (tengo && a === tengo.a && D && !falta) return;
+  const d = sirve(a); if (!d) return;
+  if (!D) { preparar(d); ruta(); donde = location.hash; numerosVivos(); }
+  let b = null, r = null;
+  if (d.parte) { try { b = await deRed(RESTO, `${RESTO}?v=${d.sello}`); r = leerParte(b); if (r?.sello !== d.sello) throw new Error('No es del mismo día'); } catch { if (esperando) sinDatos(); else fallo = true; return; } }
+  if (falta && D.sello === d.sello) completar(r); else { const y = scrollY; preparar(entero(d, r)); if (document.activeElement?.tagName !== 'INPUT') { ruta(); scrollTo(0, y); } }
+  await guardarLocal(a, b).catch(console.error);
   navigator.storage?.persist?.();
-  if (actual) cartel('Datos actualizados');
+  if (tengo) cartel('Datos actualizados');
 }
 
 // ---------- Versión nueva de la app ----------
@@ -155,11 +169,10 @@ setInterval(() => { if (document.visibilityState === 'visible') buscarVersion();
 const guardarApp = () => sw?.register('sw.js', { updateViaCache: 'none' }).then((x) => { registro = x; }).catch(console.error);
 async function arrancar() {
   if (habia) guardarApp(); // en la primera visita se guarda después de mostrar, para que no compita con los datos
-  const t = await local().catch(() => null), d = t && sirve(t);
-  if (d) { preparar(d); ruta(); donde = location.hash; }
+  const t = await local().catch(() => null), d = t && entero(sirve(t.a), leerParte(t.b));
+  if (d) { preparar(d); ruta(); donde = location.hash; numerosVivos(); }
   await actualizar(t);
   donde = location.hash;
-  numerosVivos();
   if (!habia) setTimeout(guardarApp, D ? 2500 : 0);
   if (!D) sinDatos(); else setTimeout(traerOtros, 6000); // queda guardado para usarlo sin señal
 }

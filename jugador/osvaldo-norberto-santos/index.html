@@ -30,10 +30,10 @@
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="juegos.css">
 </head>
-<body>
+<body class="activa">
 <noscript><h1>Osvaldo Norberto Santos en Lanús</h1><p>105 partidos y 29 vallas invictas en partidos oficiales. 1972 a 1974 y 1985 a 1986.</p></noscript>
-<header id="cabecera"></header>
-<main id="vista"><div class="carga"><img src="logo-chico.webp" alt="Momento Granate" width="220"><p>Cargando…</p></div></main>
+<header id="cabecera"><div class="dentro"><a href="#inicio" class="nombre" aria-label="Momento Granate, ir al inicio"><img src="logo.png" alt="" width="40"><span class="tit">Momento Granate</span></a><nav class="arriba" aria-label="Secciones"><div><a href="#juegos" data-h="#juegos" class="con-sub">Juegos</a></div><div><a href="#proximo" data-h="#proximo" class="con-sub">Temporada</a></div><div><a href="#plantel" data-h="#plantel" class="con-sub">Jugadores</a></div><div><a href="#partidos" data-h="#partidos" class="con-sub">Partidos</a></div><div><a href="#historia" data-h="#historia" class="con-sub">Historia</a></div><div><a href="#mg" data-h="#mg" class="con-sub">Nosotros</a></div></nav><button class="redondo lupa" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.300 15.300 20.500 20.500"></path></svg></button><button class="redondo hambur" type="button" aria-label="Abrir el menú"><svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M4 6.500h16M4 12h16M4 17.500h16"></path></svg></button></div></header>
+<main id="vista"><div class="hoja h-j liviana"><div class="afiche con-foto  "><div class="retrato"><img src="medios/j/osvaldo-norberto-santos.webp" alt="" decoding="async"></div><div class="texto"><h1 class="tit">Osvaldo Norberto Santos</h1><p>Arquero · 1972 a 1974 y 1985 a 1986</p><div class="cifras"><div class="cifra "><b>105</b><span>partidos</span></div><div class="cifra "><b>139</b><span>goles recibidos</span></div><div class="cifra "><b>29</b><span>vallas invictas</span></div><div class="cifra "><b>103</b><span>de titular</span></div></div></div></div><p class="nada">Cargando…</p></div></main>
 <footer id="pie"></footer>
 <div id="cartel" role="status" aria-live="polite" hidden></div>
 <link rel="modulepreload" fetchpriority="low" href="app.js">
@@ -42,10 +42,11 @@
 <link rel="modulepreload" fetchpriority="low" href="anuncios.js">
 <link rel="modulepreload" fetchpriority="low" href="enlaces.js">
 <link rel="modulepreload" fetchpriority="low" href="visitas.js">
-<link rel="modulepreload" fetchpriority="low" href="equipo.js">
+<link rel="modulepreload" fetchpriority="low" href="pregunta.js">
+<link rel="modulepreload" fetchpriority="low" href="datos.js">
+<link rel="modulepreload" fetchpriority="low" href="partes.js">
 <link rel="modulepreload" fetchpriority="low" href="vistas.js">
 <link rel="modulepreload" fetchpriority="low" href="ficha.js">
-<link rel="modulepreload" fetchpriority="low" href="datos.js">
 <link rel="modulepreload" fetchpriority="low" href="tramos.js">
 <link rel="modulepreload" fetchpriority="low" href="penales.js">
 <link rel="modulepreload" fetchpriority="low" href="momentos.js">
@@ -56,7 +57,9 @@
 <link rel="modulepreload" fetchpriority="low" href="porpartido.js">
 <link rel="modulepreload" fetchpriority="low" href="detalle.js">
 <link rel="modulepreload" fetchpriority="low" href="tabla.js">
-<link rel="modulepreload" fetchpriority="low" href="pregunta.js">
+<link rel="modulepreload" fetchpriority="low" href="fotos.js">
+<link rel="modulepreload" fetchpriority="low" href="efemerides.js">
+<link rel="modulepreload" fetchpriority="low" href="compartir.js">
 <link rel="modulepreload" fetchpriority="low" href="extras.js">
 <link rel="modulepreload" fetchpriority="low" href="temporadas.js">
 <link rel="modulepreload" fetchpriority="low" href="diapartido.js">
@@ -64,38 +67,20 @@
 <link rel="modulepreload" fetchpriority="low" href="claves.js">
 <link rel="modulepreload" fetchpriority="low" href="goles.js">
 <link rel="modulepreload" fetchpriority="low" href="museo.js">
-<link rel="modulepreload" fetchpriority="low" href="compartir.js">
 <link rel="modulepreload" fetchpriority="low" href="portadas.js">
 <link rel="modulepreload" fetchpriority="low" href="temporada27.js">
 <link rel="modulepreload" fetchpriority="low" href="otros.js">
 <link rel="modulepreload" fetchpriority="low" href="meses.js">
 <link rel="modulepreload" fetchpriority="low" href="canales.js">
-<link rel="modulepreload" fetchpriority="low" href="efemerides.js">
+<link rel="modulepreload" fetchpriority="low" href="estadisticas.js">
+<link rel="modulepreload" fetchpriority="low" href="agenda.js">
 <link rel="modulepreload" fetchpriority="low" href="mesa.js">
 <link rel="modulepreload" fetchpriority="low" href="arte.js">
 <link rel="modulepreload" fetchpriority="low" href="premios.js">
-<link rel="modulepreload" fetchpriority="low" href="fotos.js">
-<link rel="modulepreload" fetchpriority="low" href="estadisticas.js">
-<link rel="modulepreload" fetchpriority="low" href="taller.js">
-<link rel="modulepreload" fetchpriority="low" href="contador.js">
 <link rel="modulepreload" fetchpriority="low" href="rendimiento.js">
 <link rel="modulepreload" fetchpriority="low" href="lideres.js">
-<link rel="modulepreload" fetchpriority="low" href="fuentes.js">
 <link rel="modulepreload" fetchpriority="low" href="sitio.js">
 <link rel="modulepreload" fetchpriority="low" href="anio.js">
-<link rel="modulepreload" fetchpriority="low" href="exlanus.js">
-<link rel="modulepreload" fetchpriority="low" href="mercado.js">
-<link rel="modulepreload" fetchpriority="low" href="zocalos.js">
-<link rel="modulepreload" fetchpriority="low" href="juegos.js">
-<link rel="modulepreload" fetchpriority="low" href="saber.js">
-<link rel="modulepreload" fetchpriority="low" href="armalo.js">
-<link rel="modulepreload" fetchpriority="low" href="partidito.js">
-<link rel="modulepreload" fetchpriority="low" href="impostor.js">
-<link rel="modulepreload" fetchpriority="low" href="album.js">
-<link rel="modulepreload" fetchpriority="low" href="masjuegos.js">
-<link rel="modulepreload" fetchpriority="low" href="micarrera.js">
-<link rel="modulepreload" fetchpriority="low" href="consignas.js">
-<link rel="modulepreload" fetchpriority="low" href="trofeos.js">
 <script type="module" src="app.js"></script>
 </body>
 </html>
