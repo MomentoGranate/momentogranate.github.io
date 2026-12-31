@@ -10,9 +10,9 @@ const EQUIPO = [
   { id: 'lucas-buceta', n: 'Lucas', a: 'Buceta', r: 'Comentarista', t: 'Analiza cada partido en YouTube y participa de los programas.', f: 1 },
   { id: 'andres-damico', n: 'Marroco', a: 'Damico', r: 'Previa y entretiempo', t: 'Está en las transmisiones, los programas y la zona mixta.', f: 1 },
   { id: 'astor-carballo', n: 'Astor', a: 'Carballo Luchetti', r: 'Diseño, redes y transmisiones', t: 'Opera los vivos, maneja las redes y hace campo de juego.', f: 1 },
-  { id: 'sebastian-de-ferrari', n: 'Sebastián', a: 'De Ferrari', r: 'Fotografía' },
-  { id: 'juan-pedro-gambande', n: 'Juan Pedro', a: 'Gambandé', r: 'Especialista en básquet' },
-  { id: 'alon-tapia-diaz', n: 'Alon', a: 'Tapia Díaz', r: 'Edición de videos' },
+  { id: 'sebastian-de-ferrari', n: 'Sebastián', a: 'De Ferrari', r: 'Fotografía', f: 1 },
+  { id: 'juan-pedro-gambande', n: 'Juan Pedro', a: 'Gambandé', r: 'Especialista en básquet', f: 1 },
+  { id: 'alon-tapia-diaz', n: 'Alon', a: 'Tapia Díaz', r: 'Edición de videos', f: 1 },
 ];
 export function equipo(raiz) {
   poner(raiz, cab('El equipo', 'Los que hacen Momento Granate'), el('ul', { class: 'elenco' }, EQUIPO.map((x) => el('li', { class: x.f ? '' : 'sin-foto' },
