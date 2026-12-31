@@ -812,3 +812,4 @@ button.enlace { all: unset; cursor: pointer; font-weight: 650; color: var(--gran
 .contacto { display: grid; gap: 14px; } .contacto > div { background: var(--papel); border-top: 4px solid var(--granate); padding: 16px 18px 20px; } .contacto h3 { margin: 0; font-size: 24px; color: var(--granate); } .contacto p { margin: 8px 0 14px; } @media (min-width: 620px) { .contacto { grid-template-columns: 1fr 1fr; } }
 .pie-contacto { display: flex; flex-wrap: wrap; gap: 4px 18px; } .pie-contacto a { color: #fff; font-weight: 700; padding: 6px 0; }
 .para-copiar { position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px; }
+.cedido .destino { grid-column: 1 / -1; margin: 0; } .tramo-c { margin: 34px 0 -6px; }

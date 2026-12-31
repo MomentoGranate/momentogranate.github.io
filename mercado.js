@@ -26,7 +26,7 @@ const duda = (x) => x.duda && el('p', { class: 'aviso-pase' }, el('span', { clas
 const contrato = (x, ultimo) => {
   const pl = x.j?.pl, mes = (h) => h.split('-').slice(0, 2).reverse().join('/');
   if (x.tipo === 'Préstamo') return x.hasta ? `Préstamo hasta el ${dia(x.hasta)}` : '';
-  if (x.alta && ultimo && pl?.hasta && ['plantel', 'cedido'].includes(pl.sit)) return `Contrato hasta ${pl.hasta}${pl.conf ? ' (a confirmar)' : ''}`;
+  if (x.alta && ultimo && pl?.hasta && ['plantel', 'cedido', 'vuelve'].includes(pl.sit)) return `Contrato hasta ${pl.hasta}${pl.conf ? ' (a confirmar)' : ''}`;
   return x.hasta ? `Contrato hasta ${mes(x.hasta)}` : '';
 };
 function ficha(x) {
