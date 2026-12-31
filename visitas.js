@@ -1,7 +1,7 @@
 // Cuenta cuántas veces se abre cada pantalla, sin cookies ni datos personales, con GoatCounter (gratis).
-// Para prenderlo: crear la cuenta en goatcounter.com y poner acá el código elegido (lo que va antes de .goatcounter.com). Vacío, no cuenta ni manda nada.
+// Los números se ven en momentogranate.goatcounter.com. Con CODIGO vacío no cuenta ni manda nada.
 import { esEquipo } from './util.js';
-const CODIGO = '';
+const CODIGO = 'momentogranate';
 let anterior = null;
 export function contar(titulo) {
   const h = location.hash.slice(1) || 'inicio';
