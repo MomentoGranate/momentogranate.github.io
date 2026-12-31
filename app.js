@@ -3,6 +3,8 @@ import { aviso } from './anuncios.js';
 import { entrada } from './enlaces.js';
 import { contar } from './visitas.js';
 import { equipo } from './equipo.js';
+import { pregunta } from './pregunta.js';
+import { fuentes } from './fuentes.js';
 import { temporadas } from './temporadas.js';
 import { lugar } from './puestos.js';
 import { armarSitio, marcarSitio, animar, pasar } from './sitio.js';
@@ -47,12 +49,12 @@ const sirve = (t) => { try { const d = JSON.parse(t); return d.version === 7 ? d
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
-  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
+  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Plantel y contratos', 'Vencimientos, disponibles y cedidos'],
   ['#mercado', 'Mercado de pases', 'Refuerzos, bajas y montos de cada mercado'],
   ['#noticias', 'Noticias', 'Medios partidarios y nacionales'],
-  ['#mg', 'Nosotros', 'Transmisiones, programas y quiénes somos', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo']]],
+  ['#mg', 'Nosotros', 'Transmisiones, programas y quiénes somos', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ['#fuentes', 'Fuentes y privacidad']]],
 ]], ['Lanús', [
   ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús y sus números', [['#jugadores', 'Jugadores'], ['#rendimiento', 'Rendimiento'], ['#glorias', 'Glorias'], ['#exlanus', 'Los ex hoy']]],
   ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video']]],
@@ -76,7 +78,7 @@ const RUTAS = {
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'], zocalos: [zocalos, '#zocalos'],
   lugar: [lugar, '#records'], temporadas: [temporadas, '#temporadas'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS.filter((g) => g[0] !== 'Equipo' || esEquipo()).map(([g, l]) => [g, l.filter((x) => x[0] !== '#noticias' || esEquipo())])), '#menu'],
-  juegos: [sala, '#juegos'], armalo: [armalo, '#armalo'], micarrera: [micarrera, '#micarrera'], grilla: [grilla, '#grilla'], masomenos: [masomenos, '#masomenos'], conexiones: [conexiones, '#conexiones'], oncetapado: [oncetapado, '#oncetapado'], quiensoy: [quiensoy, '#quiensoy'], bingo: [bingo, '#bingo'], impostor: [impostor, '#impostor'],
+  juegos: [sala, '#juegos'], pregunta: [pregunta, '#pregunta'], fuentes: [fuentes, '#fuentes'], armalo: [armalo, '#armalo'], micarrera: [micarrera, '#micarrera'], grilla: [grilla, '#grilla'], masomenos: [masomenos, '#masomenos'], conexiones: [conexiones, '#conexiones'], oncetapado: [oncetapado, '#oncetapado'], quiensoy: [quiensoy, '#quiensoy'], bingo: [bingo, '#bingo'], impostor: [impostor, '#impostor'],
   duelo: [X.duelo, '#duelo'], album: [album, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
   proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], equipo: [equipo, '#equipo'], noticias: [(r) => (esEquipo() ? X.noticias(r) : false), '#noticias'],

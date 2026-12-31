@@ -7,13 +7,15 @@ export const CAMINOS = { j: 'jugador', r: 'rival', p: 'partido', dt: 'tecnico' }
 export function entrada() {
   const m = location.pathname.match(/^\/(jugador|rival|partido|tecnico)\/([^/]+)\/?$/);
   if (m) history.replaceState(null, '', `/${location.hash || `#${Object.keys(CAMINOS).find((k) => CAMINOS[k] === m[1])}/${m[2]}`}`);
+  else if (/^\/pregunta\/?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash || '#pregunta'}`);
   else if (!/^\/(index\.html)?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash}`);
 }
-export const compartirFicha = (letra, id, titulo) => el('button', { class: 'boton', type: 'button', onclick: async (e) => {
-  const b = e.currentTarget, url = `${SITIO_WEB}/${CAMINOS[letra]}/${encodeURIComponent(id)}/`;
+export const compartirFicha = (letra, id, titulo) => compartirEnlace(`${SITIO_WEB}/${CAMINOS[letra]}/${encodeURIComponent(id)}/`, titulo);
+export const compartirEnlace = (url, titulo, clase = 'boton', texto = 'Compartir') => el('button', { class: clase, type: 'button', onclick: async (e) => {
+  const b = e.currentTarget;
   if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { await navigator.share({ title: titulo, url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
   let ok = true; try { await navigator.clipboard.writeText(url); } catch { const t = el('textarea', { readonly: true, class: 'para-copiar' }); t.value = url; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
   b.textContent = ok ? 'Enlace copiado' : 'No se pudo copiar';
-  setTimeout(() => { b.textContent = 'Compartir'; }, 2200);
-} }, 'Compartir');
+  setTimeout(() => { b.textContent = texto; }, 2200);
+} }, texto);
 export const escribir = (texto, asunto, clase) => el('a', { href: `mailto:${CORREO}?subject=${encodeURIComponent(asunto)}`, class: clase }, texto);

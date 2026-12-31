@@ -99,6 +99,18 @@ export const enviarPng = async (c, nombre) => { const b = await new Promise((r) 
 
 // ---------- Resultado de un juego: número gigante y, si hay, los cuadraditos (no cuentan las respuestas) ----------
 const TONO = { v: '#2FA56A', a: '#FFAC33', r: '#C0392B', g: '#ffffff55', b: '#3C7DC4', m: '#9A62B8' };
+// La pregunta del día. En la historia queda libre arriba y abajo lo que tapa Instagram, y un lugar para pegar el enlace.
+export async function placaPregunta(formato, q, conRespuesta) {
+  const [, W, H] = FORMATOS[formato], [c, x] = await base(W, H), alta = H > 1400, M = 90, A = W - M * 2, T = '"Montserrat", system-ui, sans-serif'; await Promise.all([document.fonts.load('800 60px "Montserrat"'), document.fonts.load('80px "Anton"')]).catch(() => {});
+  const texto = (t, peso, px, Y, color, { izq = M, ancho = A, alto = 1.2, min = 34, max = 9 } = {}) => { let l; do { x.font = `${peso} ${px}px ${T}`; l = partir(x, t, ancho); if (l.length <= max) break; px -= 3; } while (px > min); x.fillStyle = color; x.textAlign = 'left'; x.textBaseline = 'top'; l.forEach((s, i) => x.fillText(s, izq, Y + i * px * alto)); return Y + l.length * px * alto; };
+  let y = alta ? 270 : 80; y = letra(x, conRespuesta ? 'La respuesta' : 'La pregunta del día', 58, M, y, { color: '#FFAC33', ancho: A, max: 1 }) + 34;
+  y = texto(q.t.replace('¿Quién es?', '¿Quién\u00a0es?'), 700, q.t.length > 120 ? 54 : q.t.length > 70 ? 62 : 74, y, '#fff', { max: 7 }) + (q.d ? 12 : 0); if (q.d) y = texto(q.d, 500, 34, y, '#F3E3E5', { max: 2 });
+  y += alta ? 60 : 38; const paso = alta ? 122 : 106;
+  q.op.forEach((o, i) => { const si = i === q.ok, Y = y + i * paso; x.globalAlpha = conRespuesta && !si ? 0.42 : 1; x.fillStyle = '#ffffff45'; x.fillRect(M, Y, A, 2); letra(x, 'ABCD'[i], 52, M, Y + 34, { color: '#FFAC33', max: 1 }); texto(o, conRespuesta && si ? 800 : 600, 46, Y + 34, conRespuesta && si ? '#FFAC33' : '#fff', { izq: M + 80, ancho: A - 80, max: 1, min: 26 }); x.globalAlpha = 1; });
+  y += paso * 4; x.fillStyle = '#ffffff45'; x.fillRect(M, y, A, 2); if (conRespuesta) texto(q.x, 500, 34, y + 30, '#fff', { ancho: A - 230, max: alta ? 6 : 5, min: 24 });
+  const l = await cargar('logo-nombre.png'), an = alta ? 210 : 170; if (l) { const al = (an * l.height) / l.width, Y = H - (alta ? 250 : 60) - al; x.drawImage(l, W - M - an, Y, an, al); if (!alta) texto('momentogranate.github.io/pregunta', 600, 28, Y + al - 36, '#F3E3E5', { ancho: 640, max: 1 }); }
+  return c;
+}
 export async function placaJuego(titulo, numero, texto, cuadros = [], filas = []) {
   const [c, x] = await base(1080, 1350); letra(x, titulo.toUpperCase(), 54, 60, 70, { color: '#FFAC33', max: 2 });
   let y = letra(x, numero.toUpperCase(), numero.length > 14 ? 120 : numero.length > 7 ? 170 : 300, 60, 200, { max: 2 }); y = letra(x, texto, 56, 60, y + 20, { max: 4, alto: 1.15 }) + 40;
