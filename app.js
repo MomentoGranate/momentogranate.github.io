@@ -51,17 +51,14 @@ const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
   ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
-  ['#plantel', 'Plantel y contratos', 'Vencimientos, disponibles y cedidos'],
-  ['#mercado', 'Mercado de pases', 'Refuerzos, bajas y montos de cada mercado'],
+  ['#plantel', 'Jugadores', 'El plantel, el mercado y todos los que pasaron por Lanús', [['#plantel', 'Plantel'], ['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#mercado', 'Mercado de pases'], ['#exlanus', 'Los ex hoy'], ['#glorias', 'Glorias']]],
   ['#noticias', 'Noticias', 'Medios partidarios y nacionales'],
   ['#mg', 'Nosotros', 'Transmisiones, programas y quiénes somos', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ['#fuentes', 'Fuentes y privacidad']]],
 ]], ['Lanús', [
-  ['#jugadores', 'Jugadores', 'Los que pasaron por Lanús y sus números', [['#jugadores', 'Jugadores'], ['#rendimiento', 'Rendimiento'], ['#glorias', 'Glorias'], ['#exlanus', 'Los ex hoy']]],
   ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video']]],
   ['#rivales', 'Rivales', 'Historial contra cada equipo'],
   ['#tecnicos', 'Técnicos, árbitros y estadios', 'Cómo le fue a Lanús con cada uno', [['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
-  ['#historia', 'Historia', 'Línea de tiempo, títulos, camisetas y presidentes', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes']]],
-  ['#records', 'Récords', 'Marcas, lo que está por pasar y curiosidades', [['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#datos', 'Datos de color']]],
+  ['#historia', 'Historia', 'Línea de tiempo, récords, títulos y camisetas', [['#historia', 'Línea de tiempo'], ['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
 ]], ['Equipo', [
   ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
 ]]];

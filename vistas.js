@@ -488,7 +488,7 @@ export function plantel(raiz) {
       pintar(); return caja;
     },
   };
-  poner(raiz, cab('Plantel', `Los números son de ${D.anio}`), el('div', { class: 'acciones' }, enlace('#rendimiento', 'Rendimiento', 'boton claro'), enlace('#mercado', 'Mercado', 'boton claro')), pestanas('plantel', [['plantel', 'Jugadores'], ['disponibles', 'Disponibles'], ['contratos', 'Contratos'], ['cedidos', 'Cedidos']], (v) => tabs[v]()));
+  poner(raiz, cab('Plantel', `Los números son de ${D.anio}`), pestanas('plantel', [['plantel', 'Lista'], ['disponibles', 'Disponibles'], ['contratos', 'Contratos'], ['cedidos', 'Cedidos']], (v) => tabs[v]()));
 }
 
 export function menu(raiz, grupos) {
