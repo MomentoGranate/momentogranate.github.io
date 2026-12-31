@@ -37,35 +37,53 @@ const TITULO = 'Anton, "Arial Narrow", sans-serif', TEXTO = 'Montserrat, sans-se
 const cubrir = (x, i, W, H) => { const e = Math.max(W / i.width, H / i.height); x.drawImage(i, (W - i.width * e) / 2, (H - i.height * e) / 2, i.width * e, i.height * e); };
 const caber = (x, i, cx, cy, T) => { if (!i) return; const e = Math.min(T / i.width, T / i.height); x.drawImage(i, cx - (i.width * e) / 2, cy - (i.height * e) / 2, i.width * e, i.height * e); };
 const achica = (x, t, peso, px, letra, ancho, min = 24) => { do { x.font = `${peso} ${px}px ${letra}`; } while (x.measureText(t).width > ancho && (px -= 2) > min); return px; };
-function pegar(x, j, img, X, Y, w) { // X: centro; Y: arriba
-  const h = w * RAZON, c = document.createElement('canvas'), e = 2; c.width = w * e; c.height = h * e; const q = c.getContext('2d'); q.scale(e, e); q.imageSmoothingQuality = 'high';
-  const abajo = () => { q.globalCompositeOperation = 'destination-in'; const g = q.createLinearGradient(0, h * 0.8, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; };
-  if (deEstudio(j)) q.drawImage(img, 0, 0, w, (w * img.height) / img.width);
-  else caber(q, img, w / 2, h * 0.52, h * 0.96);
-  abajo(); x.drawImage(c, X - w / 2, Y, w, h);
+// foto: { tipo: 'recorte' | 'prenda' | nada si es una foto entera, cara: altura de la cara }
+// marco: alto del recuadro. Si alguno del equipo tiene foto con fondo (las del Museo), van todos en uno igual, para que se vean parejos.
+function pegar(x, foto, img, X, Y, w, marco) { // X: centro; Y: arriba
+  const h = w * RAZON;
+  if (marco) {
+    const a = h * marco, an = a * 0.92, X0 = X - an / 2, Y0 = Y + h - a - 4; x.save(); x.beginPath(); x.rect(X0, Y0, an, a); x.clip(); const g = x.createLinearGradient(0, Y0, 0, Y0 + a); g.addColorStop(0, '#A33A47'); g.addColorStop(1, '#7A1F2B'); x.fillStyle = g; x.fillRect(X0, Y0, an, a);
+    if (foto.tipo === 'recorte') { const e = (an * 1.75) / img.width; x.drawImage(img, X - (img.width * e) / 2, Y0 + a * 0.05, img.width * e, img.height * e); }
+    else if (foto.tipo) caber(x, img, X, Y0 + a / 2, a * 0.86);
+    else { const z = Math.min(img.width * 0.56, img.height * 0.52), zh = (z * a) / an, sy = Math.max(0, Math.min(img.height - zh, img.height * (foto.cara ?? 0.2) - zh * 0.44)); x.drawImage(img, (img.width - z) / 2, sy, z, zh, X0, Y0, an, a); }
+    x.restore(); return;
+  }
+  const c = document.createElement('canvas'), e = 2; c.width = w * e; c.height = h * e; const q = c.getContext('2d'); q.scale(e, e); q.imageSmoothingQuality = 'high';
+  if (foto.tipo === 'recorte') q.drawImage(img, 0, 0, w, (w * img.height) / img.width); else caber(q, img, w / 2, h * 0.52, h * 0.96);
+  q.globalCompositeOperation = 'destination-in'; const g = q.createLinearGradient(0, h * 0.8, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.fillRect(0, 0, w, h); x.drawImage(c, X - w / 2, Y, w, h);
 }
 export const MEDIDAS = { post: [1080, 1350], historia: [1080, 1920] };
-export async function imagenFormacion(formato, { nombre, forma, js, cap, rival }) { // js: once jugadores en el orden de lugares(forma)
+const PIE = ['Armá la tuya', 'momentogranate.github.io/formacion'];
+export const imagenFormacion = (formato, { nombre, forma, js, cap, rival }) => dibujarOnce(formato, { nombre, grande: rival ? `ANTE ${rival.n.toUpperCase()}` : forma, otro: rival && escudoDe(rival), lineas: LINEAS[forma].length, pie: PIE, once: lugares(forma).map((l, i) => ({ ...l, n: ape(js[i]), cap: cap === js[i].id, foto: deEstudio(js[i]) ? { src: ruta(js[i]), tipo: 'recorte' } : { src: CAMISETA, tipo: 'prenda' } })) }); // js: once jugadores en el orden de lugares(forma)
+// Para Armá tu Lanús y Once ideal, que anotan los lugares de otra manera: los lleva a las mismas líneas y separaciones.
+export function enLineas(l) {
+  const fila = (y) => (y > 82 ? 0 : y > 58 ? 1 : y > 40 ? 2 : y > 25 ? 3 : 4), hay = [...new Set(l.map((p) => fila(p.y)))].sort(), n = hay.length;
+  return { lineas: n, once: l.map((p) => { const i = hay.indexOf(fila(p.y)), g = l.filter((q) => fila(q.y) === fila(p.y)).sort((a, b) => a.x - b.x), j = g.indexOf(p); return { ...p, x: g.length === 2 && n === 5 && i === 2 ? [25, 75][j] : ANCHO[g.length][j], y: ALTURA[n][i] - (g.length > 2 && i !== 1 && (j === 0 || j === g.length - 1) ? 2.5 : 0) }; }) };
+}
+// El dibujo, para los tres. once: [{ x, y, n: apellido, cap, foto }]; otro: escudo del rival; pie: [en negrita, abajo]
+export async function dibujarOnce(formato, { nombre, grande, otro: suEscudo, lineas, once, pie }) {
   const [W, H] = MEDIDAS[formato], alta = H > 1400, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
   await Promise.all(['400 60px Anton', '700 30px Montserrat', 'italic 400 60px "DM Serif Display"'].map((f) => document.fonts.load(f, 'Áñ1'))).catch(() => {});
-  const [humo, lanus, otro, marca, ...caras] = await Promise.all([traer('humo-hondo.webp'), traer(LANUS), traer(rival ? escudoDe(rival) : null), traer('logo-nombre.png'), ...js.map((j) => traer(deEstudio(j) ? ruta(j) : CAMISETA))]);
+  const [humo, lanus, otro, marca, ...caras] = await Promise.all([traer('humo-hondo.webp'), traer(LANUS), traer(suEscudo), traer('logo-nombre.png'), ...once.map((p) => traer(p.foto?.src))]);
   x.fillStyle = '#4E1019'; x.fillRect(0, 0, W, H); if (humo) cubrir(x, humo, W, H); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7A1F2BB0'); g.addColorStop(1, '#3a0c16C0'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // Título y escudos
-  const M = 64, T = alta ? 230 : 0, der = rival ? 350 : 190; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  const M = 64, T = alta ? 230 : 0, der = suEscudo ? 350 : 190; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   x.fillStyle = '#fff'; achica(x, nombre, 'italic 400', 68, CURSIVA, W - M * 2 - der); x.fillText(nombre, M, T + 118);
-  const grande = rival ? `ANTE ${rival.n.toUpperCase()}` : forma, px = achica(x, grande, 400, rival ? 104 : 120, TITULO, W - M * 2 - der, 40); x.fillStyle = ORO; x.fillText(grande, M, T + 142 + px);
+  const px = achica(x, grande, 400, grande.length > 7 ? 104 : 120, TITULO, W - M * 2 - der, 40); x.fillStyle = ORO; x.fillText(grande, M, T + 142 + px);
   if (otro) { caber(x, lanus, W - M - 255, T + 150, 140); caber(x, otro, W - M - 76, T + 150, 140); } else caber(x, lanus, W - M - 80, T + 152, 156);
   // Cancha
   const X0 = 40, Y0 = T + 282, w = W - 80, h = alta ? 1110 : 900, cy = Y0 + h / 2; x.strokeStyle = '#ffffff38'; x.lineWidth = 3; x.strokeRect(X0, Y0, w, h); x.beginPath(); x.moveTo(X0, cy); x.lineTo(X0 + w, cy); x.stroke(); x.beginPath(); x.arc(W / 2, cy, 120, 0, 7); x.stroke();
   for (const s of [1, -1]) { const b = s > 0 ? Y0 : Y0 + h; x.strokeRect(W / 2 - 240, b, 480, s * 140); x.strokeRect(W / 2 - 105, b, 210, s * 52); }
-  const L = lugares(forma), ps = [...L.keys()].sort((a, b) => L[a].y - L[b].y), B = TALLE[LINEAS[forma].length] * (alta ? 1.12 : 1);
-  for (const i of ps) {
-    const j = js[i], X = X0 + (L[i].x * w) / 100, Y = Y0 + (L[i].y * h) / 100, alto = B * RAZON; if (caras[i]) pegar(x, j, caras[i], X, Y - alto + 24, B);
-    const t = ape(j).toUpperCase(), n = achica(x, t, 400, alta ? 42 : 38, TITULO, 205), by = Y + 24 + n * 0.94, an = x.measureText(t).width; x.textAlign = 'left'; x.fillStyle = '#fff'; x.shadowColor = '#2a070ecc'; x.shadowBlur = 10; const r = cap === j.id ? 19 : 0, ini = X - (an + (r ? r * 2 + 10 : 0)) / 2; x.fillText(t, ini, by); x.shadowBlur = 0;
+  const B = TALLE[lineas] * (alta ? 1.12 : 1);
+  const marco = once.some((p) => !p.foto.tipo) && (lineas === 5 ? 0.8 : 0.86), ps = [...once].sort((a, b) => a.y - b.y), en = (p) => [X0 + (p.x * w) / 100, Y0 + (p.y * h) / 100];
+  for (const p of ps) { const [X, Y] = en(p), img = caras[once.indexOf(p)]; if (img) pegar(x, p.foto, img, X, Y - B * RAZON + 24, B, marco); }
+  for (const p of ps) { // los nombres, encima de todas las fotos
+    const [X, Y] = en(p);
+    const t = p.n.toUpperCase(), n = achica(x, t, 400, alta ? 42 : 38, TITULO, 205), by = Y + 24 + n * 0.94, an = x.measureText(t).width; x.textAlign = 'left'; x.fillStyle = '#fff'; x.shadowColor = '#2a070ecc'; x.shadowBlur = 10; const r = p.cap ? 19 : 0, ini = X - (an + (r ? r * 2 + 10 : 0)) / 2; x.fillText(t, ini, by); x.shadowBlur = 0;
     if (r) { x.fillStyle = ORO; x.beginPath(); x.arc(ini + an + 10 + r, by - n * 0.42, r, 0, 7); x.fill(); x.fillStyle = '#4E1019'; x.font = `400 25px ${TITULO}`; x.textAlign = 'center'; x.fillText('C', ini + an + 10 + r, by - n * 0.42 + 11); }
   }
   // Pie
-  const py = alta ? Y0 + h + 82 : H - 84; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `700 32px ${TEXTO}`; x.fillText('Armá la tuya', M, py - 4); x.font = `500 29px ${TEXTO}`; x.fillStyle = '#F3E3E5'; x.fillText('momentogranate.github.io/formacion', M, py + 36); caber(x, marca, W - M - 66, py - 2, 136);
+  const py = alta ? Y0 + h + 82 : H - 84; x.textAlign = 'left'; x.fillStyle = '#fff'; achica(x, pie[0], 700, 32, TEXTO, W - M * 2 - 170); x.fillText(pie[0], M, py - 4); x.font = `500 29px ${TEXTO}`; x.fillStyle = '#F3E3E5'; x.fillText(pie[1], M, py + 36); caber(x, marca, W - M - 66, py - 2, 136);
   return c;
 }
 

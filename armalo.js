@@ -54,7 +54,7 @@ export const libresDe = (e) => FORMAS[e.fo].map((x, i) => ({ ...x, i })).filter(
 export const sirven = (e, y) => { const us = new Set(e.o.filter(Boolean).map((x) => x.id)), li = libresDe(e); return plantelDe(y).l.filter((x) => !us.has(x.j.id) && li.some((q) => cabe(x, q.k) !== undefined)); };
 export function sortear(e) { const A = aniosDe(e.ep).filter((y) => y !== e.y && !e.sal.includes(y) && sirven(e, y).length); e.y = uno(e, A.length ? A : aniosDe(e.ep).filter((y) => sirven(e, y).length)); e.sal.push(e.y); e.el = null; }
 export const crear = (e, libre) => Object.assign(e, { dts: tresDT(e), dt: '',  fo: '4-3-3', ep: libre ? leer('mg-armalo-ep', '1990') : '1990', mem: false, o: Array(11).fill(null), y: null, sal: [], otra: 3, el: null, r: null, v: 0 });
-export function poneEn(e, id, i) { const x = plantelDe(e.y).l.find((q) => q.j.id === id), k = FORMAS[e.fo][i].k; e.o[i] = { id, y: e.y, f: Math.min(99, x.f - cabe(x, k) + suma(e, k)), g: x.g / x.pj, k }; e.y = null; e.el = null; if (e.o.every(Boolean)) { e.r = []; e.co = 1; } }
+export function poneEn(e, id, i) { const x = e.y && plantelDe(e.y).l.find((q) => q.j.id === id), k = FORMAS[e.fo][i].k; if (!x) return; e.o[i] = { id, y: e.y, f: Math.min(99, x.f - cabe(x, k) + suma(e, k)), g: x.g / x.pj, k }; e.y = null; e.el = null; if (e.o.every(Boolean)) { e.r = []; e.co = 1; } }
 
 export function armalo(raiz) {
   let girando = null;

@@ -2,11 +2,12 @@
 // Se baja recién al compartir. Se llama con placa('cual', datos…) de app/compartir.js. f: post, historia o pantalla.
 import { ruta, miles, signo, plural, apellido, ESCUDO_SUELTO } from './util.js';
 import { D, C, P, agrupar, balance, primeros } from './datos.js';
-import { CARAS } from './caras.js';
+import { CARAS, CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
 import { prendaDe } from './portadas.js';
 import { hoyISO } from './extras.js';
 import { diaMes } from './efemerides.js';
 import { disponibles } from './diapartido.js';
+import { enLineas, dibujarOnce } from './formacion.js';
 import * as M from './moldes.js';
 
 const LANUS = 'medios/placas/lanus.webp', WEB = 'momentogranate.github.io';
@@ -14,6 +15,7 @@ const ape = (j) => apellido(j.pl?.n ?? j.n, primeros()), suyos = (x) => (x.k ===
 // La camiseta que se usó en esos partidos; si no se sabe, el escudo.
 const prenda = (ps, arq) => { const c = prendaDe(ps, arq); return { tipo: 'prenda', src: c ? `medios/c/${c.id}.webp` : LANUS }; };
 const foto = (x) => (x.foto === 2 ? { src: ruta(x), tipo: 'recorte' } : x.foto ? { src: ruta(x), cara: CARAS[`${x.k}/${x.id}`] ? CARAS[`${x.k}/${x.id}`] / 100 : undefined } : prenda(suyos(x), x.arquero));
+const definido = (f) => { if (f.cara === undefined) delete f.cara; return f; };
 const escudo = (R, n) => (R?.foto ? ruta(R) : ESCUDO_SUELTO[R?.id] ?? `letra:${(R?.n ?? n)[0]}`);
 const corto = (R, n) => D.c27.find((c) => R && c[2] === R.i)?.[1] ?? (R?.n ?? n).replace(/ \(.*/, '');
 const lados = (R, n, c) => (c === 'V' ? [escudo(R, n), LANUS] : [LANUS, escudo(R, n)]);
@@ -59,7 +61,7 @@ const HACE = {
   ranking: (f, tema, grande, l) => M.lista({ tema, grande: String(grande), apellido: 1, nros: l.map((x) => l.findIndex((y) => y.n === x.n) + 1), filas: l.map((x, i) => [x.j.pl?.n ?? x.j.n, [miles(x.n)], x.n === l[0].n, ape(x.j)]), foto: foto(l[0].j) }, f),
   // l: los de la tabla de app/temporada27.js
   tabla: (f, tema, grande, l) => M.lista({ tema, grande, cab: ['Puntos', 'Dif.'], escudos: l.map((x) => (x.c.yo ? LANUS : escudo(x.c.R ?? { id: x.c.id, n: x.c.n }))), filas: l.map((x) => [x.c.n, [x.pts, signo(x.gf - x.gc)], x.c.yo]) }, f),
-  once: (f, tema, grande, pie, puestos) => M.once({ tema, grande, pie, puestos: puestos.map((p) => { /* se separan un poco los centrales y el arquero, para que no se pisen los nombres */ const q = p.j ? foto(p.j) : { src: null }; return { x: p.x, y: p.y > 90 ? 92 : p.y > 72 ? (p.x === 50 ? 71.5 : 73.5) : p.y, n: p.j ? ape(p.j) : '', ...q }; }) }, f),
+  once: (f, tema, grande, pie, puestos) => { const a = enLineas(puestos.filter((x) => x.j)); return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, ...definido(foto(x.j)) } })) }); },
   pregunta: (f, q, resp) => M.pregunta(q, f, resp),
   proximo: (f, x) => delProximo(x, f),
   // El resultado va sin goleadores ni minutos

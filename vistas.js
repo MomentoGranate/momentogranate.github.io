@@ -90,7 +90,7 @@ export const deJug = (js, k, u, tope, conPodio) => ranking(js.filter((x) => x[k]
 // La pestaña elegida queda siempre a la vista, aunque la tira no entre entera en el celular.
 const aLaVista = (tira) => requestAnimationFrame(() => { const b = tira.querySelector('[aria-pressed=true]'); if (b) tira.scrollLeft = b.offsetLeft - tira.offsetLeft - (tira.clientWidth - b.offsetWidth) / 2; });
 // Un bloque que necesita la segunda parte de los datos: ocupa su lugar y se llena cuando llega.
-const luego = (f, clase = '') => { if (!falta) return f(); const c = el('p', { class: `nada luego ${clase}` }, 'Cargando…'); alCompletar(() => { const t = el('div'); poner(t, f()); c.replaceWith(...t.childNodes); }); return c; };
+export const luego = (f, clase = '') => { if (!falta) return f(); const c = el('p', { class: `nada luego ${clase}` }, 'Cargando…'); alCompletar(() => { const t = el('div'); poner(t, f()); c.replaceWith(...t.childNodes); }); return c; };
 export const pestanas = (clave, opciones, pintar) => { const e = estado(clave, { tab: opciones[0][0] }), caja = el('div'), barraP = el('div', { class: 'pestanas', role: 'group', 'aria-label': 'Secciones' }); const ir = (tocada) => { poner(barraP, opciones.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.tab), onclick: () => { e.tab = v; ir(true); } }, t))); aLaVista(barraP); if (tocada && falta) { poner(caja, el('p', { class: 'nada' }, 'Cargando…')); alCompletar(() => ir()); } else poner(caja, pintar(e.tab)); }; if (!opciones.some((o) => o[0] === e.tab)) e.tab = opciones[0][0]; ir(); return [barraP, caja]; };
 
 // ---------- Filtros comunes ----------

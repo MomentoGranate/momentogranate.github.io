@@ -71,13 +71,7 @@ export async function lista(d, f = 'post') {
   const minis = d.escudos && await Promise.all(d.escudos.map(cargar));
   filas(x, d, M, T + 130 + n.px + (d.cab ? 84 : 50), an - M * (d.foto ? 1.7 : 2), fin, minis); await logo(x, d.foto ? M + 30 : 968, fin + 88); return c;
 }
-// 4. Once en la cancha
-export async function once(d, f = 'post') {
-  const [c, x, W, H] = lienzo(f), M = 72, alta = H > 1400, T = alta ? 190 : 0; panel(x, W, H); renglon(x, d.tema, CU, 400, 74, 40, 700, M, T + 130); const n = encaja(x, d.grande.toUpperCase(), AN, 400, 96, 50, 700, 1); pon(x, n.l[0], M, T + 142 + n.px, ORO); caber(x, await cargar(LANUS), W - M - 80, T + 155, 160);
-  const X0 = M, Y0 = T + 290, w = W - M * 2, h = alta ? 1080 : 890; x.strokeStyle = '#ffffff40'; x.lineWidth = 3; x.strokeRect(X0, Y0, w, h); x.beginPath(); x.moveTo(X0, Y0 + h / 2); x.lineTo(X0 + w, Y0 + h / 2); x.stroke(); x.beginPath(); x.arc(W / 2, Y0 + h / 2, 105, 0, 7); x.stroke(); x.strokeRect(W / 2 - 230, Y0, 460, 130); x.strokeRect(W / 2 - 230, Y0 + h - 130, 460, 130);
-  for (const p of d.puestos) { const X = X0 + p.x * w / 100, Y = Y0 + p.y * h / 100, R = alta ? 72 : 62, i = await cargar(p.src); x.save(); x.beginPath(); x.arc(X, Y, R, 0, 7); x.fillStyle = '#b0344a'; x.fill(); x.clip(); if (i) { if (p.tipo === 'recorte') recorte(x, i, X, Y - R * .92, R * 4.3); else if (p.tipo) caber(x, i, X, Y + R * .1, R * 1.7); else { const z = i.width * .5, sy = Math.max(0, i.height * (p.cara ?? .2) - z * .48); x.drawImage(i, (i.width - z) / 2, sy, z, z, X - R, Y - R, R * 2, R * 2); }; } x.restore(); x.beginPath(); x.arc(X, Y, R, 0, 7); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); const q = encaja(x, p.n, MO, 700, alta ? 38 : 34, 24, 230, 1); pon(x, p.n, X, Y + R + q.px + 6, '#fff', 'center'); }
-  await logo(x, alta ? W / 2 : 968, alta ? 1650 : 1268, 104); if (d.pie) renglon(x, d.pie, MO, 600, 36, 24, alta ? 380 : 780, M, alta ? 1662 : 1280, CL); return c;
-}
+// 4. El once en la cancha lo dibuja app/formacion.js (dibujarOnce), igual que Tu formación
 // 6. Pregunta del día
 export async function pregunta(d, f = 'post', resp = false) {
   const [c, x, W, H] = lienzo(f), alta = H > 1400, M = 72, A = W - M * 2, T = alta ? 190 : 0; panel(x, W, H); F(x, 400, 66, CU); pon(x, resp ? 'La respuesta' : 'La pregunta del día', M, T + 130, ORO); caber(x, await cargar(LANUS), W - M - 80, T + 155, 160);
