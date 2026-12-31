@@ -3,7 +3,7 @@ import { el, poner } from './util.js';
 import { cab } from './vistas.js';
 
 const EQUIPO = [
-  { id: 'angel-carme', n: 'Ángel', a: 'Carmé', r: 'Fundador y conductor', t: 'Conduce el programa y está con los hinchas, en la previa y en la zona mixta.', f: 1 },
+  { id: 'angel-carme', n: 'Ángel', a: 'Carmé', r: 'Fundador y conductor', t: 'Conduce el programa y hace la reacción con los hinchas después de cada partido. También está en la previa y hace notas en la zona mixta.', f: 1 },
   { id: 'eduardo-guarniz', n: 'Edu', a: 'Guarniz', r: 'Cofundador y relator', t: 'Relata los partidos y pregunta en las conferencias de prensa.', f: 1 },
   { id: 'luciano-leiva', n: 'Lucho', a: 'Leiva', r: 'Comentarista', t: 'Conduce el programa junto con Ángel y hace notas en la zona mixta.', f: 1 },
   { id: 'lucas-buceta', n: 'Lucas', a: 'Buceta', r: 'Comentarista', t: 'Analiza cada partido en YouTube y participa de los programas.', f: 1 },
