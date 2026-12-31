@@ -14,11 +14,13 @@ const SITIO = [
   ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
   ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
   ['#noticias', 'Noticias'],
-  ['#mg', 'Videos'],
+  ['#mg', 'Nosotros', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo']]],
   ['#taller', 'Taller', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
 ];
-const HOY = ['', 'Lanús hoy', [['#noticias', 'Noticias'], ['#plantel', 'Plantel y contratos'], ['#mercado', 'Mercado de pases'], ['#mg', 'Nuestros videos']]];
-const visible = () => SITIO.filter((s) => s[0] !== '#taller' || esEquipo());
+const HOY = () => ['', 'Lanús hoy', [esEquipo() && ['#noticias', 'Noticias'], ['#plantel', 'Plantel y contratos'], ['#mercado', 'Mercado de pases']].filter(Boolean)];
+// Lo del equipo (Taller y noticias de otros medios) se prende tocando cinco veces el logo del pie. No es una clave: solo lo saca de la vista.
+let toques = 0, ultimo = 0; const tocarLogo = () => { const t = Date.now(); toques = t - ultimo < 900 ? toques + 1 : 1; ultimo = t; if (toques === 5) { toques = 0; location.hash = '#taller'; } };
+const visible = () => SITIO.filter((s) => !['#taller', '#noticias'].includes(s[0]) || esEquipo());
 const deQuien = (h) => SITIO.find((s) => s[0] === h || s[2]?.some((x) => x[0] === h))?.[0];
 const boton = (nombre, dibujo, clase, onclick) => el('button', { class: `redondo ${clase}`, type: 'button', 'aria-label': nombre, onclick }, icono(dibujo));
 
@@ -43,8 +45,8 @@ export function armarSitio(alVolver) {
   nav.addEventListener('pointerleave', () => nav.classList.remove('cerrado')); nav.addEventListener('keydown', () => nav.classList.remove('cerrado'));
   poner(cab, el('div', { class: 'dentro' }, volver, el('a', { href: '#inicio', class: 'nombre', 'aria-label': 'Momento Granate, ir al inicio' }, el('img', { src: 'logo.png', alt: '', width: 40 }), el('span', { class: 'tit' }, 'Momento Granate')), nav,
     boton('Buscar', 'buscar', 'lupa', abrirBuscador), boton('Abrir el menú', 'menu', 'hambur', () => menu.showModal())));
-  poner(document.querySelector('#pie'), el('div', { class: 'dentro' }, el('div', { class: 'pie-marca' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 190, loading: 'lazy' }), el('p', {}, 'Medio partidario del Club Atlético Lanús.'), el('p', { class: 'pie-fuente' }, `Datos: estadísticas oficiales del club, al ${dia(D.consulta)}.`), el('p', { class: 'pie-fuente' }, 'Sitio partidario: no es el oficial del club. ', el('a', { href: '#taller' }, 'Equipo'))), acompanan(),
-    el('nav', { 'aria-label': 'Mapa del sitio' }, [HOY, ...visible().filter((s) => s[2])].map(([, t, s]) => el('div', {}, el('b', { class: 'tit' }, t), s.map(([x, n]) => el('a', { href: x }, n)))))));
+  poner(document.querySelector('#pie'), el('div', { class: 'dentro' }, el('div', { class: 'pie-marca' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 190, loading: 'lazy', onclick: tocarLogo }), el('p', {}, 'Medio partidario del Club Atlético Lanús.'), el('p', { class: 'pie-fuente' }, `Datos: estadísticas oficiales del club, al ${dia(D.consulta)}.`), el('p', { class: 'pie-fuente' }, 'Sitio partidario: no es el oficial del club.')), acompanan(),
+    el('nav', { 'aria-label': 'Mapa del sitio' }, [HOY(), ...visible().filter((s) => s[2])].map(([, t, s]) => el('div', {}, el('b', { class: 'tit' }, t), s.map(([x, n]) => el('a', { href: x }, n)))))));
   addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest?.('input, textarea, select, dialog')) { e.preventDefault(); abrirBuscador(); } });
   let antes = scrollY; addEventListener('scroll', () => { const y = scrollY; if (performance.now() < calma) { antes = y; return; } if (Math.abs(y - antes) < 6) return; document.body.classList.toggle('escondida', y > antes && y > 160); antes = y; }, { passive: true });
 }
