@@ -46,6 +46,8 @@ export const lista = (nombre, opciones, actual, alElegir) => {
 
 // ---------- Imágenes ----------
 const NS_INI = (n) => n.split(/\s+/).filter((x) => /^[A-ZÁÉÍÓÚÑ]/.test(x)).map((x) => x[0]).slice(0, 2).join('');
+// Clubes de la liga con los que Lanús nunca jugó: no están entre los rivales, pero el Museo tiene el escudo.
+export const ESCUDO_SUELTO = { 'deportivo-madryn': 'medios/o/584.webp' };
 export const ruta = (x, chica) => `medios/${x.k}/${x.id}${chica ? '-m' : ''}.webp`;
 // Cuadradito para las listas: foto de la persona o escudo del club. Sin imagen, las iniciales.
 export const mini = (x) => el('span', { class: `mini ${x.k === 'r' || x.k === 'c' ? 'esc' : ''}`, 'aria-hidden': 'true' }, x.foto ? el('img', { src: ruta(x, true), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.replaceWith(NS_INI(x.n)) }) : NS_INI(x.n));

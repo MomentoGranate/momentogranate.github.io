@@ -46,7 +46,6 @@ export const CARAS = {
   'j/ignacio-risso': 47,
   'j/ivan-bella': 52,
   'j/javier-damian-morales': 46,
-  'j/jeremias-chavero': 47,
   'j/joel-martinez': 58,
   'j/jorge-morel': 50,
   'j/jose-lopez': 31,

@@ -1,5 +1,5 @@
 // Tu formación: cada uno arma su equipo con el plantel actual, elige (o no) contra quién y lo comparte como posteo o historia.
-import { el, poner, ruta, lista, botones, norm } from './util.js';
+import { el, poner, ruta, lista, botones, norm, ESCUDO_SUELTO } from './util.js';
 import { D, C, oficiales } from './datos.js';
 import { fixture, proximo } from './extras.js';
 import { puestoDe } from './carrera.js';
@@ -19,18 +19,13 @@ const ALTURA = { 4: [89, 64.5, 40, 16], 5: [91.5, 71, 52.5, 36, 14], '4-3-1-2': 
 export const lugares = (f) => LINEAS[f].flatMap((l, i, t) => l.map((k, j) => ({ k, x: l.length === 2 && t[i][0] === 5 ? [25, 75][j] : ANCHO[l.length][j], y: (ALTURA[f] ?? ALTURA[t.length])[i] - (l.length > 2 && !(i === 1 && t.length === 5) && (j === 0 || j === l.length - 1) ? 2.5 : 0) })));
 
 // ---------- Las fotos: recortadas a la altura del pecho ----------
-// Las de estudio tienen todas el mismo encuadre. El que no tiene foto de estudio va con la camiseta: una foto de partido recortada desentona.
-const CABEZA = { 'tobias-quiroz': [0.5, 0.48, 0.64] }; // dónde está el centro de la cabeza y qué parte del ancho ocupa
+// Las de estudio tienen todas el mismo encuadre (760 x 855). El que no tiene va con la camiseta: una foto de partido recortada desentona.
 const RAZON = 0.6; // alto del recorte sobre su ancho
-const deEstudio = (j) => j.foto === 2 && !CABEZA[j.id], conCara = (j) => j.foto === 2;
+const deEstudio = (j) => j.foto === 2;
 const LANUS = 'medios/lanus/actual.webp', CAMISETA = 'medios/c/titular-jugador-2027.webp';
-// Dónde va la foto adentro del recorte: centro y ancho, en partes del ancho del recorte
-const encuadre = (j) => { const [cx, cy, a] = CABEZA[j.id], w = 0.27 / a; return { cx, cy, w }; };
-const borde = (j) => (j.foto === 2 ? [0.62, 1.15] : [0.26, 0.29]);
 function busto(j) {
   const c = el('span', { class: 'busto', 'aria-hidden': 'true' });
   if (deEstudio(j)) c.append(el('img', { src: ruta(j), alt: '', class: 'estudio' }));
-  else if (conCara(j)) { const { cx, cy, w } = encuadre(j), i = el('img', { src: ruta(j), alt: '', estilo: { width: `${w * 100}%` } }), [rx, ry] = borde(j); i.addEventListener('load', () => { const h = (w * i.naturalHeight) / i.naturalWidth; i.style.left = `${(0.5 - cx * w) * 100}%`; i.style.top = `${((0.2 - cy * h) / RAZON) * 100}%`; i.style.maskImage = `radial-gradient(${(rx / w) * 100}% ${(ry / h) * 100}% at ${cx * 100}% ${cy * 100}%, #000 62%, transparent)`; }); c.append(i); }
   else c.append(el('img', { src: CAMISETA, alt: '', class: 'prenda' }));
   return c;
 }
@@ -45,17 +40,14 @@ function pegar(x, j, img, X, Y, w) { // X: centro; Y: arriba
   const h = w * RAZON, c = document.createElement('canvas'), e = 2; c.width = w * e; c.height = h * e; const q = c.getContext('2d'); q.scale(e, e); q.imageSmoothingQuality = 'high';
   const abajo = () => { q.globalCompositeOperation = 'destination-in'; const g = q.createLinearGradient(0, h * 0.8, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; };
   if (deEstudio(j)) q.drawImage(img, 0, 0, w, (w * img.height) / img.width);
-  else if (conCara(j)) {
-    const { cx, cy, w: p } = encuadre(j), iw = p * w, ih = (iw * img.height) / img.width, [rx, ry] = borde(j), Yc = 0.2 * w; q.drawImage(img, w / 2 - cx * iw, Yc - cy * ih, iw, ih);
-    q.save(); q.globalCompositeOperation = 'destination-in'; q.translate(w / 2, Yc); q.scale(1, ry / rx); const g = q.createRadialGradient(0, 0, 0, 0, 0, rx * w); g.addColorStop(0.62, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.fillRect(-w * 3, -w * 3, w * 6, w * 6); q.restore();
-  } else caber(q, img, w / 2, h * 0.52, h * 0.96);
+  else caber(q, img, w / 2, h * 0.52, h * 0.96);
   abajo(); x.drawImage(c, X - w / 2, Y, w, h);
 }
 export const MEDIDAS = { post: [1080, 1350], historia: [1080, 1920] };
 export async function imagenFormacion(formato, { nombre, forma, js, cap, rival }) { // js: once jugadores en el orden de lugares(forma)
   const [W, H] = MEDIDAS[formato], alta = H > 1400, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
   await Promise.all(['400 60px Anton', '700 30px Montserrat', 'italic 400 60px "DM Serif Display"'].map((f) => document.fonts.load(f, 'Áñ1'))).catch(() => {});
-  const [humo, lanus, otro, marca, ...caras] = await Promise.all([traer('humo-hondo.webp'), traer(LANUS), traer(rival?.foto ? ruta(rival) : null), traer('logo-nombre.png'), ...js.map((j) => traer(conCara(j) ? ruta(j) : CAMISETA))]);
+  const [humo, lanus, otro, marca, ...caras] = await Promise.all([traer('humo-hondo.webp'), traer(LANUS), traer(rival ? escudoDe(rival) : null), traer('logo-nombre.png'), ...js.map((j) => traer(deEstudio(j) ? ruta(j) : CAMISETA))]);
   x.fillStyle = '#4E1019'; x.fillRect(0, 0, W, H); if (humo) cubrir(x, humo, W, H); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7A1F2BB0'); g.addColorStop(1, '#3a0c16C0'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // Título y escudos
   const M = 64, T = alta ? 230 : 0, der = rival ? 350 : 190; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
@@ -86,7 +78,8 @@ const pena = (j, k) => cabe({ j, pu: puestoDe(j) }, k);
 // A igual puesto, cada uno por su lado
 const lado = (j, q) => (Math.abs(q.x - 50) < 5 ? 0 : new RegExp(q.x < 50 ? 'derech' : 'izquierd').test(principal(j)) ? 1 : 0);
 const acomodar = (F, js) => { const o = {}, us = new Set(); for (const tope of [0, 3, 99]) F.forEach((q, i) => { if (o[i]) return; const j = js.filter((x) => !us.has(x) && (pena(x, q.k) ?? (x.arquero === (q.k === 0) ? 50 : 999)) <= tope).sort((a, b) => (pena(a, q.k) ?? 50) + lado(a, q) - (pena(b, q.k) ?? 50) - lado(b, q))[0]; if (j) { us.add(j); o[i] = j.id; } }); return o; };
-// Los de la liga con los que Lanús nunca jugó no están en la base de rivales: van solo con el nombre.
+const escudoDe = (R) => (R.foto ? ruta(R) : ESCUDO_SUELTO[R.id] ?? null);
+// Los de la liga con los que Lanús nunca jugó no están en la base de rivales.
 const nuevos = () => D.c27.filter((c) => c[2] === null && c[0] !== 'lanus').map((c) => ({ i: -1, id: c[0], n: c[1], foto: null, ps: [] }));
 export function formacion(raiz, id) {
   const pl = delPlantel(), js = pl.map((x) => x.j), porId = new Map(js.map((j) => [j.id, j])), e = { ...nueva(), ...leer(CLAVE, {}) }; if (!LINEAS[e.f]) e.f = '4-2-3-1';
@@ -97,7 +90,7 @@ export function formacion(raiz, id) {
   for (const d of [hoja, vista]) d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
   const pintar = () => {
     graba(); const R = rival(), n = cuantos();
-    poner(cabeza, el('div', {}, el('span', { class: 'fo-nombre' }, e.t.trim() || 'Mi formación'), el('b', { class: 'tit' }, R ? `Ante ${corto(R)}` : e.f)), el('div', { class: 'fo-escudos' }, el('img', { src: LANUS, alt: 'Lanús' }), R && (R.foto ? el('img', { src: ruta(R), alt: R.n }) : null)));
+    poner(cabeza, el('div', {}, el('span', { class: 'fo-nombre' }, e.t.trim() || 'Mi formación'), el('b', { class: 'tit' }, R ? `Ante ${corto(R)}` : e.f)), el('div', { class: 'fo-escudos' }, el('img', { src: LANUS, alt: 'Lanús' }), R && escudoDe(R) && el('img', { src: escudoDe(R), alt: R.n })));
     cancha.style.setProperty('--b', `${TALLE[LINEAS[e.f].length] / 10}%`); poner(cancha, F().map((q, i) => { const j = en(i); return el('button', { type: 'button', class: `fo-lugar ${j ? 'lleno' : ''} ${recien === i ? 'entra' : ''}`, estilo: { left: `${q.x}%`, top: `${q.y}%` }, 'aria-label': j ? `${j.n}, ${NOMBRE[q.k].toLowerCase()}. Cambiar` : `Elegir ${NOMBRE[q.k].toLowerCase()}`, onclick: () => abrir(i) }, j ? [busto(j), el('b', {}, ape(j), e.c === j.id && el('i', { title: 'Capitán' }, 'C'))] : [el('span', { class: 'fo-mas', 'aria-hidden': 'true' }, '+'), el('small', {}, SIGLA[q.k])]); }));
     poner(pie, el('button', { type: 'button', class: 'boton', disabled: n < 11, onclick: mostrar }, n < 11 ? (n ? (11 - n === 1 ? 'Falta 1 jugador' : `Faltan ${11 - n} jugadores`) : 'Elegí a los once') : 'Compartir mi formación'), n > 0 ? el('button', { type: 'button', class: 'boton claro', onclick: () => { e.j = {}; e.c = ''; recien = null; pintar(); } }, 'Vaciar') : el('button', { type: 'button', class: 'boton claro', onclick: ultimo }, 'Empezar con el último once'));
     recien = null;

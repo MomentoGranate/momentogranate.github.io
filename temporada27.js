@@ -1,6 +1,6 @@
 // Los torneos de 2027: Liga Profesional, Copa Argentina y Sudamericana. Las tablas se arman con los resultados cargados,
 // los que llegan solos por internet y los que cada uno inventa en el simulador (quedan solo en su dispositivo).
-import { el, poner, dec, dia, signo, botones, lista, escudoLanus, mini } from './util.js';
+import { el, poner, dec, dia, signo, botones, lista, escudoLanus, mini, ESCUDO_SUELTO } from './util.js';
 import { D } from './datos.js';
 import { cab, sec, nada, chip, estado, pestanas, enlace } from './vistas.js';
 import { traerAhora, compartirBoton, hoyISO } from './extras.js';
@@ -11,7 +11,7 @@ const guardado = (k) => { try { return JSON.parse(localStorage.getItem(k)) ?? {}
 const SIM = 'mg-sim27', COPA = 'mg-copa27';
 let online = {};
 const club = (i) => { const [id, n, r] = D.c27[i]; return { i, id, n, R: r === null ? null : D.R[r], yo: id === 'lanus' }; };
-export const escudo = (c, clase = 'esc-c') => (c.yo ? escudoLanus(clase) : c.R ? mini(c.R) : el('span', { class: 'mini' }, c.n[0]));
+export const escudo = (c, clase = 'esc-c') => (c.yo ? escudoLanus(clase) : c.R ? mini(c.R) : ESCUDO_SUELTO[c.id] ? el('span', { class: 'mini' }, el('img', { src: ESCUDO_SUELTO[c.id], alt: '', loading: 'lazy' })) : el('span', { class: 'mini' }, c.n[0]));
 const clave = (x) => `${x[0]}${x[1]}-${x[3]}-${x[4]}`;
 // Manda la base; después, lo que llega de internet; y al final el simulador.
 function partidos(sim) {
