@@ -40,6 +40,8 @@ const CACHE = 'mg-datos', ARCHIVO = 'datos.json';
 const local = async () => { const r = await (await caches.open(CACHE)).match(ARCHIVO); return r ? r.text() : null; };
 const guardarLocal = async (t) => (await caches.open(CACHE)).put(ARCHIVO, new Response(t));
 async function deRed() {
+  const p = window.mgDatos; window.mgDatos = null; // lo que ya pidió pronto.js al abrir
+  if (p) { let f; try { return await Promise.race([p, new Promise((_, no) => { f = setTimeout(() => no(new Error('tarda')), 40000); })]); } catch { /* se pide de nuevo */ } finally { clearTimeout(f); } }
   const corte = new AbortController(), t = setTimeout(() => corte.abort(), 40000);
   try { const r = await fetch(ARCHIVO, { cache: 'no-cache', signal: corte.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); }
 }
@@ -122,7 +124,7 @@ addEventListener('hashchange', () => {
 history.scrollRestoration = 'manual';
 
 function sinDatos() {
-  poner(vista, el('div', { class: 'carga' }, el('img', { src: 'logo-nombre.png', alt: 'Momento Granate', width: 220 }), el('p', {}, 'La primera vez hace falta señal para bajar los datos.'), el('button', { type: 'button', onclick: () => location.reload() }, 'Probar de nuevo')));
+  poner(vista, el('div', { class: 'carga' }, el('img', { src: 'logo-chico.webp', alt: 'Momento Granate', width: 220 }), el('p', {}, 'La primera vez hace falta señal para bajar los datos.'), el('button', { type: 'button', onclick: () => location.reload() }, 'Probar de nuevo')));
 }
 const cartel = (t) => { if (nueva) return; const c = $('#cartel'); c.textContent = t; c.hidden = false; setTimeout(() => { c.hidden = true; }, 3500); };
 async function actualizar(actual) {
@@ -150,14 +152,16 @@ sw?.addEventListener('controllerchange', versionNueva);
 const buscarVersion = () => registro?.update().catch(() => {}); // sin señal: sigue con la guardada
 setInterval(() => { if (document.visibilityState === 'visible') buscarVersion(); }, 600000);
 
+const guardarApp = () => sw?.register('sw.js', { updateViaCache: 'none' }).then((x) => { registro = x; }).catch(console.error);
 async function arrancar() {
-  sw?.register('sw.js', { updateViaCache: 'none' }).then((x) => { registro = x; }).catch(console.error);
+  if (habia) guardarApp(); // en la primera visita se guarda después de mostrar, para que no compita con los datos
   const t = await local().catch(() => null), d = t && sirve(t);
   if (d) { preparar(d); ruta(); donde = location.hash; }
   await actualizar(t);
   donde = location.hash;
   numerosVivos();
-  if (!D) sinDatos(); else setTimeout(traerOtros, 4000); // queda guardado para usarlo sin señal
+  if (!habia) setTimeout(guardarApp, D ? 2500 : 0);
+  if (!D) sinDatos(); else setTimeout(traerOtros, 6000); // queda guardado para usarlo sin señal
 }
 let ultima = Date.now();
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); tocado = false; buscarVersion(); actualizar(await local().catch(() => null)); } });
