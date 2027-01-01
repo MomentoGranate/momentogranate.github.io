@@ -31,7 +31,7 @@ export const azar = (e, n, q) => ({ s: semilla(`${e.b}-${n}-${q}`) });
 const SUBE = { facil: 1, normal: 0, dificil: -1 };
 export const AJUSTE = {
   reac: { facil: 350, normal: 300, dificil: 250 }, vel: { facil: 1.5, normal: 1.8, dificil: 2.1 }, // el arquero de ellos: cuánto tarda en reaccionar y cuánto se estira por segundo
-  T: { facil: 760, normal: 600, dificil: 520 }, cerca: { facil: 17, normal: 14, dificil: 13 }, roce: { facil: 29, normal: 25, dificil: 23 }, // sus tiros: cuánto tardan; tus guantes: hasta dónde embolsan y hasta dónde desvían
+  T: { facil: 720, normal: 530, dificil: 470 }, toque: { facil: 13, normal: 10, dificil: 7 }, // sus tiros: cuánto tardan; tus guantes: a cuántos puntos todavía tocan la pelota
 };
 // El arquero de ellos camina por la línea hasta que pateás: conviene el lado que deja libre.
 export const pasea = (t, n) => 0.36 * Math.sin((2 * Math.PI * t) / Math.max(1700, 2500 - n * 110));
@@ -57,13 +57,16 @@ export function tiroRival(e, nv) {
   return { b, como, comba: como === 'comba' ? -l * (0.3 + 0.2 * tirar(a)) : 0, T: AJUSTE.T[nv] * (1 - Math.min(0.14, n * 0.025)) * { colocado: 1, bombazo: 0.82, comba: 1.1, picada: 1.4 }[como] };
 }
 // Los guantes: g va en medidas del arco (-1 a 1 de ancho, 0 a 1 de alto). EN: puntos de la pantalla por medida.
-const EN = [106, 94]; export const QUIETAS = [0, 0.45], aGuante = (b, g) => Math.hypot((b[0] - g[0]) * EN[0], (b[1] - g[1]) * EN[1]);
-// Si al patear ya estabas corrido para un lado, te la cambian de palo.
-export const engana = (tiro, g) => { if (Math.abs(g[0]) > 0.3 && Math.sign(g[0]) === Math.sign(tiro.b[0]) && tiro.como !== 'picada') { tiro.b[0] *= -1; tiro.comba *= -1; tiro.cambio = true; } };
-// Lo que pasa cuando llega la pelota, según dónde están los guantes. roza: no la agarra, pero la desvía.
-export function atajar({ b, como, cambio }, g, nv, buen = 0.2) {
-  const d = aGuante(b, g), mas = Math.min(5, buen * 16), fuera = Math.abs(b[0]) > 1 || b[1] > 1, r = fuera ? 'fuera' : d < AJUSTE.roce[nv] + mas ? 'ataja' : 'gol', roza = r === 'ataja' && d > AJUSTE.cerca[nv] + mas ? Math.sign(b[0] - g[0]) || 1 : 0;
-  return { b, r, roza, porque: r === 'ataja' ? (roza ? 'Con la punta de los dedos.' : 'La embolsaste.') : fuera ? '' : cambio ? 'Te corriste antes y te la cambió de palo.' : d < AJUSTE.roce[nv] + mas + 14 ? 'Por un dedo.' : { bombazo: 'Un bombazo.', comba: 'Le pegó con comba.', picada: 'Te la picó.', colocado: 'Bien colocado.' }[como] };
+const EN = [106, 124]; export const QUIETAS = [0, 0.4];
+// Cuánto le faltó a los guantes para tocar la pelota, en puntos de la pantalla: 0 si le da de lleno. Las medidas son las del dibujo (manos en retro.js): si cambia uno, cambiar el otro.
+const GUANTES = { ancho: 30, arriba: 21, abajo: 26 }; export const aGuante = (b, g) => { const dx = Math.abs(b[0] - g[0]) * EN[0], dy = (b[1] - g[1]) * EN[1]; return Math.hypot(Math.max(0, dx - GUANTES.ancho), Math.max(0, dy > 0 ? dy - GUANTES.arriba : -dy - GUANTES.abajo)); };
+// Lo que pasa cuando llega la pelota, según dónde están los guantes. roza: no la agarra, pero la desvía. vx: para qué lado iban y qué tan rápido.
+export function atajar({ b, como }, g, nv, buen = 0.2, vx = 0) {
+  const d = aGuante(b, g), fuera = Math.abs(b[0]) > 1 || b[1] > 1, dx = (b[0] - g[0]) * EN[0], dy = (b[1] - g[1]) * EN[1], r = fuera ? 'fuera' : d < AJUSTE.toque[nv] + Math.min(3, buen * 10) ? 'ataja' : 'gol', roza = r === 'ataja' && (d > 0 || Math.abs(dx) > 21) ? Math.sign(dx) || 1 : 0;
+  if (r !== 'gol') return { b, r, roza, porque: fuera ? '' : roza ? 'Con la punta de los dedos.' : 'La embolsaste.' };
+  // Por dónde entró, para que se entienda
+  const tarde = vx * dx > 0 && Math.abs(vx) > 130, sub = tarde ? 'LLEGASTE TARDE' : Math.abs(dy) * 1.2 > Math.abs(dx) ? (dy > 0 ? 'PASÓ POR ARRIBA' : 'PASÓ POR ABAJO') : dx > 0 ? 'PASÓ POR LA DERECHA' : 'PASÓ POR LA IZQUIERDA', era = { bombazo: 'Fue un bombazo.', comba: 'Iba con comba.', picada: 'Te la picó.', colocado: '' }[como];
+  return { b, r, roza, sub, porque: `${tarde ? 'Llegaste tarde' : sub[0] + sub.slice(1).toLowerCase() + ' de los guantes'}${d < AJUSTE.toque[nv] + 12 ? ', por un dedo' : ''}. ${era}` };
 }
 // null si sigue; true o false si ya hay ganador.
 export function quienGano(l, v) { const g = l.filter((x) => x === 'gol').length, r = v.filter((x) => x === 'gol').length, n = Math.max(l.length, v.length); if (n <= 5) { if (g > r + 5 - v.length) return true; if (r > g + 5 - l.length) return false; return l.length === 5 && v.length === 5 && g !== r ? g > r : null; } return l.length === v.length && g !== r ? g > r : null; }
@@ -110,15 +113,15 @@ function jugar(e, m, avisa) {
     if (est === 'cara') { if (t - t0 < CARA) { V.presenta(quien, dorsal, grande, quieto() ? 1 : (t - t0) / 260); return; } listo(); }
     const quieta = est === 'listo' || est === 'traza' || est === 'carga'; if (mio && quieta) K0 = pasea(t - desde, n);
     let k = 0, va = null, d = 0, fin = null; const guia = mostrar && est === 'listo' ? ((t - desde) % 2000) / 2000 : null;
-    if (est === 'corre') { k = Math.min(1, (t - t0) / CARRERA); if (k >= 1) { est = 'vuela'; vt = 0; son('golpe'); if (!mio) engana(tiro, guantes); } }
-    else if (est === 'vuela') { const q = vt / T(), lenta = !quieto() && q > 0.72 && (mio ? jugada.justo : aGuante(tiro.b, guantes) < 44); vt += dt * (lenta ? 0.42 : 1); } // si viene justo, el final va en cámara lenta
+    if (est === 'corre') { k = Math.min(1, (t - t0) / CARRERA); if (k >= 1) { est = 'vuela'; vt = 0; son('golpe'); } }
+    else if (est === 'vuela') { const q = vt / T(), lenta = !quieto() && q > 0.72 && (mio ? jugada.justo : aGuante(tiro.b, guantes) < 26); vt += dt * (lenta ? 0.42 : 1); } // si viene justo, el final va en cámara lenta
     if (!mio && est !== 'fin') { for (const q of teclas) lleva(meta[0] + (FLECHAS[q][0] * dt) / 260, meta[1] + (FLECHAS[q][1] * dt) / 290); const M = guia !== null && !dedo ? [0.42 * Math.sin(guia * Math.PI * 2), 0.45 + 0.1 * Math.sin(guia * Math.PI * 4)] : meta, z = 1 - Math.exp(-dt / (guia !== null ? 90 : 22)), de = guantes[0]; guantes = guantes.map((g, i) => g + (M[i] - g) * z); vx += ((dt ? ((guantes[0] - de) * 106000) / dt : 0) - vx) * 0.25; }
-    if (est === 'vuela') { k = 1; va = Math.min(1, vt / T()); d = Math.max(1, vt); if (va >= 1) { jugada ??= atajar(tiro, guantes, nv, buen); termina(jugada.r); } }
+    if (est === 'vuela') { k = 1; va = Math.min(1, vt / T()); d = Math.max(1, vt); if (va >= 1) { jugada ??= atajar(tiro, guantes, nv, buen, vx); termina(jugada.r); } }
     if (est === 'fin') { k = 1; va = 1; fin = t - t0; d = T() + fin; }
     const r = est === 'fin' ? jugada.r : null; let toca = null, kA = 0, cae = 0; if (mio && va !== null) { const sale = Math.min(190, T() * 0.34); if (d > sale) { toca = aPantalla(true, jugada.k); kA = Math.min(1, (d - sale) / (T() - sale)); cae = Math.max(0, d - T()); } }
     if (papeles) for (const q of papeles) { q.y += (q.v * dt) / 1000; q.x += Math.sin(t / 260 + q.f) * 0.3; }
     const J = mio ? jugada : tiro;
-    V.pinta({ mio, t, riv: e.riv, n: dorsal, im: chica, k, va, d, fin, b: J?.b, comba: J?.comba, r, toca, kA, cae, alerta: est === 'corre' ? k : va !== null ? 1 : 0.4, x0: aPantalla(true, [K0, 0])[0], pasea: mio && quieta, g: aPantalla(false, guantes), vx, marca: nv === 'dificil' ? null : 0, roza: jugada?.roza ?? 0, alta: tiro?.como === 'picada' ? 1 : 0, amaga: est === 'traza' || est === 'carga', trazo: est === 'traza' || est === 'corre' ? trazo : null, mira: quieta ? mira : null, carga: est === 'carga' ? Math.min(1, (t - t0) / 800) : 0, guia, papeles, calma: quieto(), cartel: r && (jugada.roza ? '¡LA SACASTE!' : { gol: mio ? '¡GOL!' : 'GOL', ataja: mio ? 'LO ATAJÓ' : '¡ATAJADO!', palo: 'AL PALO', fuera: 'AFUERA' }[r]) });
+    V.pinta({ mio, t, riv: e.riv, n: dorsal, im: chica, k, va, d, fin, b: J?.b, comba: J?.comba, r, toca, kA, cae, alerta: est === 'corre' ? k : va !== null ? 1 : 0.4, x0: aPantalla(true, [K0, 0])[0], pasea: mio && quieta, g: aPantalla(false, guantes), vx, marca: nv === 'dificil' ? null : 0, roza: jugada?.roza ?? 0, alta: tiro?.como === 'picada' ? 1 : 0, sub: r && jugada.sub, amaga: est === 'traza' || est === 'carga', trazo: est === 'traza' || est === 'corre' ? trazo : null, mira: quieta ? mira : null, carga: est === 'carga' ? Math.min(1, (t - t0) / 800) : 0, guia, papeles, calma: quieto(), cartel: r && (jugada.roza ? '¡LA SACASTE!' : { gol: mio ? '¡GOL!' : 'GOL', ataja: mio ? 'LO ATAJÓ' : '¡ATAJADO!', palo: 'AL PALO', fuera: 'AFUERA' }[r]) });
   };
   // Primero la letra y las caras; después, la cancha. Si la foto tarda, se empieza igual.
   Promise.race([Promise.all([letras(), cara(quien, 34).then((q) => { chica = q; }), mio && cara(quien, 120).then((q) => { grande = q; })]), new Promise((ok) => setTimeout(ok, 1500))]).then(() => { est = mio ? 'cara' : 'listo'; t0 = anda(); if (mio) avisa(`Patea ${corto(quien)}`); else desde = t0; requestAnimationFrame(cuadro); });
@@ -132,7 +135,7 @@ const puntos = (l, suyo) => el('ol', { class: 'td-puntos' }, Array.from({ length
 
 export function tandaJuego(raiz) {
   mesa(raiz, { clave: 'tanda', titulo: 'La tanda', sub: 'Pateá cinco y atajá cinco', crear: crearTanda, niveles: [['normal', 'Normal'], ['facil', 'Fácil'], ['dificil', 'Difícil']],
-    reglas: ['Una definición por penales: pateás vos, después ataja tu arquero, y así.', 'Para patear, deslizá el dedo o el mouse desde la pelota hasta donde querés que vaya. Más rápido, más fuerte; si hacés una curva, sale con comba.', 'El arquero camina por la línea: pateale al lado que deja libre. Si va despacio, le da tiempo a llegar; si le das con todo, se puede ir afuera.', 'Para atajar, apoyá el dedo para que pateen y mové los guantes sin soltar. Con el mouse, los guantes siguen a la flecha.', 'El círculo dorado marca adónde va la pelota. En Difícil no aparece. Si te corrés a un costado antes de que patee, te la cambian de palo.', 'Los que mejor patearon penales en Lanús son más precisos al pegarle fuerte, y los arqueros que más atajaron llegan un poco más lejos.', 'Si empatan en cinco, siguen de a uno.'],
+    reglas: ['Una definición por penales: pateás vos, después ataja tu arquero, y así.', 'Para patear, deslizá el dedo o el mouse desde la pelota hasta donde querés que vaya. Más rápido, más fuerte; si hacés una curva, sale con comba.', 'El arquero camina por la línea: pateale al lado que deja libre. Si va despacio, le da tiempo a llegar; si le das con todo, se puede ir afuera.', 'Para atajar, apoyá el dedo para que pateen y mové los guantes sin soltar. Con el mouse, los guantes siguen a la flecha.', 'El círculo dorado marca adónde va la pelota. En Difícil no aparece. Si la pelota toca los guantes, no es gol; cuando entra, la marca roja muestra por dónde pasó.', 'Los que mejor patearon penales en Lanús son más precisos al pegarle fuerte, y los arqueros que más atajaron llegan un poco más lejos.', 'Si empatan en cinco, siguen de a uno.'],
     pintar: (caja, e, m) => {
       const R = D.R.find((r) => r.id === e.riv), g = e.l.filter((x) => x === 'gol').length, r = e.v.filter((x) => x === 'gol').length; if (!R || e.pat.some((i) => !porId(i)) || e.ops.some((i) => !porId(i))) throw new Error('partida vieja');
       const ya = e.fin ? null : quienGano(e.l, e.v); if (ya !== null) cerrar(e, m, ya); // se fue justo en el último tiro

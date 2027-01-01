@@ -8,7 +8,7 @@ export const LADO = 240;
 const MIX = (a, b, k) => a + (b - a) * k, cla = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), su = (k) => { k = cla(k); return k * k * (3 - 2 * k); }, sale = (k) => 1 - (1 - cla(k)) ** 3, OSC = '#1B0A0E', ORO = '#F0CD86';
 const lienzo = (w, h = w, lee = false) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: lee }); };
 // El arco en la pantalla, visto desde cada lado: centro, medio ancho, piso y alto
-const ARCO = { mio: { x: 120, w: 86, y: 112, h: 62 }, suyo: { x: 120, w: 106, y: 216, h: 94 } }, PELOTA = { mio: [126, 212, 6], suyo: [120, 108, 3] };
+const ARCO = { mio: { x: 120, w: 86, y: 112, h: 62 }, suyo: { x: 120, w: 106, y: 212, h: 124 } }, PELOTA = { mio: [126, 212, 6], suyo: [120, 129, 3] };
 export const aPantalla = (mio, [u, v]) => { const a = ARCO[mio ? 'mio' : 'suyo']; return [a.x + u * a.w, a.y - v * a.h]; };
 export const alArco = (mio, x, y) => { const a = ARCO[mio ? 'mio' : 'suyo']; return [(x - a.x) / a.w, (a.y - y) / a.h]; };
 
@@ -46,11 +46,11 @@ const carteles = (x, y, h) => { x.fillStyle = '#35070F'; x.fillRect(0, y, LADO, 
 const pasto = (x, y) => { let Y = y, h = 5, i = 0; while (Y < LADO) { x.fillStyle = i++ % 2 ? '#2A8A50' : '#237A46'; x.fillRect(0, Math.round(Y), LADO, Math.ceil(h) + 1); Y += h; h *= 1.22; } let s = 11; const z = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 420; k++) { const a = y + (LADO - y) * z(); x.fillStyle = z() < 0.5 ? '#1F6E3F' : '#33975A'; x.fillRect((z() * LADO) | 0, a | 0, 1, a > y + 60 ? 2 : 1); } };
 const raya = (x, ...p) => pix(x, (q) => { q.strokeStyle = '#E9F2EA'; q.lineWidth = p[0]; q.beginPath(); p.slice(1).forEach(([a, b], i) => (i ? q.lineTo(a, b) : q.moveTo(a, b))); q.stroke(); }, null);
 // Las líneas siguen las medidas de verdad (área chica a 5,5 m, penal a 11, área grande a 16,5): desde acá, sus costados quedan afuera de la pantalla.
-const ALTO = { true: 70, false: 44 };
+const ALTO = { true: 70, false: 88 };
 function fondo(mio) {
   const x = lienzo(LADO), yT = ALTO[mio], yP = yT + 14; carteles(x, yT, 14); pasto(x, yP);
   if (mio) { raya(x, 2, [0, 113], [LADO, 113]); raya(x, 2, [0, 149], [LADO, 149]); pix(x, (q) => { q.fillStyle = '#E9F2EA'; q.beginPath(); q.ellipse(126, 218, 7, 2.5, 0, 0, 7); q.fill(); }, null); }
-  else { pix(x, (q) => { q.strokeStyle = '#E9F2EA'; q.lineWidth = 1.2; q.beginPath(); q.ellipse(120, 90, 72, 8.5, 0, Math.PI, 0); q.stroke(); q.fillStyle = '#E9F2EA'; q.beginPath(); q.ellipse(120, 110, 5, 1.6, 0, 0, 7); q.fill(); }, null); raya(x, 2, [0, 90], [LADO, 90]); raya(x, 3, [0, 141], [LADO, 141]); raya(x, 5, [0, 218], [LADO, 218]); }
+  else { pix(x, (q) => { q.strokeStyle = '#E9F2EA'; q.lineWidth = 1.2; q.beginPath(); q.ellipse(120, 121, 50, 7, 0, Math.PI, 0); q.stroke(); q.fillStyle = '#E9F2EA'; q.beginPath(); q.ellipse(120, 131, 5, 1.6, 0, 0, 7); q.fill(); }, null); raya(x, 2, [0, 121], [LADO, 121]); raya(x, 3, [0, 150], [LADO, 150]); raya(x, 5, [0, 213], [LADO, 213]); x.fillStyle = 'rgba(10,40,22,.28)'; x.fillRect(0, 216, LADO, 24); }
   return x.canvas;
 }
 const red = (x, g) => { // g: { x, y, a } el empujón de la pelota
@@ -95,7 +95,7 @@ function pateador(t, { k, d, amaga, final, bien }, mio) {
   const s = Math.sin(t / 420) * 0.005, QUIETO = pose({ c: [0, 0.475 + s], eR: [0.185, 0.6 + s], eL: [-0.185, 0.6 + s], mR: [0.19, 0.435 + s], mL: [-0.19, 0.435 + s] }), IZQ = { eL: [-0.27, 0.7], mL: [-0.37, 0.8] };
   const ATRAS = pose({ c: [0.02, 0.465], lean: -0.05, kR: [0.12, 0.25], pR: [0.16, 0.3], kL: [-0.04, 0.24], pL: [-0.03, 0], ...IZQ, eR: [0.2, 0.62], mR: [0.25, 0.48] }), PEGA = pose({ c: [0.02, 0.46], lean: -0.07, kR: [0.14, 0.27], pR: [0.24, 0.07], kL: [-0.04, 0.24], pL: [-0.03, 0], eL: [-0.28, 0.67], mL: [-0.38, 0.7], eR: [0.18, 0.61], mR: [0.22, 0.46] }), SIGUE = pose({ c: [0.03, 0.48], lean: -0.05, kR: [0.1, 0.36], pR: [0.06, 0.3], kL: [-0.035, 0.25], pL: [-0.03, 0.02], eL: [-0.22, 0.62], mL: [-0.27, 0.5], eR: [0.21, 0.66], mR: [0.27, 0.56] });
   let p; if (d > 0) p = final && d > 620 ? entre(SIGUE, bien ? FESTEJA(t) : LAMENTA, su((d - 620) / 260)) : d < 150 ? entre(PEGA, SIGUE, sale(d / 150)) : entre(SIGUE, QUIETO, su((d - 260) / 320)); else if (k <= 0) p = amaga ? pose({ c: [0, 0.455], lean: 0.015, kR: [0.085, 0.24], pR: [0.08, 0.025 * Math.abs(Math.sin(t / 90))], eR: [0.2, 0.6], mR: [0.2, 0.45], eL: [-0.2, 0.6], mL: [-0.2, 0.45] }) : QUIETO; else if (k < 0.74) p = entre(QUIETO, corre(k * (mio ? 9 : 17), mio), cla(k / 0.1)); else if (k < 0.9) p = entre(corre(0.74 * (mio ? 9 : 17), mio), ATRAS, su((k - 0.74) / 0.16)); else p = entre(ATRAS, PEGA, ((k - 0.9) / 0.1) ** 2);
-  const z = su(k / 0.9) * 0.35 + cla(k / 0.9) * 0.65; return mio ? { x: MIX(56, 104, z), y: MIX(236, 218, z), e: MIX(80, 76, z), p } : { x: MIX(150, 128.5, z), y: MIX(96, 110, z), e: MIX(33, 38, z), p, esp: -1 };
+  const z = su(k / 0.9) * 0.35 + cla(k / 0.9) * 0.65; return mio ? { x: MIX(56, 104, z), y: MIX(236, 218, z), e: MIX(80, 76, z), p } : { x: MIX(150, 128.5, z), y: MIX(122, 131, z), e: MIX(33, 37, z), p, esp: -1 };
 }
 function arquero(t, { toca, k, cae, alerta, x0 = 120, pasea = 0 }) {
   const e = 52, y0 = ARCO.mio.y + 1, b = Math.sin(t / 230), G = pose({ c: [0.012 * b, 0.455 - 0.05 * alerta], kR: [0.15, 0.235], kL: [-0.15, 0.235], pR: [0.13, 0], pL: [-0.13, 0], eR: [0.225, 0.575 - 0.03 * alerta], eL: [-0.225, 0.575 - 0.03 * alerta], mR: [0.29, 0.5 + 0.06 * alerta + 0.01 * b], mL: [-0.29, 0.5 + 0.06 * alerta - 0.01 * b] }); if (pasea) { const a = Math.sin(t / 75); G.pR = [0.13, 0.05 * Math.max(0, a)]; G.pL = [-0.13, 0.05 * Math.max(0, -a)]; } if (!toca) return { x: x0, y: y0, e, p: G }; const [X, Y] = toca, q = sale(k);
@@ -114,7 +114,7 @@ let MANO, PALMA; function guante(q, X, Y, e, g, lado) {
 }
 // g: dónde están (x, y); vx: para qué lado van; junta: se cierran sobre la pelota; trae: la pelota al pecho
 function manos(x, t, { g, vx, junta, trae }) {
-  const X = MIX(g[0], 120, trae), Y = MIX(g[1], 172, trae) + Math.sin(t / 300) * (1 - junta), e = MIX(0.225, 0.3, trae), sep = MIX(MIX(18, 15, junta), 23, trae), inc = cla(vx / 500, -0.5, 0.5) * (1 - trae);
+  const X = MIX(g[0], 120, trae), Y = MIX(g[1], 172, trae) + Math.sin(t / 300) * (1 - junta), e = MIX(0.205, 0.3, trae), sep = MIX(MIX(16, 14, junta), 23, trae), inc = cla(vx / 500, -0.5, 0.5) * (1 - trae);
   pix(x, (c) => { for (const l of [-1, 1]) { c.save(); c.translate(X + l * sep, Y + l * inc * 10); c.rotate(inc + l * MIX(0.1, -0.12, junta)); c.fillStyle = BUZO; c.beginPath(); c.moveTo(-50 * e, 122 * e); c.lineTo(50 * e, 122 * e); c.lineTo(56 * e, 176 * e); c.lineTo(-56 * e, 176 * e); c.fill(); c.fillStyle = '#4A5B6B'; c.fillRect(24 * e, 122 * e, 22 * e, 54 * e); guante(c, 0, 0, e, 0, l); c.restore(); } });
 }
 
@@ -130,9 +130,18 @@ export const letras = () => document.fonts.load('400 40px Anton', '9AÁ').catch(
 
 // Cuánto avanzó en la pantalla una pelota que viene de 11 metros, según cuánto viajó (v, de 0 a 1)
 const LEJOS = (v) => { const u = (z) => 1 / (z + 8.5); return v * 0.5 + ((u(11 * (1 - Math.min(1, v))) - u(11)) / (u(0) - u(11))) * 0.5; };
-// El costado de la red, que viene hacia vos
-const costados = (x) => { const a = ARCO.suyo, y0 = a.y - a.h; for (const s of [-1, 1]) { const X = 120 + s * (a.w + 3), F = 120 + s * 126; x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1; for (let i = 0; i <= 9; i++) { const k = i / 9; x.beginPath(); x.moveTo(X, MIX(y0, a.y, k)); x.lineTo(F, MIX(y0 + 4, 244, k)); x.stroke(); } for (let i = 1; i <= 3; i++) { const k = i / 3.4, Z = MIX(X, F, k); x.beginPath(); x.moveTo(Z, MIX(y0, y0 + 4, k)); x.lineTo(Z, MIX(a.y, 244, k)); x.stroke(); } } };
-
+// El arco desde adentro: el techo y los costados de la red vienen hacia vos
+const adentro = (x) => {
+  const a = ARCO.suyo, y0 = a.y - a.h - 8, iz = a.x - a.w - 8, de = a.x + a.w + 8, L = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[2], p[3]); x.stroke(); }, lejos = (X) => 120 + (X - 120) * 1.75;
+  x.fillStyle = 'rgba(20,4,8,.34)'; x.fillRect(0, 0, LADO, y0); x.lineWidth = 1; x.strokeStyle = 'rgba(255,255,255,.42)';
+  for (let i = 0; i <= 18; i++) { const X = MIX(iz, de, i / 18); L(X, y0, lejos(X), -14); } for (let i = 1; i <= 6; i++) { const y = y0 - (y0 + 14) * (i / 6.4) ** 1.35; L(0, y, LADO, y); }
+  x.strokeStyle = 'rgba(255,255,255,.5)'; for (const [X, s] of [[iz, -1], [de, 1]]) for (let i = 1; i <= 9; i++) { const y = MIX(y0, a.y, i / 9); L(X, y, X + s * 12, y + (y - 130) * 0.11); }
+};
+const marcoArco = (x) => {
+  const a = ARCO.suyo, g = 8, iz = a.x - a.w - g, de = a.x + a.w, y = a.y - a.h - g, TONO = ['#AEB4BE', '#E6E9EE', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#F1F3F6', '#D3D8DF', '#A5ACB8'];
+  for (const X of [iz, de]) { sombra(x, X + 4, a.y + 2, 11); x.fillStyle = OSC; x.fillRect(X - 1, y, g + 2, a.y - y + 1); TONO.forEach((c, i) => { x.fillStyle = c; x.fillRect(X + i, y, 1, a.y - y); }); }
+  x.fillStyle = OSC; x.fillRect(iz - 1, y - 1, de - iz + g + 2, g + 2); TONO.forEach((c, i) => { x.fillStyle = c; x.fillRect(iz, y + i, de - iz + g, 1); });
+};
 // Lo que dibujó el dedo, más grueso en la punta
 const trazo = (x, l) => pix(x, (q) => { q.strokeStyle = ORO; q.lineCap = 'round'; l.forEach(([a, b], i) => { if (!i) return; q.lineWidth = 2 + (3 * i) / l.length; q.beginPath(); q.moveTo(...l[i - 1]); q.lineTo(a, b); q.stroke(); }); });
 // El dedo que muestra cómo se juega
@@ -160,12 +169,12 @@ export function pantalla() {
         if (r === 'ataja') p = [m[0], m[1], 4.2]; const Z = { ...pateador(t, { ...s, final: r, bien }, true), ropa: 'lanus', espalda: true, n: s.n }; sombra(x, Z.x, Z.y, 20); estela.forEach(([X2, Y2], i) => { const l = 5 - i; x.fillStyle = `rgba(255,255,255,${0.55 - i * 0.1})`; x.fillRect(Math.round(X2 - l / 2), Math.round(Y2 - l / 2), l, l); }); if (!detras) { if (s.va === null) sombra(x, x0 + 1, y0 + 6, 7); pelota(x, ...p, giro); } figura(x, Z); if (s.va !== null && s.va < 1 && p[1] > 150) pelota(x, ...p, giro); if (s.trazo?.length > 1) trazo(x, s.trazo);
       } else {
         const vuelo = (v) => { const k = LEJOS(v); return [MIX(x0, B[0], k) + (s.comba ?? 0) * a.w * Math.sin(Math.PI * Math.min(1, k)) * 0.6, MIX(y0, B[1], k) - (s.alta ?? 0) * 46 * Math.sin(Math.PI * Math.min(1, k)), MIX(y0, a.y, k)]; }, Z = { ...pateador(t, { ...s, final: r, bien: r === 'gol' }, false), ropa: s.riv }; sombra(x, Z.x, Z.y, 11); figura(x, Z); let p = [x0, y0, r0]; if (s.va !== null) { const q = s.fin === null ? 0 : s.fin / 1000; p = [...vuelo(s.va + q * 0.5), MIX(r0, 15, s.va ** 1.5) * (1 + q * 5)]; p.splice(2, 1); }
-        costados(x); palos(x, false); if (s.va !== null && s.fin === null) { const [X2, , Y2] = vuelo(s.va); sombra(x, X2, Y2, MIX(4, 13, s.va)); } const roza = r === 'ataja' && s.roza, q = s.fin ?? 0, trae = r === 'ataja' && !roza ? su((q - 420) / 420) : 0, M = { g: s.g, vx: s.vx ?? 0, junta: r === 'ataja' && !roza ? su(q / 110) : 0, trae };
+        adentro(x); marcoArco(x); if (s.va !== null && s.fin === null) { const [X2, , Y2] = vuelo(s.va); sombra(x, X2, Y2, MIX(4, 13, s.va)); } if (r === 'gol') { const z = Math.max(0, s.fin - 420) / 1000, y = B[1] + 420 * z * z; p = [B[0], y > 222 ? 222 : y, 15 + 4 * Math.min(1, z * 3)]; } const roza = r === 'ataja' && s.roza, q = s.fin ?? 0, trae = r === 'ataja' && !roza ? su((q - 420) / 420) : 0, M = { g: s.g, vx: s.vx ?? 0, junta: r === 'ataja' && !roza ? su(q / 110) : 0, trae };
         if (roza) { const z = q / 1000; p = [B[0] + s.roza * 230 * z, B[1] - 60 * z + 150 * z * z, 15 - 5 * Math.min(1, z)]; } else if (r === 'ataja') { const j = su(q / 110); p = [MIX(MIX(B[0], s.g[0], j), 120, trae), MIX(MIX(B[1], s.g[1] - 14, j), 150, trae), MIX(15, 20, trae)]; } if (s.va !== null && r !== 'ataja' && s.fin === null) for (let i = 1; i < 5; i++) { const v = s.va - i * 0.055; if (v > 0) { const [X2, Y2] = vuelo(v), l = Math.max(1, Math.round(5 * v ** 1.7)); x.fillStyle = `rgba(255,255,255,${0.6 - i * 0.12})`; x.fillRect(Math.round(X2), Math.round(Y2), l, l); } }
-        const seFue = s.fin !== null && r !== 'ataja'; if (r === 'ataja' && !roza) pelota(x, ...p, giro); manos(x, t, M); if (s.va !== null && s.fin === null && s.marca !== null && s.va >= s.marca && Math.abs(s.b[0]) <= 1 && s.b[1] <= 1) pix(x, (c2) => { const B2 = B[0] + (s.comba ?? 0) * a.w * 0.5 * (1 - s.va); c2.strokeStyle = ORO; c2.lineWidth = 2; c2.beginPath(); c2.arc(B2, B[1], 17 + 20 * (1 - s.va), 0, 7); c2.stroke(); c2.fillStyle = ORO; c2.fillRect(B2 - 2, B[1] - 2, 4, 4); }); if (roza || (r !== 'ataja' && (!seFue || q < 300))) pelota(x, ...p, giro);
+        const seFue = s.fin !== null && r !== 'ataja'; if (r === 'ataja' && !roza) pelota(x, ...p, giro); manos(x, t, M); if (s.va !== null && s.fin === null && s.marca !== null && s.va >= s.marca && Math.abs(s.b[0]) <= 1 && s.b[1] <= 1) pix(x, (c2) => { const B2 = B[0] + (s.comba ?? 0) * a.w * 0.5 * (1 - s.va); c2.strokeStyle = ORO; c2.lineWidth = 2; c2.beginPath(); c2.arc(B2, B[1], 17 + 20 * (1 - s.va), 0, 7); c2.stroke(); c2.fillStyle = ORO; c2.fillRect(B2 - 2, B[1] - 2, 4, 4); }); if (r === 'gol') pix(x, (q2) => { q2.strokeStyle = '#FF5A4D'; q2.lineWidth = 3; q2.beginPath(); q2.arc(B[0], B[1], 20, 0, 7); q2.stroke(); }); if (roza || (r === 'gol' && q < 760) || (r !== 'ataja' && (!seFue || q < 300))) pelota(x, ...p, giro);
       }
       x.setTransform(1, 0, 0, 1, 0, 0); if (s.guia !== undefined && s.guia !== null) { const k = s.guia, an = su((k - 0.15) / 0.5); if (mio) { const F = aPantalla(true, [0.74, 0.62]), pu = (z) => [MIX(x0, F[0], z), MIX(y0, F[1], z)]; if (k < 0.85) { if (an > 0) trazo(x, [0, 0.25, 0.5, 0.75, 1].map((z) => pu(z * an))); dedo(x, ...pu(an), k > 0.08); } } else dedo(x, s.g[0], s.g[1] + 4, true); }
       if (s.papeles) for (const q of s.papeles) { x.fillStyle = q.c; x.fillRect(q.x | 0, q.y | 0, 2, Math.sin(t / 90 + q.f) > 0 ? 3 : 1); }
-      marco(x, s.im, 5, 5, 34); if (s.n) { const n = String(s.n); x.fillStyle = OSC; x.fillRect(42, 4, largo(n, 2) + 8, 20); puntea(x, n, 46, 7, 2, '#FFFFFF'); } if (!s.cartel && s.guia !== undefined && s.guia !== null) letra(x, mio ? 'DESLIZÁ Y PATEÁ' : 'MOVÉ LOS GUANTES', 142, 37, 28, '#FFFFFF', { max: 176 }); if (s.cartel) letra(x, s.cartel, 142, 38 - Math.round((1 - sale((s.fin ?? 999) / 180)) * 12), 34, bien ? ORO : '#FFFFFF', { max: 168 }); sube();
+      marco(x, s.im, 5, 5, 34); if (s.n) { const n = String(s.n); x.fillStyle = OSC; x.fillRect(42, 4, largo(n, 2) + 8, 20); puntea(x, n, 46, 7, 2, '#FFFFFF'); } if (!s.cartel && s.guia !== undefined && s.guia !== null) letra(x, mio ? 'DESLIZÁ Y PATEÁ' : 'MOVÉ LOS GUANTES', 142, 37, 28, '#FFFFFF', { max: 176 }); if (s.sub && s.fin > 200) letra(x, s.sub, 120, 236, 23, '#FFFFFF', { max: 226 }); if (s.cartel) letra(x, s.cartel, 142, 38 - Math.round((1 - sale((s.fin ?? 999) / 180)) * 12), 34, bien ? ORO : '#FFFFFF', { max: 168 }); sube();
     } };
 }
