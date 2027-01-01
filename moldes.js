@@ -113,7 +113,7 @@ export async function anio(d, f = 'post') {
   const [c, x, W, H] = lienzo(f), alta = H > 1400, i = await cargar(d.foto.src), B = alta ? 1080 : 800, cx = W / 2; await humo(x, W, H);
   if (d.foto.tipo === 'prenda') caber(x, i, cx, B * .5, B * .82); else if (d.foto.tipo === 'recorte') recorte(x, i, cx, alta ? 200 : 60, alta ? 1500 : 1250); else cubrir(x, i, 0, 0, W, B + 20, d.foto.cara, d.foto.sitio);
   fundido(x, 0, B - 400, 0, B, [0, 0, W, H]); const n = encaja(x, d.anio, AN, 400, alta ? 470 : 380, 200, 936, 1); pon(x, d.anio, cx, B + 40, '#fff', 'center');
-  F(x, 400, 66, CU); pon(x, 'El año en números', cx, B + 130, ORO, 'center');
+  F(x, 400, 66, CU); pon(x, d.cursiva ?? 'El año en números', cx, B + 130, ORO, 'center');
   const M = 72, A = W - M * 2, tot = d.g + d.e + d.p || 1, y = B + (alta ? 330 : 270), sep = 8; let X = M; [[d.g, d.g === 1 ? 'ganado' : 'ganados', ORO], [d.e, d.e === 1 ? 'empatado' : 'empatados', '#fff'], [d.p, d.p === 1 ? 'perdido' : 'perdidos', '#c2596b']].forEach(([v, t, col]) => { const w = 190 + (A - sep * 2 - 570) * v / tot; x.fillStyle = col; x.fillRect(X, y, w, 22); F(x, 400, 96, AN); pon(x, String(v), X, y - 22, '#fff'); F(x, 600, 32, MO); pon(x, t, X, y + 60, CL); X += w + sep; });
   d.lineas.forEach((t, k) => renglon(x, t, MO, 600, 38, 26, k ? 810 : A, M, y + 126 + k * 52)); caber(x, await cargar(LANUS), M + 62, alta ? 330 : 134, 124); await logo(x, 968, alta ? y + 230 : 1268, 104); return c;
 }

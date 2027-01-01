@@ -17,10 +17,11 @@ export function nivelDe(xp) { let i = 0; while (i < NIVELES.length - 1 && xp >= 
 // ---------- Logros ----------
 // [clave, nombre, qué hay que hacer, dibujo, condición]. x: { k: juego, libre, bien, d: detalles de esa partida, racha }; p: el perfil ya sumado.
 const en = (k, f) => (x, p) => x.k === k && f(x.d ?? {}, x, p);
+const POR_DIA = 11; // los de HOY en app/mesa.js
 export const LOGROS = [
   ['debut', 'El debut', 'Terminá tu primera partida', 'pelota', (x, p) => Object.keys(p.j).length > 0],
   ['doble', 'Doble turno', 'Jugá cinco de los del día en una jornada', 'reloj', (x, p) => p.hechos.length >= 5],
-  ['jornada', 'Jornada completa', 'Terminá todos los juegos de un día', 'sol', (x, p) => p.hechos.length >= 10],
+  ['jornada', 'Jornada completa', 'Terminá todos los juegos de un día', 'sol', (x, p) => p.hechos.length >= POR_DIA],
   ['semana', 'Abonado', 'Siete días seguidos con un mismo juego', 'calendario', (x) => !x.libre && x.racha >= 7],
   ['mes', 'Socio vitalicio', 'Treinta días seguidos con un mismo juego', 'calendario', (x) => !x.libre && x.racha >= 30],
   ['cien', 'Cien partidas', 'Terminá cien partidas', 'marca', (x, p) => Object.values(p.j).reduce((s, y) => s + y.n, 0) >= 100],
@@ -45,6 +46,9 @@ export const LOGROS = [
   ['tateti', 'Tres en línea', 'Terminá una grilla de a dos', 'dos', en('grilla', (d) => d.dos)],
   ['impos', 'Entre amigos', 'Jugá cinco rondas de El impostor', 'mascara', en('impostor', (d) => d.rondas >= 5)],
   ['quim', 'Se conocen de memoria', 'Armá un once ideal con 80 de química', 'red', en('once', (d) => d.quim >= 80)],
+  ['cadena', 'El camino más corto', 'Resolvé La cadena con los eslabones justos', 'camino', en('cadena', (d) => d.justo)],
+  ['revivi', 'Estuve ahí', 'Reviví diez partidos', 'ojo', en('revivi', (d) => d.vistos >= 10)],
+  ['escuela', 'Egresado', 'Aprobá las ocho lecciones de la Escuela granate', 'estrella', en('escuela', (d) => d.n >= 8)],
   ['figu', 'Coleccionista', 'Llegá a 100 figuritas distintas', 'album', en('album', (d) => d.n >= 100)],
   ['figum', 'Medio álbum', 'Pegá la mitad del álbum', 'album', en('album', (d) => d.parte >= 0.5)],
   ['pagina', 'Página llena', 'Completá una página del álbum', 'estrella', en('album', (d) => d.paginas >= 1)],
@@ -58,7 +62,7 @@ export function premiar(x) {
   const pts = Math.max(0, Math.min(1, x.pts ?? (x.bien ? 1 : 0.35))), j = { n: 0, g: 0, m: 0, ...p.j[x.k] };
   j.n++; if (x.bien) j.g++; const rec = x.marca > j.m; if (rec) j.m = x.marca; p.j[x.k] = j;
   p.xp += x.libre ? Math.round(5 + 15 * pts) : Math.round(20 + 50 * pts + (x.bien ? 20 : 0));
-  if (x.libre) { if (++p.libres % 3 === 0) p.sobres++; } else if (!p.hechos.includes(x.k)) { p.hechos.push(x.k); p.sobres += p.hechos.length === 10 ? 3 : 1; }
+  if (x.libre) { if (++p.libres % 3 === 0) p.sobres++; } else if (!p.hechos.includes(x.k)) { p.hechos.push(x.k); p.sobres += p.hechos.length === POR_DIA ? 3 : 1; }
   const lo = revisar(p, x), sube = nivelDe(p.xp).i > nivelDe(antes).i; if (sube) p.sobres += 2; graba(p);
   return { antes, xp: p.xp, sobres: p.sobres - sob, logros: lo, sube, rec: rec && j.n > 1 };
 }

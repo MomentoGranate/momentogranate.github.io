@@ -1,5 +1,5 @@
 // El marco de la página: encabezado con menú, buscador, pie y animaciones. Las pantallas las arma vistas.js.
-import { el, poner, icono, quieto, norm, dia, esEquipo } from './util.js';
+import { el, poner, icono, quieto, norm, dia, esEquipo, historiasVisibles } from './util.js';
 import { D } from './datos.js';
 import { resultadosDe } from './vistas.js';
 import { acompanan } from './anuncios.js';
@@ -7,11 +7,11 @@ import { escribir } from './enlaces.js';
 
 // Menú del sitio: [enlace, nombre, subsecciones].
 const SITIO = [
-  ['#juegos', 'Juegos', [['#formacion', 'Tu formación'], ['#juegos', 'Todos los juegos'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
+  ['#juegos', 'Juegos', [['#formacion', 'Tu formación'], ['#juegos', 'Todos los juegos'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#cadena', 'La cadena'], ['#revivi', 'Reviví el partido'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
   ['#proximo', 'Temporada', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Jugadores', [['#plantel', 'Plantel'], ['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#mercado', 'Mercado de pases'], ['#exlanus', 'Los ex hoy'], ['#glorias', 'Glorias']]],
-  ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
-  ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
+  ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#videoteca', 'La videoteca'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
+  ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#vida', 'Tu vida granate'], ['#escuela', 'Escuela granate'], ...(historiasVisibles() ? [['#historias', 'Historias']] : []), ['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
   ['#noticias', 'Noticias'],
   ['#mg', 'Nosotros', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ['#fuentes', 'Fuentes y privacidad']]],
   ['#taller', 'Taller', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],

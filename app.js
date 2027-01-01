@@ -1,4 +1,4 @@
-import { el, poner, esEquipo, fijarEquipo } from './util.js';
+import { el, poner, esEquipo, fijarEquipo, historiasVisibles } from './util.js';
 import { aviso } from './anuncios.js';
 import { entrada } from './enlaces.js';
 import { contar } from './visitas.js';
@@ -22,7 +22,7 @@ import { camisetas, camiseta, presidentes, glorias } from './museo.js';
 
 // Pantallas con código propio, que se baja recién al entrar. archivo dice cuál.
 const cargados = {}, tarde = (archivo, nombre) => Object.assign((r, id) => cargados[archivo][nombre](r, id), { archivo });
-const equipo = tarde('equipo', 'equipo'), fuentes = tarde('fuentes', 'fuentes'), exLanus = tarde('exlanus', 'exLanus'), mercado = tarde('mercado', 'mercado'), taller = tarde('taller', 'taller'), zocalos = tarde('zocalos', 'zocalos'), trivia = tarde('juegos', 'trivia'), once = tarde('juegos', 'once'), desafio = tarde('juegos', 'desafio'), grilla = tarde('saber', 'grilla'), masomenos = tarde('saber', 'masomenos'), conexiones = tarde('saber', 'conexiones'), impostor = tarde('impostor', 'impostor'), formacion = tarde('formacion', 'formacion'), album = tarde('album', 'album'), armalo = tarde('armalo', 'armalo'), oncetapado = tarde('masjuegos', 'oncetapado'), quiensoy = tarde('masjuegos', 'quiensoy'), bingo = tarde('masjuegos', 'bingo'), micarrera = tarde('micarrera', 'micarrera');
+const equipo = tarde('equipo', 'equipo'), fuentes = tarde('fuentes', 'fuentes'), exLanus = tarde('exlanus', 'exLanus'), mercado = tarde('mercado', 'mercado'), taller = tarde('taller', 'taller'), zocalos = tarde('zocalos', 'zocalos'), trivia = tarde('juegos', 'trivia'), once = tarde('juegos', 'once'), desafio = tarde('juegos', 'desafio'), grilla = tarde('saber', 'grilla'), masomenos = tarde('saber', 'masomenos'), conexiones = tarde('saber', 'conexiones'), impostor = tarde('impostor', 'impostor'), formacion = tarde('formacion', 'formacion'), album = tarde('album', 'album'), armalo = tarde('armalo', 'armalo'), oncetapado = tarde('masjuegos', 'oncetapado'), quiensoy = tarde('masjuegos', 'quiensoy'), bingo = tarde('masjuegos', 'bingo'), micarrera = tarde('micarrera', 'micarrera'), vida = tarde('vida', 'vida'), historias = tarde('historias', 'historias'), revivi = tarde('revivi', 'revivi'), escuela = tarde('escuela', 'escuela'), cadena = tarde('cadena', 'cadena'), videoteca = tarde('videoteca', 'videoteca');
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista');
@@ -46,16 +46,16 @@ const entero = (d, r) => (!d?.parte ? d : r?.sello === d.sello ? unir(d, r) : nu
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
-  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#formacion', 'Tu formación'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
+  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#formacion', 'Tu formación'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#cadena', 'La cadena'], ['#revivi', 'Reviví el partido'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano'], ['#album', 'El álbum']]],
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Jugadores', 'El plantel, el mercado y todos los que pasaron por Lanús', [['#plantel', 'Plantel'], ['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#mercado', 'Mercado de pases'], ['#exlanus', 'Los ex hoy'], ['#glorias', 'Glorias']]],
   ['#noticias', 'Noticias', 'Medios partidarios y nacionales'],
   ['#mg', 'Nosotros', 'Transmisiones, programas y quiénes somos', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ['#fuentes', 'Fuentes y privacidad']]],
 ]], ['Lanús', [
-  ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video']]],
+  ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video'], ['#videoteca', 'La videoteca']]],
   ['#rivales', 'Rivales', 'Historial contra cada equipo'],
   ['#tecnicos', 'Técnicos, árbitros y estadios', 'Cómo le fue a Lanús con cada uno', [['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
-  ['#historia', 'Historia', 'Línea de tiempo, récords, títulos y camisetas', [['#historia', 'Línea de tiempo'], ['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
+  ['#historia', 'Historia', 'Línea de tiempo, récords, títulos y camisetas', [['#historia', 'Línea de tiempo'], ['#vida', 'Tu vida granate'], ['#escuela', 'Escuela granate'], ...(historiasVisibles() ? [['#historias', 'Historias']] : []), ['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
 ]], ['Equipo', [
   ['#taller', 'Taller', 'Todo para preparar, transmitir y publicar', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
 ]]];
@@ -72,6 +72,7 @@ const RUTAS = {
   titulos: [V.titulos, '#titulos'], records: [V.records, '#records'], partidos: [V.partidos, '#partidos'], p: [V.partido, '#partidos'],
   rendimiento: [rendimiento, '#rendimiento'], torneos27: [torneos27, '#torneos27'], goles: [goles, '#goles'], taller: [taller, '#taller'], zocalos: [zocalos, '#zocalos'],
   lugar: [lugar, '#records'], temporadas: [temporadas, '#temporadas'], anio: [anio, '#anio'], exlanus: [exLanus, '#exlanus'], mercado: [mercado, '#mercado'], menu: [(r) => V.menu(r, GRUPOS.filter((g) => g[0] !== 'Equipo' || esEquipo()).map(([g, l]) => [g, l.filter((x) => x[0] !== '#noticias' || esEquipo())])), '#menu'],
+  vida: [vida, '#vida'], historias: [Object.assign((r, id) => (historiasVisibles() ? historias(r, id) : false), { archivo: 'historias' }), '#historias'], revivi: [revivi, '#revivi'], escuela: [escuela, '#escuela'], cadena: [cadena, '#cadena'], videoteca: [videoteca, '#videoteca'],
   juegos: [sala, '#juegos'], pregunta: [pregunta, '#pregunta'], formacion: [formacion, '#formacion'], fuentes: [fuentes, '#fuentes'], armalo: [armalo, '#armalo'], micarrera: [micarrera, '#micarrera'], grilla: [grilla, '#grilla'], masomenos: [masomenos, '#masomenos'], conexiones: [conexiones, '#conexiones'], oncetapado: [oncetapado, '#oncetapado'], quiensoy: [quiensoy, '#quiensoy'], bingo: [bingo, '#bingo'], impostor: [impostor, '#impostor'],
   duelo: [X.duelo, '#duelo'], album: [album, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],

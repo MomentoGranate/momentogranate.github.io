@@ -59,6 +59,8 @@ export const mezclar = (l) => { const a = [...l]; for (let i = a.length - 1; i >
 // Las herramientas del equipo no se le muestran al hincha: aparecen en el dispositivo desde el que se entró alguna vez al Taller (cinco toques en el logo del pie).
 export const esEquipo = () => { try { return localStorage.getItem('mg-equipo') === '1'; } catch { return false; } };
 // Las dudas de la base (VERIFICAR, COMPLETAR, CONFIRMAR) son para el equipo. Al hincha se le dice en palabras comunes, y solo cuando le sirve.
+// Las historias no se muestran al público hasta que el usuario las lea y dé el ok: ahí, cambiar esEquipo() por true.
+export const historiasVisibles = () => esEquipo();
 export const fijarEquipo = (si) => { try { if (si) localStorage.setItem('mg-equipo', '1'); else localStorage.removeItem('mg-equipo'); } catch { /* sin permiso para guardar */ } };
 export const delDia = (n, salto = 0) => { const h = new Date(), x = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) / 864e5 + salto; return n ? ((Math.imul(x, 2654435761) >>> 0) % n) : 0; };
 // Apellido: saca los nombres de pila del comienzo ("Diego Agustín Medina" queda "Medina"). pilas: los primeros nombres de todos los jugadores.

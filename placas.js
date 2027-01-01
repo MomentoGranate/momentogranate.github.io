@@ -57,6 +57,8 @@ const HACE = {
   dato: (f, tema, frase, x) => M.dato({ tema, frase, foto: !x ? null : x.k === 'r' ? { src: escudo(x), tipo: 'escudos' } : x.k === 'a' ? { src: LANUS, tipo: 'prenda' } : foto(x) }, f),
   fecha: (f, x) => deFecha(x, f),
   anio: (f, { a, b, goleador, ps }) => M.anio({ anio: String(a), g: b.g, e: b.e, p: b.p, lineas: [`${plural(b.pj, 'partido', 'partidos')}, ${plural(b.gf, 'gol', 'goles')} a favor y ${b.gc} en contra`, goleador && `Goleador: ${goleador.j.n}, con ${goleador.n}`].filter(Boolean), foto: goleador?.j.foto ? foto(goleador.j) : prenda(ps) }, f),
+  // Solo el año de nacimiento, nunca la fecha entera
+  vida: (f, { anio, titulos, b, gol, pj, ps }) => { const x = gol ?? pj; return M.anio({ anio, cursiva: 'Mi vida granate', g: b.g, e: b.e, p: b.p, lineas: [titulos ? `Vi ${plural(titulos, 'título', 'títulos')} y ${plural(b.pj, 'partido', 'partidos')}` : plural(b.pj, 'partido oficial', 'partidos oficiales'), gol && `Mi goleador: ${gol.j.n}, con ${gol.g}`].filter(Boolean), foto: x?.j.foto ? foto(x.j) : prenda(ps) }, f); },
   // l: [{ j, n }] de mayor a menor. Los que empatan llevan el mismo número.
   ranking: (f, tema, grande, l) => M.lista({ tema, grande: String(grande), apellido: 1, nros: l.map((x) => l.findIndex((y) => y.n === x.n) + 1), filas: l.map((x, i) => [x.j.pl?.n ?? x.j.n, [miles(x.n)], x.n === l[0].n, ape(x.j)]), foto: foto(l[0].j) }, f),
   // l: los de la tabla de app/temporada27.js

@@ -9,6 +9,7 @@ export function entrada() {
   if (m) history.replaceState(null, '', `/${location.hash || `#${Object.keys(CAMINOS).find((k) => CAMINOS[k] === m[1])}/${m[2]}`}`);
   else if (/^\/formacion\/?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash || '#formacion'}`);
   else if (/^\/pregunta\/?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash || '#pregunta'}`);
+  else if (/^\/vida\/?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash || '#vida'}`);
   else if (!/^\/(index\.html)?$/.test(location.pathname)) history.replaceState(null, '', `/${location.hash}`);
 }
 export const compartirFicha = (letra, id, titulo) => compartirEnlace(`${SITIO_WEB}/${CAMINOS[letra]}/${encodeURIComponent(id)}/`, titulo);
