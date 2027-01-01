@@ -44,9 +44,9 @@ export function tiroRival(e, nv) {
   return { b, T: Math.max(AJUSTE.T * 0.8, AJUSTE.T - n * 16) + AJUSTE.sube * SUBE[nv] };
 }
 // Tus guantes: g y meta van en medidas del arco (-1 a 1 de ancho, 0 a 1 de alto). Siguen al dedo, pero con un tope de velocidad.
-const EN = [102, 160]; export const RAPIDO = { facil: 340, normal: 310, dificil: 290 }; // puntos de la pantalla por medida del arco, y por segundo
-export const AJUSTE = { T: 590, sube: 60, cerca: 21 }; // cuánto tarda el tiro, cuánto cambia con la dificultad y hasta dónde llegan los guantes
-export const QUIETAS = [0, 0.34];
+const EN = [106, 94]; export const RAPIDO = { facil: 420, normal: 340, dificil: 310 }; // puntos de la pantalla por medida del arco, y por segundo
+export const AJUSTE = { T: 640, sube: 70, cerca: 21 }; // cuánto tarda el tiro, cuánto cambia con la dificultad y hasta dónde llegan los guantes
+export const QUIETAS = [0, 0.45];
 export function sigue(g, meta, ms, nv) { const d = [(meta[0] - g[0]) * EN[0], (meta[1] - g[1]) * EN[1]], l = Math.hypot(...d), k = l ? Math.min(1, (RAPIDO[nv] * ms) / 1000 / l) : 0; return [g[0] + (meta[0] - g[0]) * k, g[1] + (meta[1] - g[1]) * k]; }
 // Si al patear ya estabas corrido para un lado, te la cambian de palo.
 export const engana = (tiro, g) => { if (Math.abs(g[0]) > 0.3 && Math.sign(g[0]) === Math.sign(tiro.b[0]) && Math.abs(tiro.b[0]) > 0.24) tiro.b[0] *= -1; };
@@ -62,7 +62,7 @@ const DICE = { mio: { gol: '¡Gol!', ataja: 'Lo atajó', palo: 'Al palo', fuera:
 const CARA = 1300; // cuánto se ve la cara antes de patear
 function jugar(e, m, avisa) {
   const nv = e.nv ?? 'normal', mio = e.l.length === e.v.length, n = mio ? e.l.length : e.v.length, quien = mio ? porId(e.pat[n % e.pat.length]) : porId(e.arq), rival = D.R.find((r) => r.id === e.riv), nP = mio && numP(quien), nA = !mio && numA(quien), dorsal = numeroDe(quien);
-  const V = pantalla(), boton = el('button', { type: 'button', class: 'boton' }, 'Que patee'), instr = mio ? 'Mantené apretado donde querés patear y soltá cuando el círculo esté chico.' : `${n ? '' : `Patea ${rival.n}. `}Tocá para que pateen y, sin soltar, mové los guantes hasta la pelota.`;
+  const V = pantalla(), boton = el('button', { type: 'button', class: 'boton' }, 'Que patee'), instr = mio ? 'Mantené apretado donde querés patear y soltá cuando el círculo esté chico.' : `${n ? '' : `Patea ${rival.n}. `}Tocá para que pateen y, sin soltar, mové los guantes hasta ${nv === 'dificil' ? 'la pelota' : 'el círculo dorado'}.`;
   const c = el('div', { class: 'td-campo', tabindex: 0, role: 'application', 'aria-label': mio ? 'Arco. Con las flechas apuntás; mantené la barra espaciadora y soltala para patear.' : 'Arco. Con la barra hacés que pateen y con las flechas movés los guantes.' }, V.c);
   let mira = mio ? [0.6, 0.45] : [0, 0.45], est = 'espera', t0 = 0, jugada = null, antes = 0, guantes = [...QUIETAS], meta = [...QUIETAS], vx = 0, dedo = null, papeles = null, seguir = null, chica = null, grande = null; const tiro = mio ? null : tiroRival(e, nv), anda = () => performance.now();
   const lugar = (ev) => { const r = c.getBoundingClientRect(), [u, v] = alArco(mio, ((ev.clientX - r.left) / r.width) * LADO, ((ev.clientY - r.top) / r.height) * LADO); return [Math.max(-1.05, Math.min(1.05, u)), Math.max(0.04, Math.min(1.04, v))]; };
@@ -73,7 +73,7 @@ function jugar(e, m, avisa) {
   const lleva = (u, v) => { meta = [Math.max(-1, Math.min(1, u)), Math.max(0.08, Math.min(1, v))]; }, teclas = new Set(), FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
   const apura = () => { if (est !== 'fin') return false; if (anda() - t0 > 600) seguir?.(); return true; }; // después del tiro, un toque pasa al siguiente
   c.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (est === 'espera' || est === 'carga' || listo() || apura()) return; try { c.setPointerCapture(ev.pointerId); } catch { /* puntero simulado */ } if (mio) { if (est === 'listo') mira = lugar(ev); carga(); return; } if (ev.pointerType === 'mouse') lleva(...lugar(ev)); else dedo = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, m: [...meta] }; if (est === 'listo') larga(); });
-  c.addEventListener('pointermove', (ev) => { if (!mio) { if (ev.pointerType === 'mouse') lleva(...lugar(ev)); else if (dedo?.id === ev.pointerId) { const w = c.clientWidth || 1, z = (1.5 * LADO) / w; lleva(dedo.m[0] + ((ev.clientX - dedo.x) * z) / 102, dedo.m[1] - ((ev.clientY - dedo.y) * z) / 160); } return; } if ( (est === 'carga' || (est === 'listo' && ev.pointerType === 'mouse'))) mira = lugar(ev); }); c.addEventListener('pointerup', () => { dedo = null; if (mio) suelta(); }); c.addEventListener('pointercancel', () => { if (est === 'carga') est = 'listo'; }); c.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  c.addEventListener('pointermove', (ev) => { if (!mio) { if (ev.pointerType === 'mouse') lleva(...lugar(ev)); else if (dedo?.id === ev.pointerId) { const w = c.clientWidth || 1, z = (1.5 * LADO) / w; lleva(dedo.m[0] + ((ev.clientX - dedo.x) * z) / 106, dedo.m[1] - ((ev.clientY - dedo.y) * z) / 94); } return; } if ( (est === 'carga' || (est === 'listo' && ev.pointerType === 'mouse'))) mira = lugar(ev); }); c.addEventListener('pointerup', () => { dedo = null; if (mio) suelta(); }); c.addEventListener('pointercancel', () => { if (est === 'carga') est = 'listo'; }); c.addEventListener('contextmenu', (ev) => ev.preventDefault());
   c.addEventListener('keydown', (ev) => { if (!mio && FLECHAS[ev.key]) { ev.preventDefault(); teclas.add(ev.key); return; } const p = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.14], ArrowDown: [0, -0.14] }[ev.key]; if (p) { ev.preventDefault(); mira = [Math.max(-1, Math.min(1, mira[0] + p[0])), Math.max(0.05, Math.min(1, mira[1] + p[1]))]; } else if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (ev.repeat || est === 'espera' || listo() || apura()) return; if (mio) carga(); else larga(); } }); c.addEventListener('blur', () => teclas.clear()); c.addEventListener('keyup', (ev) => { teclas.delete(ev.key); if (mio && (ev.key === ' ' || ev.key === 'Enter')) suelta(); });
   boton.addEventListener('click', larga);
   const CARRERA = mio ? 640 : 900, T = mio ? 560 : tiro.T;
@@ -83,7 +83,7 @@ function jugar(e, m, avisa) {
     if (est === 'cara') { if (t - t0 < CARA) { V.presenta(quien, dorsal, grande, quieto() ? 1 : (t - t0) / 260); return; } listo(); }
     let k = 0, va = null, d = 0, fin = null;
     if (est === 'corre') { k = Math.min(1, (t - t0) / CARRERA); if (k >= 1) { est = 'vuela'; t0 += CARRERA; son('golpe'); if (!mio) engana(tiro, guantes); } }
-    const dt = Math.min(50, t - antes); antes = t; if (!mio && est !== 'fin') { for (const q of teclas) lleva(meta[0] + (FLECHAS[q][0] * dt) / 230, meta[1] + (FLECHAS[q][1] * dt) / 360); const de = guantes[0]; guantes = sigue(guantes, meta, dt, nv); vx += ((dt ? ((guantes[0] - de) * 102000) / dt : 0) - vx) * 0.25; }
+    const dt = Math.min(50, t - antes); antes = t; if (!mio && est !== 'fin') { for (const q of teclas) lleva(meta[0] + (FLECHAS[q][0] * dt) / 260, meta[1] + (FLECHAS[q][1] * dt) / 290); const de = guantes[0]; guantes = sigue(guantes, meta, dt, nv); vx += ((dt ? ((guantes[0] - de) * 106000) / dt : 0) - vx) * 0.25; }
     if (est === 'vuela') { k = 1; va = Math.min(1, (t - t0) / T); d = t - t0; if (!mio && !jugada && va >= 1) jugada = atajar(tiro, guantes, nA ? nA.si / nA.n : 0.2); if (va >= 1) termina(jugada.r); }
     if (est === 'fin') { k = 1; va = 1; fin = t - t0; d = T + fin; }
     const r = est === 'fin' ? jugada.r : null, ataja = jugada?.r === 'ataja';
@@ -91,7 +91,7 @@ function jugar(e, m, avisa) {
     let toca = null, kA = 0, cae = 0; if (mio && va !== null && d > 90) { toca = aPantalla(true, ataja ? jugada.b : jugada.k); kA = Math.min(1, (d - 90) / 430); cae = Math.max(0, d - 520); }
     if (papeles) for (const q of papeles) { q.y += (q.v * dt) / 1000; q.x += Math.sin(t / 260 + q.f) * 0.3; }
     let M = null; if (mio && (est === 'listo' || est === 'carga')) { const q = circulo(est === 'carga' ? t - t0 : 0, nP, n); M = [...mira, q, est === 'carga' && q < 0.14]; }
-    V.pinta({ mio, t, riv: e.riv, n: dorsal, im: chica, k, va, d, fin, b: (jugada ?? tiro)?.b, r, toca, kA, cae, alerta: est === 'corre' ? k : va !== null ? 1 : 0, g: aPantalla(false, guantes), vx, amaga: est === 'carga', mira: M, papeles, calma: quieto(), cartel: r && { gol: mio ? '¡GOL!' : 'GOL', ataja: mio ? 'LO ATAJÓ' : '¡ATAJADO!', palo: 'AL PALO', fuera: 'AFUERA' }[r] });
+    V.pinta({ mio, t, riv: e.riv, n: dorsal, im: chica, k, va, d, fin, b: (jugada ?? tiro)?.b, r, toca, kA, cae, alerta: est === 'corre' ? k : va !== null ? 1 : 0, g: aPantalla(false, guantes), vx, marca: { facil: 0, normal: 0.2, dificil: null }[nv], amaga: est === 'carga', mira: M, papeles, calma: quieto(), cartel: r && { gol: mio ? '¡GOL!' : 'GOL', ataja: mio ? 'LO ATAJÓ' : '¡ATAJADO!', palo: 'AL PALO', fuera: 'AFUERA' }[r] });
   };
   // Primero la letra y las caras; después, la cancha. Si la foto tarda, se empieza igual.
   Promise.race([Promise.all([letras(), cara(quien, 34).then((q) => { chica = q; }), mio && cara(quien, 120).then((q) => { grande = q; })]), new Promise((ok) => setTimeout(ok, 1500))]).then(() => { est = mio ? 'cara' : 'listo'; t0 = anda(); if (mio) avisa(`Patea ${corto(quien)}`); requestAnimationFrame(cuadro); });
@@ -105,7 +105,7 @@ const puntos = (l, suyo) => el('ol', { class: 'td-puntos' }, Array.from({ length
 
 export function tandaJuego(raiz) {
   mesa(raiz, { clave: 'tanda', titulo: 'La tanda', sub: 'Pateá cinco y atajá cinco', crear: crearTanda, niveles: [['normal', 'Normal'], ['facil', 'Fácil'], ['dificil', 'Difícil']],
-    reglas: ['Una definición por penales: pateás vos, después ataja tu arquero, y así.', 'Para patear, mantené apretado en el arco. El círculo se agranda y se achica: la pelota cae adentro del círculo, así que soltá cuando esté chico.', 'Bien al ángulo es más difícil de atajar, pero se puede ir afuera.', 'Para atajar, tocá para que pateen y mové los guantes con el dedo o el mouse hasta la pelota. Si te corrés a un costado antes de que patee, te la cambian de palo.', 'Los pateadores con mejor porcentaje en Lanús tienen el círculo más chico, y los arqueros que más penales atajaron llegan un poco más lejos.', 'Si empatan en cinco, siguen de a uno.'],
+    reglas: ['Una definición por penales: pateás vos, después ataja tu arquero, y así.', 'Para patear, mantené apretado en el arco. El círculo se agranda y se achica: la pelota cae adentro del círculo, así que soltá cuando esté chico.', 'Bien al ángulo es más difícil de atajar, pero se puede ir afuera.', 'Para atajar, tocá para que pateen y mové los guantes con el dedo o el mouse hasta la pelota. Si te corrés a un costado antes de que patee, te la cambian de palo.', 'Los pateadores con mejor porcentaje en Lanús tienen el círculo más chico, y los arqueros que más penales atajaron llegan un poco más lejos.', 'El círculo dorado marca adónde va la pelota. En Difícil no aparece: hay que seguir la sombra en el pasto.', 'Si empatan en cinco, siguen de a uno.'],
     pintar: (caja, e, m) => {
       const R = D.R.find((r) => r.id === e.riv), g = e.l.filter((x) => x === 'gol').length, r = e.v.filter((x) => x === 'gol').length; if (!R || e.pat.some((i) => !porId(i)) || e.ops.some((i) => !porId(i))) throw new Error('partida vieja');
       const ya = e.fin ? null : quienGano(e.l, e.v); if (ya !== null) cerrar(e, m, ya); // se fue justo en el último tiro

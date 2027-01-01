@@ -8,7 +8,7 @@ export const LADO = 240;
 const MIX = (a, b, k) => a + (b - a) * k, cla = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), su = (k) => { k = cla(k); return k * k * (3 - 2 * k); }, sale = (k) => 1 - (1 - cla(k)) ** 3, OSC = '#1B0A0E', ORO = '#F0CD86';
 const lienzo = (w, h = w, lee = false) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: lee }); };
 // El arco en la pantalla, visto desde cada lado: centro, medio ancho, piso y alto
-const ARCO = { mio: { x: 120, w: 86, y: 112, h: 62 }, suyo: { x: 120, w: 102, y: 204, h: 160 } }, PELOTA = { mio: [126, 212, 6], suyo: [120, 118, 2.8] };
+const ARCO = { mio: { x: 120, w: 86, y: 112, h: 62 }, suyo: { x: 120, w: 106, y: 216, h: 94 } }, PELOTA = { mio: [126, 212, 6], suyo: [120, 108, 3] };
 export const aPantalla = (mio, [u, v]) => { const a = ARCO[mio ? 'mio' : 'suyo']; return [a.x + u * a.w, a.y - v * a.h]; };
 export const alArco = (mio, x, y) => { const a = ARCO[mio ? 'mio' : 'suyo']; return [(x - a.x) / a.w, (a.y - y) / a.h]; };
 
@@ -46,11 +46,11 @@ const carteles = (x, y, h) => { x.fillStyle = '#35070F'; x.fillRect(0, y, LADO, 
 const pasto = (x, y) => { let Y = y, h = 5, i = 0; while (Y < LADO) { x.fillStyle = i++ % 2 ? '#2A8A50' : '#237A46'; x.fillRect(0, Math.round(Y), LADO, Math.ceil(h) + 1); Y += h; h *= 1.22; } let s = 11; const z = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 420; k++) { const a = y + (LADO - y) * z(); x.fillStyle = z() < 0.5 ? '#1F6E3F' : '#33975A'; x.fillRect((z() * LADO) | 0, a | 0, 1, a > y + 60 ? 2 : 1); } };
 const raya = (x, ...p) => pix(x, (q) => { q.strokeStyle = '#E9F2EA'; q.lineWidth = p[0]; q.beginPath(); p.slice(1).forEach(([a, b], i) => (i ? q.lineTo(a, b) : q.moveTo(a, b))); q.stroke(); }, null);
 // Las líneas siguen las medidas de verdad (área chica a 5,5 m, penal a 11, área grande a 16,5): desde acá, sus costados quedan afuera de la pantalla.
-const ALTO = { true: 70, false: 58 };
+const ALTO = { true: 70, false: 44 };
 function fondo(mio) {
   const x = lienzo(LADO), yT = ALTO[mio], yP = yT + 14; carteles(x, yT, 14); pasto(x, yP);
   if (mio) { raya(x, 2, [0, 113], [LADO, 113]); raya(x, 2, [0, 149], [LADO, 149]); pix(x, (q) => { q.fillStyle = '#E9F2EA'; q.beginPath(); q.ellipse(126, 218, 7, 2.5, 0, 0, 7); q.fill(); }, null); }
-  else { raya(x, 1, [0, 75], [LADO, 75]); pix(x, (q) => { q.strokeStyle = '#E9F2EA'; q.lineWidth = 1.2; q.beginPath(); q.ellipse(120, 76, 46, 4, 0, 0, Math.PI); q.stroke(); q.beginPath(); q.ellipse(120, 103, 69, 7, 0, Math.PI, 0); q.stroke(); q.fillStyle = '#E9F2EA'; q.beginPath(); q.ellipse(120, 120, 5, 1.6, 0, 0, 7); q.fill(); }, null); raya(x, 2, [0, 103], [LADO, 103]); raya(x, 3, [0, 145], [LADO, 145]); raya(x, 5, [0, 206], [LADO, 206]); }
+  else { pix(x, (q) => { q.strokeStyle = '#E9F2EA'; q.lineWidth = 1.2; q.beginPath(); q.ellipse(120, 90, 72, 8.5, 0, Math.PI, 0); q.stroke(); q.fillStyle = '#E9F2EA'; q.beginPath(); q.ellipse(120, 110, 5, 1.6, 0, 0, 7); q.fill(); }, null); raya(x, 2, [0, 90], [LADO, 90]); raya(x, 3, [0, 141], [LADO, 141]); raya(x, 5, [0, 218], [LADO, 218]); }
   return x.canvas;
 }
 const red = (x, g) => { // g: { x, y, a } el empujón de la pelota
@@ -95,7 +95,7 @@ function pateador(t, { k, d, amaga, final, bien }, mio) {
   const s = Math.sin(t / 420) * 0.005, QUIETO = pose({ c: [0, 0.475 + s], eR: [0.185, 0.6 + s], eL: [-0.185, 0.6 + s], mR: [0.19, 0.435 + s], mL: [-0.19, 0.435 + s] }), IZQ = { eL: [-0.27, 0.7], mL: [-0.37, 0.8] };
   const ATRAS = pose({ c: [0.02, 0.465], lean: -0.05, kR: [0.12, 0.25], pR: [0.16, 0.3], kL: [-0.04, 0.24], pL: [-0.03, 0], ...IZQ, eR: [0.2, 0.62], mR: [0.25, 0.48] }), PEGA = pose({ c: [0.02, 0.46], lean: -0.07, kR: [0.14, 0.27], pR: [0.24, 0.07], kL: [-0.04, 0.24], pL: [-0.03, 0], eL: [-0.28, 0.67], mL: [-0.38, 0.7], eR: [0.18, 0.61], mR: [0.22, 0.46] }), SIGUE = pose({ c: [0.03, 0.48], lean: -0.05, kR: [0.1, 0.36], pR: [0.06, 0.3], kL: [-0.035, 0.25], pL: [-0.03, 0.02], eL: [-0.22, 0.62], mL: [-0.27, 0.5], eR: [0.21, 0.66], mR: [0.27, 0.56] });
   let p; if (d > 0) p = final && d > 620 ? entre(SIGUE, bien ? FESTEJA(t) : LAMENTA, su((d - 620) / 260)) : d < 150 ? entre(PEGA, SIGUE, sale(d / 150)) : entre(SIGUE, QUIETO, su((d - 260) / 320)); else if (k <= 0) p = amaga ? pose({ c: [0, 0.455], lean: 0.015, kR: [0.085, 0.24], pR: [0.08, 0.025 * Math.abs(Math.sin(t / 90))], eR: [0.2, 0.6], mR: [0.2, 0.45], eL: [-0.2, 0.6], mL: [-0.2, 0.45] }) : QUIETO; else if (k < 0.74) p = entre(QUIETO, corre(k * 17, mio), cla(k / 0.1)); else if (k < 0.9) p = entre(corre(0.74 * 17, mio), ATRAS, su((k - 0.74) / 0.16)); else p = entre(ATRAS, PEGA, ((k - 0.9) / 0.1) ** 2);
-  const z = su(k / 0.9) * 0.35 + cla(k / 0.9) * 0.65; return mio ? { x: MIX(56, 104, z), y: MIX(236, 218, z), e: MIX(80, 76, z), p } : { x: MIX(150, 128.5, z), y: MIX(107, 120, z), e: MIX(34, 39, z), p, esp: -1 };
+  const z = su(k / 0.9) * 0.35 + cla(k / 0.9) * 0.65; return mio ? { x: MIX(56, 104, z), y: MIX(236, 218, z), e: MIX(80, 76, z), p } : { x: MIX(150, 128.5, z), y: MIX(96, 110, z), e: MIX(33, 38, z), p, esp: -1 };
 }
 function arquero(t, { toca, k, cae, alerta }) {
   const e = 52, y0 = ARCO.mio.y + 1, b = Math.sin(t / 230), G = pose({ c: [0.012 * b, 0.455 - 0.05 * alerta], kR: [0.15, 0.235], kL: [-0.15, 0.235], pR: [0.13, 0], pL: [-0.13, 0], eR: [0.225, 0.575 - 0.03 * alerta], eL: [-0.225, 0.575 - 0.03 * alerta], mR: [0.29, 0.5 + 0.06 * alerta + 0.01 * b], mL: [-0.29, 0.5 + 0.06 * alerta - 0.01 * b] }); if (!toca) return { x: 120, y: y0, e, p: G }; const [X, Y] = toca, q = sale(k);
@@ -129,7 +129,9 @@ export function retrato(j, n) { const c = hoja('td-cara'); c.setAttribute('role'
 export const letras = () => document.fonts.load('400 40px Anton', '9AÁ').catch(() => {});
 
 // Cuánto avanzó en la pantalla una pelota que viene de 11 metros, según cuánto viajó (v, de 0 a 1)
-const LEJOS = (v) => { const u = (z) => 1 / (z + 8.5); return (u(11 * (1 - v)) - u(11)) / (u(0) - u(11)); };
+const LEJOS = (v) => { const u = (z) => 1 / (z + 8.5); return v * 0.5 + ((u(11 * (1 - Math.min(1, v))) - u(11)) / (u(0) - u(11))) * 0.5; };
+// El costado de la red, que viene hacia vos
+const costados = (x) => { const a = ARCO.suyo, y0 = a.y - a.h; for (const s of [-1, 1]) { const X = 120 + s * (a.w + 3), F = 120 + s * 126; x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1; for (let i = 0; i <= 9; i++) { const k = i / 9; x.beginPath(); x.moveTo(X, MIX(y0, a.y, k)); x.lineTo(F, MIX(y0 + 4, 244, k)); x.stroke(); } for (let i = 1; i <= 3; i++) { const k = i / 3.4, Z = MIX(X, F, k); x.beginPath(); x.moveTo(Z, MIX(y0, y0 + 4, k)); x.lineTo(Z, MIX(a.y, 244, k)); x.stroke(); } } };
 
 // ---------- La pantalla ----------
 export function pantalla() {
@@ -137,7 +139,7 @@ export function pantalla() {
   const sube = () => X.drawImage(x.canvas, 0, 0, LADO * 4, LADO * 4);
   return { c,
     presenta: (j, n, im, k) => { presenta(x, j, n, im, k); sube(); },
-    // s: { mio, t, riv, n, im (cara chica), k (carrera), va (vuelo, 0 a 1 o null), d (desde que le pegó), fin (desde que terminó, o null), b, r, toca, kA, cae (el arquero de ellos), g, vx (tus guantes), amaga, mira, papeles, cartel, calma }
+    // s: { mio, t, riv, n, im (cara chica), k (carrera), va (vuelo, 0 a 1 o null), d (desde que le pegó), fin (desde que terminó, o null), b, r, toca, kA, cae (el arquero de ellos), g, vx (tus guantes), marca (desde qué parte del vuelo se ve adónde llega, o null), amaga, mira, papeles, cartel, calma }
     pinta: (s) => {
       const { mio, t, r } = s, { f, g } = de(mio), a = ARCO[mio ? 'mio' : 'suyo'], bien = r && (r === 'gol') === mio, salta = s.calma ? 0 : bien ? 5 : 1; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#17050A'; x.fillRect(0, 0, LADO, LADO);
       if (s.fin !== null && s.fin < 260 && !s.calma && r !== 'fuera') x.translate(Math.round(Math.sin(s.fin / 16) * 2.4 * (1 - s.fin / 260)), 0);
@@ -150,10 +152,10 @@ export function pantalla() {
         if (s.mira) { const [u, v, q, chico] = s.mira, M = aPantalla(true, [u, v]); pix(x, (c2) => { c2.strokeStyle = chico ? '#7CF0A8' : '#FFFFFF'; c2.lineWidth = 2; c2.beginPath(); c2.ellipse(M[0], M[1], Math.max(2, (q / 1.37) * a.w), Math.max(2, q * a.h), 0, 0, 7); c2.stroke(); c2.fillStyle = ORO; c2.fillRect(M[0] - 1.5, M[1] - 1.5, 3, 3); }, chico ? '#0E3A22' : null); }
         if (r === 'ataja') p = [m[0], m[1], 4.2]; const Z = { ...pateador(t, { ...s, final: r, bien }, true), ropa: 'lanus', espalda: true, n: s.n }; sombra(x, Z.x, Z.y, 20); if (!detras) { if (s.va === null) sombra(x, x0 + 1, y0 + 6, 7); pelota(x, ...p, giro); } figura(x, Z); if (s.va !== null && s.va < 1 && p[1] > 150) pelota(x, ...p, giro);
       } else {
-        const vuelo = (v) => { const k = LEJOS(v); return [MIX(x0, B[0], k), MIX(y0, B[1], k) - Math.sin(Math.PI * Math.min(1, v)) * 9]; }, Z = { ...pateador(t, { ...s, final: r, bien: r === 'gol' }, false), ropa: s.riv }; sombra(x, Z.x, Z.y, 11); figura(x, Z); let p = [x0, y0, r0]; if (s.va !== null) { const q = s.fin === null ? 0 : s.fin / 1000; p = [...vuelo(s.va + q * 0.5), MIX(r0, 14, s.va ** 1.7) * (1 + q * 5)]; }
-        palos(x, false); const q = s.fin ?? 0, trae = r === 'ataja' ? su((q - 420) / 420) : 0, M = { g: s.g, vx: s.vx ?? 0, junta: r === 'ataja' ? su(q / 110) : 0, trae };
-        if (r === 'ataja') { const j = su(q / 110); p = [MIX(MIX(B[0], s.g[0], j), 120, trae), MIX(MIX(B[1], s.g[1] - 14, j), 150, trae), MIX(14, 20, trae)]; } if (s.va !== null && r !== 'ataja' && s.fin === null) for (let i = 1; i < 5; i++) { const v = s.va - i * 0.055; if (v > 0) { const [X2, Y2] = vuelo(v), l = Math.max(1, Math.round(5 * v ** 1.7)); x.fillStyle = `rgba(255,255,255,${0.6 - i * 0.12})`; x.fillRect(Math.round(X2), Math.round(Y2), l, l); } }
-        const seFue = s.fin !== null && r !== 'ataja'; if (s.va === null || !seFue || q < 300) pelota(x, ...p, giro); manos(x, t, M);
+        const vuelo = (v) => { const k = LEJOS(v); return [MIX(x0, B[0], k), MIX(y0, B[1], k), MIX(y0, a.y, k)]; }, Z = { ...pateador(t, { ...s, final: r, bien: r === 'gol' }, false), ropa: s.riv }; sombra(x, Z.x, Z.y, 11); figura(x, Z); let p = [x0, y0, r0]; if (s.va !== null) { const q = s.fin === null ? 0 : s.fin / 1000; p = [...vuelo(s.va + q * 0.5), MIX(r0, 15, s.va ** 1.5) * (1 + q * 5)]; p.splice(2, 1); }
+        costados(x); palos(x, false); if (s.va !== null && s.fin === null) { const [X2, , Y2] = vuelo(s.va); sombra(x, X2, Y2, MIX(4, 13, s.va)); } const q = s.fin ?? 0, trae = r === 'ataja' ? su((q - 420) / 420) : 0, M = { g: s.g, vx: s.vx ?? 0, junta: r === 'ataja' ? su(q / 110) : 0, trae };
+        if (r === 'ataja') { const j = su(q / 110); p = [MIX(MIX(B[0], s.g[0], j), 120, trae), MIX(MIX(B[1], s.g[1] - 14, j), 150, trae), MIX(15, 20, trae)]; } if (s.va !== null && r !== 'ataja' && s.fin === null) for (let i = 1; i < 5; i++) { const v = s.va - i * 0.055; if (v > 0) { const [X2, Y2] = vuelo(v), l = Math.max(1, Math.round(5 * v ** 1.7)); x.fillStyle = `rgba(255,255,255,${0.6 - i * 0.12})`; x.fillRect(Math.round(X2), Math.round(Y2), l, l); } }
+        const seFue = s.fin !== null && r !== 'ataja'; if (r === 'ataja') pelota(x, ...p, giro); manos(x, t, M); if (s.va !== null && s.fin === null && s.marca !== null && s.va >= s.marca && Math.abs(s.b[0]) <= 1 && s.b[1] <= 1) pix(x, (c2) => { c2.strokeStyle = ORO; c2.lineWidth = 2; c2.beginPath(); c2.arc(B[0], B[1], 15 + 20 * (1 - s.va), 0, 7); c2.stroke(); c2.fillStyle = ORO; c2.fillRect(B[0] - 2, B[1] - 2, 4, 4); }); if (r !== 'ataja' && (!seFue || q < 300)) pelota(x, ...p, giro);
       }
       x.setTransform(1, 0, 0, 1, 0, 0); if (s.papeles) for (const q of s.papeles) { x.fillStyle = q.c; x.fillRect(q.x | 0, q.y | 0, 2, Math.sin(t / 90 + q.f) > 0 ? 3 : 1); }
       marco(x, s.im, 5, 5, 34); if (s.n) { const n = String(s.n); x.fillStyle = OSC; x.fillRect(42, 4, largo(n, 2) + 8, 20); puntea(x, n, 46, 7, 2, '#FFFFFF'); } if (s.cartel) letra(x, s.cartel, 142, 38 - Math.round((1 - sale((s.fin ?? 999) / 180)) * 12), 34, bien ? ORO : '#FFFFFF', { max: 168 }); sube();
