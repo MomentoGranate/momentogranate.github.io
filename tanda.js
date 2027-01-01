@@ -1,6 +1,7 @@
 // La tanda: una definición por penales. Se patea deslizando el dedo (o el mouse) desde la pelota hasta donde querés que vaya; se ataja moviendo los guantes.
 import { el, poner, mini, plural, escudoLanus, quieto } from './util.js';
 import { D, C, P } from './datos.js';
+import { copaDe } from './trofeos.js';
 import { mesa, final, semilla, tirar, uno, mezcla, porId, corto } from './mesa.js';
 import { escudoDe } from './portadas.js';
 import { placa } from './compartir.js';
@@ -28,10 +29,9 @@ const numP = (j) => planteles().pat.find((x) => x.i === j.i), numA = (j) => plan
 export const ANCHO = 1.37;
 const lejos = (a, b) => Math.hypot((a[0] - b[0]) * ANCHO, a[1] - b[1]);
 export const azar = (e, n, q) => ({ s: semilla(`${e.b}-${n}-${q}`) });
-const SUBE = { facil: 1, normal: 0, dificil: -1 };
 export const AJUSTE = {
-  reac: { facil: 350, normal: 300, dificil: 250 }, vel: { facil: 1.5, normal: 1.8, dificil: 2.1 }, // el arquero de ellos: cuánto tarda en reaccionar y cuánto se estira por segundo
-  T: { facil: 720, normal: 530, dificil: 470 }, toque: { facil: 13, normal: 10, dificil: 7 }, // sus tiros: cuánto tardan; tus guantes: a cuántos puntos todavía tocan la pelota
+  reac: { facil: 350, normal: 300, semi: 265, final: 235, dificil: 250 }, vel: { facil: 1.5, normal: 1.8, semi: 2, final: 2.2, dificil: 2.1 }, // el arquero de ellos: cuánto tarda en reaccionar y cuánto se estira por segundo
+  T: { facil: 720, normal: 530, semi: 480, final: 440, dificil: 470 }, toque: { facil: 13, normal: 10, semi: 8, final: 6, dificil: 7 }, // sus tiros: cuánto tardan; tus guantes: a cuántos puntos todavía tocan la pelota
 };
 // El arquero de ellos camina por la línea hasta que pateás: conviene el lado que deja libre.
 export const pasea = (t, n) => 0.36 * Math.sin((2 * Math.PI * t) / Math.max(1700, 2500 - n * 110));
@@ -62,8 +62,8 @@ const EN = [106, 124]; export const QUIETAS = [0, 0.4];
 const GUANTES = { ancho: 30, arriba: 21, abajo: 26 }; export const aGuante = (b, g) => { const dx = Math.abs(b[0] - g[0]) * EN[0], dy = (b[1] - g[1]) * EN[1]; return Math.hypot(Math.max(0, dx - GUANTES.ancho), Math.max(0, dy > 0 ? dy - GUANTES.arriba : -dy - GUANTES.abajo)); };
 // Lo que pasa cuando llega la pelota, según dónde están los guantes. roza: no la agarra, pero la desvía. vx: para qué lado iban y qué tan rápido.
 export function atajar({ b, como }, g, nv, buen = 0.2, vx = 0) {
-  const d = aGuante(b, g), fuera = Math.abs(b[0]) > 1 || b[1] > 1, dx = (b[0] - g[0]) * EN[0], dy = (b[1] - g[1]) * EN[1], r = fuera ? 'fuera' : d < AJUSTE.toque[nv] + Math.min(3, buen * 10) ? 'ataja' : 'gol', roza = r === 'ataja' && (d > 0 || Math.abs(dx) > 21) ? Math.sign(dx) || 1 : 0;
-  if (r !== 'gol') return { b, r, roza, porque: fuera ? '' : roza ? 'Con la punta de los dedos.' : 'La embolsaste.' };
+  const d = aGuante(b, g), fuera = Math.abs(b[0]) > 1 || b[1] > 1, dx = (b[0] - g[0]) * EN[0], dy = (b[1] - g[1]) * EN[1], r = fuera ? 'fuera' : d < AJUSTE.toque[nv] + Math.min(3, buen * 10) ? 'ataja' : 'gol', roza = r === 'ataja' && (d > 0 || Math.abs(dx) > 21) ? (Math.abs(b[0]) > 0.15 ? Math.sign(b[0]) : Math.sign(dx)) || 1 : 0;
+  if (r !== 'gol') return { b, r, roza, sub: roza ? 'AL CÓRNER' : '', porque: fuera ? '' : roza ? 'Con la punta de los dedos, al córner.' : 'La embolsaste.' };
   // Por dónde entró, para que se entienda
   const tarde = vx * dx > 0 && Math.abs(vx) > 130, sub = tarde ? 'LLEGASTE TARDE' : Math.abs(dy) * 1.2 > Math.abs(dx) ? (dy > 0 ? 'PASÓ POR ARRIBA' : 'PASÓ POR ABAJO') : dx > 0 ? 'PASÓ POR LA DERECHA' : 'PASÓ POR LA IZQUIERDA', era = { bombazo: 'Fue un bombazo.', comba: 'Iba con comba.', picada: 'Te la picó.', colocado: '' }[como];
   return { b, r, roza, sub, porque: `${tarde ? 'Llegaste tarde' : sub[0] + sub.slice(1).toLowerCase() + ' de los guantes'}${d < AJUSTE.toque[nv] + 12 ? ', por un dedo' : ''}. ${era}` };
@@ -71,6 +71,17 @@ export function atajar({ b, como }, g, nv, buen = 0.2, vx = 0) {
 // null si sigue; true o false si ya hay ganador.
 export function quienGano(l, v) { const g = l.filter((x) => x === 'gol').length, r = v.filter((x) => x === 'gol').length, n = Math.max(l.length, v.length); if (n <= 5) { if (g > r + 5 - v.length) return true; if (r > g + 5 - l.length) return false; return l.length === 5 && v.length === 5 && g !== r ? g > r : null; } return l.length === v.length && g !== r ? g > r : null; }
 export function crearTanda(e) { const q = planteles(); Object.assign(e, { b: e.s, riv: uno(e, q.riv).id, ops: mezcla(e, q.arq).slice(0, 3).map((x) => D.J[x.i].id), arq: '', pat: mezcla(e, q.pat).slice(0, 12).map((x) => D.J[x.i].id), l: [], v: [] }); }
+
+// ---------- El torneo: 16 equipos, cuatro rondas. Lanús va siempre primero en la lista; los demás cruces salen al azar. ----------
+const RONDAS = [['Octavos de final', 'los octavos', 'facil', 'en octavos'], ['Cuartos de final', 'los cuartos', 'normal', 'en cuartos'], ['Semifinal', 'la semifinal', 'semi', 'en semifinales'], ['Final', 'la final', 'final', 'en la final']], EN_COPA = [...RIVALES, 'rosario-central', 'estudiantes-la-plata'], LAN = 'lanus';
+const sueltos = (e) => { const l = [], v = []; let g = null; while (g === null) { (l.length === v.length ? l : v).push(tirar(e) < 0.74 ? 'gol' : 'ataja'); g = quienGano(l, v); } return [l.filter((x) => x === 'gol').length, v.filter((x) => x === 'gol').length]; };
+const arranca = (e) => { e.riv = e.cu[e.i][1]; e.nv = RONDAS[e.i][2]; e.b = Math.floor(tirar(e) * 2 ** 31); e.pat = mezcla(e, planteles().pat).slice(0, 12).map((x) => D.J[x.i].id); e.l = []; e.v = []; e.espera = true; };
+export function crearCopa(e) { crearTanda(e); Object.assign(e, { i: 0, cu: [[LAN, ...mezcla(e, EN_COPA)]], rs: [], at: 0 }); arranca(e); }
+// Termina la tanda de Lanús: se juegan las demás de la ronda. Devuelve true si sigue en carrera.
+export function avanza(e, gano) {
+  const c = e.cu[e.i], cu = e.l.filter((x) => x === 'gol').length, su = e.v.filter((x) => x === 'gol').length, rs = [[cu, su]], sig = [gano ? LAN : c[1]]; e.at += e.v.filter((x) => x === 'ataja').length;
+  for (let k = 2; k < c.length; k += 2) { const r = sueltos(e); rs.push(r); sig.push(r[0] > r[1] ? c[k] : c[k + 1]); } e.rs.push(rs); if (!gano || e.i === 3) return false; e.cu.push(sig); e.i++; arranca(e); return true;
+}
 
 // ---------- En la pantalla (los dibujos están en retro.js) ----------
 const papelitos = () => Array.from({ length: 80 }, (_, i) => ({ x: Math.random() * LADO, y: -Math.random() * 150, v: 50 + Math.random() * 55, f: Math.random() * 6, c: ['#F0CD86', '#FFFFFF', '#A33A47'][i % 3] }));
@@ -130,16 +141,32 @@ function jugar(e, m, avisa) {
 }
 // El que definió: el arquero si se ganó con una atajada; si no, el último que convirtió.
 const definio = (e) => { if (e.l.length === e.v.length && e.v[e.v.length - 1] === 'ataja') return porId(e.arq); const i = e.l.lastIndexOf('gol'); return i < 0 ? null : porId(e.pat[i % e.pat.length]); };
-function cerrar(e, m, bien) { const g = e.l.filter((x) => x === 'gol').length, at = e.v.filter((x) => x === 'ataja').length; m.cerrar(bien, { pts: bien ? 0.7 + Math.min(0.3, at * 0.1) : 0.2 + g * 0.04, marca: at, d: { at, limpio: bien && g === e.l.length } }); }
+function cerrar(e, m, bien) { if (e.cu) { if (avanza(e, bien)) { son('gana'); m.guardar(); } else m.cerrar(bien, { pts: bien ? 1 : 0.2 + e.i * 0.2, marca: e.v.filter((x) => x === 'ataja').length, d: { at: e.v.filter((x) => x === 'ataja').length, copa: bien } }); return; } const g = e.l.filter((x) => x === 'gol').length, at = e.v.filter((x) => x === 'ataja').length; m.cerrar(bien, { pts: bien ? 0.7 + Math.min(0.3, at * 0.1) : 0.2 + g * 0.04, marca: at, d: { at, limpio: bien && g === e.l.length } }); }
 const puntos = (l, suyo) => el('ol', { class: 'td-puntos' }, Array.from({ length: Math.max(5, l.length) }, (_, i) => el('li', { class: l[i] ? (l[i] === 'gol' ? 'si' : 'no') : '', 'aria-label': l[i] ? (l[i] === 'gol' ? 'Gol' : suyo && l[i] === 'ataja' ? 'Atajado' : 'No fue gol') : 'Falta patear' })));
 
+const club = (id) => D.R.find((r) => r.id === id), escu = (id) => (id === LAN ? escudoLanus('esc-c') : escudoDe(club(id))), nom = (id) => (id === LAN ? 'Lanús' : club(id).n.replace(/ \(.*/, ''));
+// El camino de Lanús: las cuatro rondas, con el rival y cómo salió
+const camino = (e) => el('ol', { class: 'td-camino' }, RONDAS.map(([t], i) => { const r = e.rs[i]?.[0], id = e.cu[i]?.[1]; return el('li', { class: r ? (r[0] > r[1] ? 'si' : 'no') : i === e.i ? 'va' : '' }, el('small', {}, t.replace(' de final', '')), id ? escu(id) : el('i', {}, '?'), el('b', {}, r ? `${r[0]}-${r[1]}` : '')); }));
+const cruces = (e, i) => el('ul', { class: 'td-cruces' }, Array.from({ length: e.cu[i].length / 2 }, (_, k) => { const a = e.cu[i][k * 2], b = e.cu[i][k * 2 + 1], r = e.rs[i]?.[k]; return el('li', { class: k ? '' : 'mia' }, el('span', { class: r && r[0] < r[1] ? 'cae' : '' }, escu(a), nom(a)), el('b', {}, r ? `${r[0]}-${r[1]}` : 'vs'), el('span', { class: r && r[0] > r[1] ? 'cae' : '' }, nom(b), escu(b))); }));
+const pasadas = (e, n) => n > 0 && el('details', { class: 'reglas' }, el('summary', {}, 'Resultados del torneo'), Array.from({ length: n }, (_, k) => n - 1 - k).map((i) => el('div', {}, el('h3', { class: 'tit' }, RONDAS[i][0]), cruces(e, i))));
+function verCopa(caja, e, m) {
+  const R = club(e.riv), [t, la] = RONDAS[e.i]; poner(caja, el('div', { class: 'td-copa' }, copaDe('el torneo de penales'), el('div', {}, el('h2', { class: 'tit' }, t), el('p', {}, e.i ? `${['', 'Pasaste los octavos.', 'Estás entre los cuatro mejores.', 'A una tanda de la copa.'][e.i]} Ahora, ${R.n}.` : 'Dieciséis equipos y todo se define por penales. Si perdés una tanda, quedás afuera.'))), camino(e),
+    el('button', { type: 'button', class: 'boton td-jugar', onclick: () => { e.espera = false; son('toque'); m.guardar(); m.ver(); } }, `Jugar ${la} con ${nom(e.riv)}`), cruces(e, e.i), pasadas(e, e.i), e.i > 0 && el('button', { type: 'button', class: 'boton claro', onclick: m.nueva }, 'Dejarlo y empezar otro'));
+}
+function finCopa(caja, e, m) {
+  const bien = e.fin === 'si', R = club(e.riv), [g, r] = e.rs[e.i][0], A = porId(e.arq), H = bien && definio(e), donde = RONDAS[e.i][3];
+  poner(caja, final(m, { titulo: 'El torneo de La tanda', numero: bien ? 'Campeón' : `${g}-${r}`, texto: bien ? `Le ganaste la final a ${nom(e.riv)}, ${g}-${r}` : `Quedaste afuera ${donde} con ${nom(e.riv)}`, cuadros: [e.rs.map(([[a, b]]) => (a > b ? 'v' : 'r')).join('')], nombre: 'la-tanda-torneo', h: 'tanda',
+    extra: el('div', {}, bien && copaDe('el torneo de penales'), H && retrato(H, numeroDe(H)), e.at > 0 && el('p', {}, `${corto(A)} atajó ${plural(e.at, 'penal', 'penales')} en el torneo.`)), imagen: placa('reto', { como: bien ? 'gane' : 'perdi', juego: 'El torneo de La tanda', numero: bien ? 'Campeón' : `${g}-${r}`, frase: bien ? 'Gané el torneo por penales con Lanús. ¿Vos podés?' : `Llegué hasta ${RONDAS[e.i][1]}. ¿Vos podés?` }) }), camino(e), pasadas(e, e.rs.length));
+}
+
 export function tandaJuego(raiz) {
-  mesa(raiz, { clave: 'tanda', titulo: 'La tanda', sub: 'Pateá cinco y atajá cinco', crear: crearTanda, niveles: [['normal', 'Normal'], ['facil', 'Fácil'], ['dificil', 'Difícil']],
-    reglas: ['Una definición por penales: pateás vos, después ataja tu arquero, y así.', 'Para patear, deslizá el dedo o el mouse desde la pelota hasta donde querés que vaya. Más rápido, más fuerte; si hacés una curva, sale con comba.', 'El arquero camina por la línea: pateale al lado que deja libre. Si va despacio, le da tiempo a llegar; si le das con todo, se puede ir afuera.', 'Para atajar, apoyá el dedo para que pateen y mové los guantes sin soltar. Con el mouse, los guantes siguen a la flecha.', 'El círculo dorado marca adónde va la pelota. En Difícil no aparece. Si la pelota toca los guantes, no es gol; cuando entra, la marca roja muestra por dónde pasó.', 'Los que mejor patearon penales en Lanús son más precisos al pegarle fuerte, y los arqueros que más atajaron llegan un poco más lejos.', 'Si empatan en cinco, siguen de a uno.'],
+  mesa(raiz, { clave: 'tanda', titulo: 'La tanda', sub: 'Pateá cinco y atajá cinco', crear: (e, libre, modo) => (modo === 'copa' ? crearCopa(e) : crearTanda(e)), modos: [['copa', 'Torneo']], niveles: [['normal', 'Normal'], ['facil', 'Fácil'], ['dificil', 'Difícil']],
+    reglas: ['Una definición por penales: pateás vos, después ataja tu arquero, y así.', 'Para patear, deslizá el dedo o el mouse desde la pelota hasta donde querés que vaya. Más rápido, más fuerte; si hacés una curva, sale con comba.', 'El arquero camina por la línea: pateale al lado que deja libre. Si va despacio, le da tiempo a llegar; si le das con todo, se puede ir afuera.', 'Para atajar, apoyá el dedo para que pateen y mové los guantes sin soltar. Con el mouse, los guantes siguen a la flecha.', 'El círculo dorado marca adónde va la pelota. En Difícil no aparece. Si la pelota toca los guantes, no es gol; cuando entra, la marca roja muestra por dónde pasó.', 'Los que mejor patearon penales en Lanús son más precisos al pegarle fuerte, y los arqueros que más atajaron llegan un poco más lejos.', 'Si empatan en cinco, siguen de a uno.', 'En el torneo hay cuatro rondas, de octavos a la final, y cada una es más difícil. Queda guardado: podés seguirlo otro día.'],
     pintar: (caja, e, m) => {
+      if (e.cu) { if (e.cu.flat().some((i) => i !== LAN && !club(i))) throw new Error('partida vieja'); if (!e.fin && !e.espera) { const ya = quienGano(e.l, e.v); if (ya !== null) cerrar(e, m, ya); } if (e.fin) { finCopa(caja, e, m); return; } if (e.espera) { verCopa(caja, e, m); return; } }
       const R = D.R.find((r) => r.id === e.riv), g = e.l.filter((x) => x === 'gol').length, r = e.v.filter((x) => x === 'gol').length; if (!R || e.pat.some((i) => !porId(i)) || e.ops.some((i) => !porId(i))) throw new Error('partida vieja');
       const ya = e.fin ? null : quienGano(e.l, e.v); if (ya !== null) cerrar(e, m, ya); // se fue justo en el último tiro
-      const tablero = el('div', { class: 'td-marca' }, el('div', {}, escudoLanus('esc-c'), el('b', {}, g), puntos(e.l)), el('div', {}, escudoDe(R), el('b', {}, r), puntos(e.v, true)));
+      const tablero = el('div', {}, e.cu && el('p', { class: 'td-ronda' }, `Torneo: ${RONDAS[e.i][0].toLowerCase()}`), el('div', { class: 'td-marca' }, el('div', {}, escudoLanus('esc-c'), el('b', {}, g), puntos(e.l)), el('div', {}, escudoDe(R), el('b', {}, r), puntos(e.v, true))));
       if (e.fin) { const at = e.v.filter((x) => x === 'ataja').length, A = porId(e.arq), H = e.fin === 'si' && definio(e); poner(caja, final(m, { titulo: 'La tanda', numero: `${g}-${r}`, texto: e.fin === 'si' ? `Le ganaste a ${R.n}` : `Ganó ${R.n}`, cuadros: [e.l.map((x) => (x === 'gol' ? 'v' : 'r')).join(''), e.v.map((x) => (x === 'gol' ? 'g' : 'b')).join('')], nombre: 'la-tanda', h: 'tanda', extra: (H || at > 0) && el('div', {}, H && retrato(H, numeroDe(H)), at > 0 && el('p', {}, `${corto(A)} atajó ${at === 1 ? 'uno' : at}.`)), imagen: placa('reto', { como: e.fin === 'si' ? 'gane' : 'perdi', juego: 'La tanda', numero: `${g}-${r}`, frase: e.fin === 'si' ? `Le gané a ${R.n} por penales. ¿Vos podés?` : `Perdí con ${R.n} por penales. ¿Vos podés?` }) }), tablero); return; }
       if (!e.arq) { poner(caja, tablero, el('p', { class: 'td-dice' }, 'Elegí quién ataja'), el('div', { class: 'td-arqs' }, e.ops.map(porId).map((j) => { const q = numA(j); return el('button', { type: 'button', onclick: () => { e.arq = j.id; son('toque'); m.guardar(); m.ver(); } }, mini(j), el('b', { class: 'tit' }, corto(j)), el('span', {}, `${plural(q.si, 'atajado', 'atajados')} de ${q.n}`)); }))); return; }
       const dice = el('p', { class: 'td-dice', role: 'status' }), q = jugar(e, m, (t) => poner(dice, t)); poner(dice, q.dice); poner(caja, tablero, q.c, dice, q.ficha);

@@ -49,6 +49,7 @@ export const LOGROS = [
   ['cadena', 'El camino más corto', 'Resolvé La cadena con los eslabones justos', 'camino', en('cadena', (d) => d.justo)],
   ['ataja', 'El dueño del arco', 'Atajá tres penales en una tanda', 'escudo', en('tanda', (d) => d.at >= 3)],
   ['tandal', 'No falló nadie', 'Ganá La tanda convirtiendo todos', 'pelota', en('tanda', (d) => d.limpio)],
+  ['tandac', 'Campeón desde los doce pasos', 'Ganá el torneo de La tanda', 'copa', en('tanda', (d) => d.copa)],
   ['figu', 'Coleccionista', 'Llegá a 100 figuritas distintas', 'album', en('album', (d) => d.n >= 100)],
   ['figum', 'Medio álbum', 'Pegá la mitad del álbum', 'album', en('album', (d) => d.parte >= 0.5)],
   ['pagina', 'Página llena', 'Completá una página del álbum', 'estrella', en('album', (d) => d.paginas >= 1)],
