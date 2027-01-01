@@ -45,6 +45,7 @@ function pegar(x, foto, img, X, Y, w, marco) { // X: centro; Y: arriba
     const a = h * marco, an = a * 0.92, X0 = X - an / 2, Y0 = Y + h - a - 4; x.save(); x.beginPath(); x.rect(X0, Y0, an, a); x.clip(); const g = x.createLinearGradient(0, Y0, 0, Y0 + a); g.addColorStop(0, '#A33A47'); g.addColorStop(1, '#7A1F2B'); x.fillStyle = g; x.fillRect(X0, Y0, an, a);
     if (foto.tipo === 'recorte') { const e = (an * 1.75) / img.width; x.drawImage(img, X - (img.width * e) / 2, Y0 + a * 0.05, img.width * e, img.height * e); }
     else if (foto.tipo) caber(x, img, X, Y0 + a / 2, a * 0.86);
+    else if (foto.marco) { const [cx, cy, ch] = foto.marco, e = Math.max((a * 0.64) / (ch * img.height), an / img.width, a / img.height), v = (m, lado, tam) => Math.min(0, Math.max(lado - tam, m)); x.drawImage(img, X0 + v(an / 2 - cx * img.width * e, an, img.width * e), Y0 + v(a * 0.46 - cy * img.height * e, a, img.height * e), img.width * e, img.height * e); }
     else { const z = Math.min(img.width * 0.56, img.height * 0.52), zh = (z * a) / an, sy = Math.max(0, Math.min(img.height - zh, img.height * (foto.cara ?? 0.2) - zh * 0.44)); x.drawImage(img, (img.width - z) / 2, sy, z, zh, X0, Y0, an, a); }
     x.restore(); return;
   }
