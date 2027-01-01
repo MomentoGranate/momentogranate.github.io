@@ -3,7 +3,7 @@
 import { ruta, miles, signo, plural, apellido, ESCUDO_SUELTO } from './util.js';
 import { D, C, P, agrupar, balance, primeros } from './datos.js';
 import { CARAS, CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
-import { MARCOS } from './marcos.js';
+import { MARCOS, OTRAS } from './marcos.js';
 import { prendaDe } from './portadas.js';
 import { hoyISO } from './extras.js';
 import { diaMes } from './efemerides.js';
@@ -16,6 +16,8 @@ const ape = (j) => apellido(j.pl?.n ?? j.n, primeros()), suyos = (x) => (x.k ===
 // La camiseta que se usó en esos partidos; si no se sabe, el escudo.
 const prenda = (ps, arq) => { const c = prendaDe(ps, arq); return { tipo: 'prenda', src: c ? `medios/c/${c.id}.webp` : LANUS }; };
 const foto = (x) => (x.foto === 2 ? { src: ruta(x), tipo: 'recorte' } : x.foto ? { src: ruta(x), cara: CARAS[`${x.k}/${x.id}`] ? CARAS[`${x.k}/${x.id}`] / 100 : undefined } : prenda(suyos(x), x.arquero));
+// Otra foto del Museo, de la época del equipo, para no repetir la de la ficha
+const otra = (j, anio) => { const o = j.foto === 1 && OTRAS[j.id]?.find(([a, b]) => anio >= a && anio <= b); return o ? { src: `medios/otras/${j.id}-${o[2]}.webp`, marco: o[3] } : null; };
 const definido = (f) => { if (f.cara === undefined) delete f.cara; return f; };
 const escudo = (R, n) => (R?.foto ? ruta(R) : ESCUDO_SUELTO[R?.id] ?? `letra:${(R?.n ?? n)[0]}`);
 const corto = (R, n) => D.c27.find((c) => R && c[2] === R.i)?.[1] ?? (R?.n ?? n).replace(/ \(.*/, '');
@@ -65,8 +67,8 @@ const HACE = {
   ranking: (f, tema, grande, l) => M.lista({ tema, grande: String(grande), apellido: 1, nros: l.map((x) => l.findIndex((y) => y.n === x.n) + 1), filas: l.map((x, i) => [x.j.pl?.n ?? x.j.n, [miles(x.n)], x.n === l[0].n, ape(x.j)]), foto: foto(l[0].j) }, f),
   // l: los de la tabla de app/temporada27.js
   tabla: (f, tema, grande, l) => M.lista({ tema, grande, cab: ['Puntos', 'Dif.'], escudos: l.map((x) => (x.c.yo ? LANUS : escudo(x.c.R ?? { id: x.c.id, n: x.c.n }))), filas: l.map((x) => [x.c.n, [x.pts, signo(x.gf - x.gc)], x.c.yo]) }, f),
-  once: (f, tema, grande, pie, puestos) => { const a = enLineas(puestos.filter((x) => x.j)), mezcla = a.once.some((x) => x.j.foto !== 2); // con fotos de distinta época, los del plantel actual van con la del Museo
-    return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, marco: MARCOS[x.j.id], ...(mezcla && x.j.foto === 2 && MARCOS[x.j.id] ? { src: `medios/m/${x.j.id}.webp` } : definido(foto(x.j))) } })) }); },
+  once: (f, tema, grande, pie, puestos, anio = 9999) => { const a = enLineas(puestos.filter((x) => x.j)), mezcla = a.once.some((x) => x.j.foto !== 2); // con fotos de distinta época, los del plantel actual van con la del Museo
+    return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, marco: MARCOS[x.j.id], ...(otra(x.j, anio) ?? (mezcla && x.j.foto === 2 && MARCOS[x.j.id] ? { src: `medios/m/${x.j.id}.webp` } : definido(foto(x.j)))) } })) }); },
   pregunta: (f, q, resp) => M.pregunta(q, f, resp),
   proximo: (f, x) => delProximo(x, f),
   // El resultado va sin goleadores ni minutos

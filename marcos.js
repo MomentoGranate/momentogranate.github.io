@@ -548,3 +548,21 @@ export const MARCOS = {
   'yonathan-cabral': [0.65, 0.25, 0.26],
   'yoshan-valois': [0.55, 0.21, 0.34],
 };
+// Otras fotos de la galería del Museo, para que la imagen del equipo no repita la de la ficha: [desde qué año, hasta qué año, número de foto, dónde está la cabeza]. Están en medios/otras/<id>-<número>.webp.
+export const OTRAS = {
+  'lautaro-acosta': [[0, 2010, 22, [0.402, 0.135, 0.164]], [2011, 2014, 10, [0.556, 0.221, 0.293]], [2015, 2018, 25, [0.54, 0.173, 0.249]], [2019, 9999, 19, [0.544, 0.388, 0.377]]],
+  'jose-sand': [[0, 2010, 17, [0.547, 0.236, 0.247]], [2011, 2018, 6, [0.492, 0.157, 0.218]], [2019, 9999, 10, [0.484, 0.158, 0.28]]],
+  'juan-hector-guidi': [[0, 9999, 7, [0.491, 0.203, 0.284]]],
+  'alfredo-hugo-rojas': [[0, 9999, 1, [0.429, 0.236, 0.416]]],
+  'carlos-spadaro': [[0, 9999, 1, [0.463, 0.224, 0.331]]],
+  'carlos-volante': [[0, 9999, 1, [0.456, 0.241, 0.369]]],
+  'diego-fernando-klimowicz': [[0, 9999, 3, [0.606, 0.147, 0.258]]],
+  'gabriel-schurrer': [[0, 9999, 1, [0.37, 0.195, 0.139]]],
+  'julian-andres-kmet': [[0, 9999, 1, [0.647, 0.212, 0.393]]],
+  'leon-strembel': [[0, 9999, 1, [0.502, 0.184, 0.298]]],
+  'luis-arrieta': [[0, 9999, 1, [0.429, 0.282, 0.592]]],
+  'luis-francisco-zubeldia': [[0, 9999, 1, [0.49, 0.206, 0.248]]],
+  'mauricio-martin-romero': [[0, 9999, 1, [0.375, 0.172, 0.242]]],
+  'ramon-cabrero': [[0, 9999, 1, [0.518, 0.282, 0.433]]],
+  'juan-carlos-lallana': [[0, 9999, 1, [0.548, 0.273, 0.432]]],
+};

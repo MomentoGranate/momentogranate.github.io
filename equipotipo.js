@@ -54,6 +54,6 @@ export function verEquipo(ps, que) {
   return [el('p', {}, uno ? 'Los once que jugaron el partido.' : 'Los que más veces fueron titulares en cada puesto. El número es la cantidad de partidos que empezó cada uno.'),
     el('div', { class: 'tipo' }, dibujarCancha(e.g.map((x) => ({ j: x.j, x: x.x, y: x.y, num: uno ? null : x.n, dice: uno ? x.j.n : `${x.j.n}, ${plural(x.n, 'vez', 'veces')} titular` })), 'El equipo que más jugó'),
       !uno && sig.length > 0 && el('div', { class: 'tipo-r' }, el('h3', {}, 'Los que siguieron'), el('ul', { class: 'lista' }, sig.map(([j, n]) => el('li', {}, el('a', { href: `#j/${j.id}`, class: 'hito' }, mini(j), el('div', {}, el('div', { class: 'nom' }, j.n), goles.get(j.i) > 0 && el('div', { class: 'sub' }, plural(goles.get(j.i), 'gol', 'goles'))), el('div', { class: 'n' }, n, el('small', {}, n === 1 ? 'vez titular' : 'veces titular')))))))),
-    que && !uno && el('div', { class: 'acciones' }, compartirBoton('Compartir el equipo', placa('once', que[0], que[1], que[2] ?? losDT(ps), e.g), 'equipo', { texto: `${que[0]} ${que[1]}: el equipo de Lanús que más jugó` })),
+    que && !uno && el('div', { class: 'acciones' }, compartirBoton('Compartir el equipo', placa('once', que[0], que[1], que[2] ?? losDT(ps), e.g, ps[ps.length >> 1].anio), 'equipo', { texto: `${que[0]} ${que[1]}: el equipo de Lanús que más jugó` })),
     e.con < e.de && el('p', { class: 'chica' }, `Las posiciones salen de ${e.con} de los ${e.de} partidos: en el resto, el club no informa los once con su lugar.`)];
 }
