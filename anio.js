@@ -5,6 +5,7 @@ import { cab, sec, nada, enlace, cifra, barra, fila, filas, filaT, ranking, marc
 import { afiche, compartirBoton } from './extras.js';
 import { promedio } from './estadisticas.js';
 import { placa } from './compartir.js';
+import { verEquipo } from './equipotipo.js';
 import { segunPrimero, dosPrimeros, tramosDe, dibujoTramos } from './momentos.js';
 
 // ---------- Cuentas (sin pantalla, para poder controlarlas aparte) ----------
@@ -36,7 +37,9 @@ export function anio(raiz, id) {
   const goleador = [...js].sort((x, y) => y.s[C.g] - x.s[C.g] || x.s[C.pj] - y.s[C.pj])[0], ts = D.T.filter((t) => t.oficial && t.anio === a && t.ps.length);
   const hay = c.favor.some(Boolean) || c.contra.some(Boolean), con3 = [...con].sort((x, y) => y.gl + y.gr - x.gl - x.gr).filter((p) => p.gl + p.gr > 3).slice(0, 5), pen = ps.filter((p) => p.pl !== null && p.pr !== null), nj = b.nj;
   const faltan = b.gf + b.gc - ps.reduce((n, p) => n + p.goles.length, 0), pocas = tarj < ps.length / 2, est = ps.some((p) => p.est);
+  const once = verEquipo(ps);
   const partes = [
+    once && ['El equipo', once],
     ['Torneos', [el('ul', { class: 'lista' }, ts.map(filaT)), porCancha(ps)]],
     ['Goles', [bloques(['Goleadores', top(k('g'), 'goles', jugo, js, 10)], ['Goles y asistencias', top((x) => (x.s[C.a] ? x.s[C.g] + x.s[C.a] : 0), 'entre los dos', (x) => `${plural(x.s[C.g], 'gol', 'goles')} y ${plural(x.s[C.a], 'asistencia', 'asistencias')}`)],
       ['Mejor promedio', top((x) => (x.s[C.g] >= 3 ? x.s[C.g] / x.s[C.pj] : 0), (v) => dec(v), (x) => `${x.s[C.g]} goles en ${jugo(x)}`)], ['Entrando desde el banco', top((x) => c.banco.get(x.j.i) ?? 0, 'goles', (x) => `de ${plural(x.s[C.g], 'gol', 'goles')} en el año`)], ['De penal', top(k('pen'), 'de penal', (x) => `de ${plural(x.s[C.g], 'gol', 'goles')} en el año`)]),

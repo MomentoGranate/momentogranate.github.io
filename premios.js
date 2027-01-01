@@ -47,8 +47,6 @@ export const LOGROS = [
   ['impos', 'Entre amigos', 'Jugá cinco rondas de El impostor', 'mascara', en('impostor', (d) => d.rondas >= 5)],
   ['quim', 'Se conocen de memoria', 'Armá un once ideal con 80 de química', 'red', en('once', (d) => d.quim >= 80)],
   ['cadena', 'El camino más corto', 'Resolvé La cadena con los eslabones justos', 'camino', en('cadena', (d) => d.justo)],
-  ['revivi', 'Estuve ahí', 'Reviví diez partidos', 'ojo', en('revivi', (d) => d.vistos >= 10)],
-  ['escuela', 'Egresado', 'Aprobá las ocho lecciones de la Escuela granate', 'estrella', en('escuela', (d) => d.n >= 8)],
   ['figu', 'Coleccionista', 'Llegá a 100 figuritas distintas', 'album', en('album', (d) => d.n >= 100)],
   ['figum', 'Medio álbum', 'Pegá la mitad del álbum', 'album', en('album', (d) => d.parte >= 0.5)],
   ['pagina', 'Página llena', 'Completá una página del álbum', 'estrella', en('album', (d) => d.paginas >= 1)],

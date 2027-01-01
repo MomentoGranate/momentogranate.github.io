@@ -53,7 +53,7 @@ export const HISTORIAS = [
     { j: 'jose-sand', g: "45' y 46'", t: 'Sand descontó justo antes del descanso y empató apenas empezó el segundo tiempo.', h: '#j/jose-sand', q: 'La ficha de Sand' },
     { j: 'lautaro-acosta', g: "62'", t: 'Lautaro Acosta puso el 3-2.', h: '#j/lautaro-acosta', q: 'La ficha de Lautaro' },
     { R: 'river-plate', g: '4-2', t: 'A los 69, Alejandro Silva hizo el cuarto, de penal. Lanús, a su primera final de Libertadores.', p: '2017-10-31-river-plate' },
-    { R: 'gremio', g: 'Gremio', t: 'En la final perdió los dos partidos, 1-0 y 2-1. Pero aquella noche quedó.', h: '#revivi/2017-10-31-river-plate', q: 'Reviví el 4-2 minuto a minuto' }] },
+    { R: 'gremio', g: 'Gremio', t: 'En la final perdió los dos partidos, 1-0 y 2-1. Pero aquella noche quedó.', h: '#p/2017-10-31-river-plate', q: 'La ficha del 4-2' }] },
   { k: 'sudamericana-2025', t: 'Campeón desde los once pasos', s: 'Sudamericana 2025', tapa: 'nahuel-losada', hojas: () => { const t = T('copa-sudamericana-2025'); return [
     { esc: 'estadio', g: '2025', t: 'El equipo de Mauricio Pellegrino pasó la fase de grupos sin perder.', h: `#t/${t.id}`, q: 'Toda la campaña' },
     { R: 'central-cordoba-santiago-del-estero', g: "90'", t: 'En octavos, Dylan Aquino hizo el gol a los 90 y forzó los penales con Central Córdoba. Ganó 4-2.', p: '2025-08-21-central-cordoba-santiago-del-estero' },

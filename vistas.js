@@ -17,6 +17,7 @@ import { deUnPartido, promedio } from './estadisticas.js';
 import { numeroVivo, contadorYT, seguir } from './envivo.js';
 import { zonas26 } from './temporada27.js';
 import { tarjetas, delPartido, deJugador, resumenesDe } from './goles.js';
+import { verEquipo } from './equipotipo.js';
 import { filtrar, plegar, porDecada, porAnio, cancha, loHizo, pelota, totales, hechos } from './piezas.js';
 import { cruce, marcas } from './portadas.js';
 import { percha, camisetaDelDia, oficialesDe } from './museo.js';
@@ -91,7 +92,7 @@ export const deJug = (js, k, u, tope, conPodio) => ranking(js.filter((x) => x[k]
 const aLaVista = (tira) => requestAnimationFrame(() => { const b = tira.querySelector('[aria-pressed=true]'); if (b) tira.scrollLeft = b.offsetLeft - tira.offsetLeft - (tira.clientWidth - b.offsetWidth) / 2; });
 // Un bloque que necesita la segunda parte de los datos: ocupa su lugar y se llena cuando llega.
 export const luego = (f, clase = '') => { if (!falta) return f(); const c = el('p', { class: `nada luego ${clase}` }, 'Cargando…'); alCompletar(() => { const t = el('div'); poner(t, f()); c.replaceWith(...t.childNodes); }); return c; };
-export const pestanas = (clave, opciones, pintar) => { const e = estado(clave, { tab: opciones[0][0] }), caja = el('div'), barraP = el('div', { class: 'pestanas', role: 'group', 'aria-label': 'Secciones' }); const ir = (tocada) => { poner(barraP, opciones.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === e.tab), onclick: () => { e.tab = v; ir(true); } }, t))); aLaVista(barraP); if (tocada && falta) { poner(caja, el('p', { class: 'nada' }, 'Cargando…')); alCompletar(() => ir()); } else poner(caja, pintar(e.tab)); }; if (!opciones.some((o) => o[0] === e.tab)) e.tab = opciones[0][0]; ir(); return [barraP, caja]; };
+export const pestanas = (clave, opciones, pintar) => { const e = estado(clave, { tab: opciones[0][0] }), caja = el('div'), barraP = el('div', { class: 'pestanas', role: 'group', 'aria-label': 'Secciones' }); let act = opciones.some((o) => o[0] === e.tab) ? e.tab : opciones[0][0]; const ir = (tocada) => { poner(barraP, opciones.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === act), onclick: () => { e.tab = act = v; ir(true); } }, t))); aLaVista(barraP); if (tocada && falta) { poner(caja, el('p', { class: 'nada' }, 'Cargando…')); alCompletar(() => ir()); } else poner(caja, pintar(act)); }; ir(); return [barraP, caja]; };
 
 // ---------- Filtros comunes ----------
 const decadas = () => { const a = []; for (let y = Math.floor(D.anio / 10) * 10; y >= 1910; y -= 10) a.push([`d${y}`, `${y} a ${y + 9}`]); return a; };
@@ -362,14 +363,14 @@ export function torneos(raiz) {
 const plantelDe = (ps) => { const l = jugadoresEn(ps); return el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(l, 'g', 'goles', 10, true)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(l, 'pj', 'PJ', 10, true))); };
 export function torneo(raiz, id) {
   const t = D.T.find((x) => x.id === id); if (!t) return false;
-  const e = [...t.ps];
-  poner(raiz, afiche({ k: 't', ps: t.ps }, el('h1', { class: 'tit' }, `${t.n} ${t.anio}`), el('p', {}, t.campania), sello(t)), e.length ? [resumen(balance(e)), pestanas('torneo', [['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ...(zonas26(t) ? [['tabla', 'Zonas A y B']] : []), ...(e.some((p) => p.est) ? [['est', 'Estadísticas']] : []), ['mas', 'Más datos']], (v) => (v === 'partidos' ? listado(e) : v === 'tabla' ? zonas26(t) : v === 'est' ? promedio(e) : v === 'jugadores' ? plantelDe(e) : [sec('Técnicos', entidad('Técnico', 'dt', e, (p) => p.DT)), sec('Local y visitante', porCancha(e)), e.length > 1 && sec('Extremos', el('div', { class: 'dos' }, extremos(e)))]))] : nada('Sin partidos cargados.'), fuente());
+  const e = [...t.ps], once = verEquipo(e);
+  poner(raiz, afiche({ k: 't', ps: t.ps }, el('h1', { class: 'tit' }, `${t.n} ${t.anio}`), el('p', {}, t.campania), sello(t)), e.length ? [resumen(balance(e)), pestanas('torneo', [...(once ? [['equipo', 'Equipo']] : []), ['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ...(zonas26(t) ? [['tabla', 'Zonas A y B']] : []), ...(e.some((p) => p.est) ? [['est', 'Estadísticas']] : []), ['mas', 'Más datos']], (v) => (v === 'equipo' ? sec('El equipo', once) : v === 'partidos' ? listado(e) : v === 'tabla' ? zonas26(t) : v === 'est' ? promedio(e) : v === 'jugadores' ? plantelDe(e) : [sec('Técnicos', entidad('Técnico', 'dt', e, (p) => p.DT)), sec('Local y visitante', porCancha(e)), e.length > 1 && sec('Extremos', el('div', { class: 'dos' }, extremos(e)))]))] : nada('Sin partidos cargados.'), fuente());
   if (t.titulo) papelitos();
   return `${t.n} ${t.anio}`;
 }
 export function temporada(raiz, a) {
-  const ts = D.T.filter((t) => t.oficial && t.anio === +a && t.ps.length), ps = P.filter((p) => p.T.oficial && p.T.anio === +a); if (!ps.length) return false;
-  poner(raiz, cab(`Temporada ${a}`, 'Todos los torneos oficiales de ese año'), resumen(balance(ps)), enlace(`#anio/${a}`, 'El año en números', 'boton'), pestanas('temporada', [['torneos', 'Torneos'], ['jugadores', 'Jugadores'], ['partidos', 'Partidos'], ...(ps.some((p) => p.est) ? [['est', 'Estadísticas']] : []), ['mas', 'Más datos']], (v) => (v === 'est' ? promedio(ps) : v === 'torneos' ? [el('ul', { class: 'lista' }, ts.map(filaT)), sec('Por competencia', tablaBal('Competencia', ts.map((t) => [t.n, t.ps, `#t/${t.id}`])))] : v === 'jugadores' ? plantelDe(ps) : v === 'partidos' ? listado(ps) : [sec('Local y visitante', porCancha(ps)), sec('Rachas', rachasDe(ps)), el('div', { class: 'dos' }, extremos(ps)), sec('Técnicos', entidad('Técnico', 'dt', ps, (p) => p.DT))])), fuente());
+  const ts = D.T.filter((t) => t.oficial && t.anio === +a && t.ps.length), ps = P.filter((p) => p.T.oficial && p.T.anio === +a), once = verEquipo(ps); if (!ps.length) return false;
+  poner(raiz, cab(`Temporada ${a}`, 'Todos los torneos oficiales de ese año'), resumen(balance(ps)), enlace(`#anio/${a}`, 'El año en números', 'boton'), pestanas('temporada', [...(once ? [['equipo', 'Equipo']] : []), ['torneos', 'Torneos'], ['jugadores', 'Jugadores'], ['partidos', 'Partidos'], ...(ps.some((p) => p.est) ? [['est', 'Estadísticas']] : []), ['mas', 'Más datos']], (v) => (v === 'equipo' ? sec('El equipo', once) : v === 'est' ? promedio(ps) : v === 'torneos' ? [el('ul', { class: 'lista' }, ts.map(filaT)), sec('Por competencia', tablaBal('Competencia', ts.map((t) => [t.n, t.ps, `#t/${t.id}`])))] : v === 'jugadores' ? plantelDe(ps) : v === 'partidos' ? listado(ps) : [sec('Local y visitante', porCancha(ps)), sec('Rachas', rachasDe(ps)), el('div', { class: 'dos' }, extremos(ps)), sec('Técnicos', entidad('Técnico', 'dt', ps, (p) => p.DT))])), fuente());
   return `Temporada ${a}`;
 }
 export function competencia(raiz, n) {
