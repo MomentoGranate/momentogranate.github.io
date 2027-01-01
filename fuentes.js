@@ -31,7 +31,7 @@ export function fuentes(raiz) {
       el('p', {}, `Los números de Lanús están al ${dia(D.consulta)}. Cuentan los partidos oficiales igual que el club: incluyen los 28 que figuran como no jugados.`)),
     sec('Si ves un error', el('p', {}, 'Puede haberlo: son más de cien años de partidos. Escribinos con el dato y, si la tenés, la fuente. También si sos el autor de una foto o de un contenido y querés que lo corrijamos o lo saquemos.'), escribir('Avisar de un error', 'Un dato para corregir', 'boton')),
     sec('Qué guardamos de vos', el('p', {}, 'No hay que registrarse. No te pedimos nombre, correo ni teléfono, y no usamos cookies propias.'), el('ul', {},
-      punto('En tu dispositivo.', 'Tus puntos, las partidas, el álbum, la pregunta del día, la fecha de nacimiento si la ponés en Tu vida granate y una copia del sitio para que abra sin señal. Eso no nos llega.'),
+      punto('En tu dispositivo.', 'Tus puntos, las partidas, el álbum, la pregunta del día, la fecha de nacimiento si la ponés en Tu vida granate, tu pronóstico de Mi 2027 y una copia del sitio para que abra sin señal. Eso no nos llega.'),
       punto('Las visitas.', 'Contamos cuántas veces se abre cada pantalla con ', el('a', { href: 'https://www.goatcounter.com/help/privacy', target: '_blank', rel: 'noopener noreferrer' }, 'GoatCounter'), '. No usa cookies y dice no guardar la dirección IP. Vemos totales: la pantalla, el sitio desde el que se llegó, el navegador, el sistema, el idioma y el país.'),
       punto('El correo.', 'Si nos escribís, usamos tu dirección solo para contestarte.')), borrar()),
     sec('Servicios de otros', el('ul', {},

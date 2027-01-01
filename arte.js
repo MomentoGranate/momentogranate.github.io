@@ -30,6 +30,8 @@ const TAPAS = {
   once: () => { const l = varios(figuras(), 6, 19); return de('div', 'dibujo', [[50, 84], [20, 58], [50, 60], [80, 58], [34, 22], [68, 22]].map(([x, y], i) => el('span', { class: 'c', estilo: { left: `${x}%`, top: `${y}%` } }, imagen(l[i])))); },
   duelo: () => { const [a, b] = varios(recortes(), 2, 23); return [foto(a, 'rec izq'), foto(b, 'rec der'), de('b', 'versus-t', 'vs.')]; },
   cadena: () => { const l = varios(figuras(), 3, 31); return de('div', 'eslabones', l.map((j) => foto(j, 'c'))); },
+  tanda: () => [de('div', 'arco-t'), foto(varios(D.J.filter((j) => j.foto === 2 && j.arquero && j.pl), 1, 41)[0], 'rec'), de('i', 'bola-t', insignia('pelota'))],
+  mi2027: () => [de('b', 'anio-t', '27'), foto(varios(recortes(), 1, 43)[0], 'rec')],
   vida: () => de('div', 'perchero', ['1976-1977', '1996', '2013'].map((a) => el('img', { src: `medios/c/titular-jugador-${a}.webp`, alt: '' }))),
   videoteca: () => [el('img', { src: 'esc-platea.webp', alt: '', class: 'fondo-t' }), de('span', 'tri')],
   historias: () => { const j = varios(figuras(), 1, 37)[0]; return [foto(j, 'rec-h'), de('div', 'rayas-t', el('i', { class: 'si' }), el('i', { class: 'si' }), el('i'), el('i'))]; },

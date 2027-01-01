@@ -17,7 +17,7 @@ export function nivelDe(xp) { let i = 0; while (i < NIVELES.length - 1 && xp >= 
 // ---------- Logros ----------
 // [clave, nombre, qué hay que hacer, dibujo, condición]. x: { k: juego, libre, bien, d: detalles de esa partida, racha }; p: el perfil ya sumado.
 const en = (k, f) => (x, p) => x.k === k && f(x.d ?? {}, x, p);
-const POR_DIA = 11; // los de HOY en app/mesa.js
+const POR_DIA = 12; // los de HOY en app/mesa.js
 export const LOGROS = [
   ['debut', 'El debut', 'Terminá tu primera partida', 'pelota', (x, p) => Object.keys(p.j).length > 0],
   ['doble', 'Doble turno', 'Jugá cinco de los del día en una jornada', 'reloj', (x, p) => p.hechos.length >= 5],
@@ -47,6 +47,8 @@ export const LOGROS = [
   ['impos', 'Entre amigos', 'Jugá cinco rondas de El impostor', 'mascara', en('impostor', (d) => d.rondas >= 5)],
   ['quim', 'Se conocen de memoria', 'Armá un once ideal con 80 de química', 'red', en('once', (d) => d.quim >= 80)],
   ['cadena', 'El camino más corto', 'Resolvé La cadena con los eslabones justos', 'camino', en('cadena', (d) => d.justo)],
+  ['ataja', 'El dueño del arco', 'Atajá tres penales en una tanda', 'escudo', en('tanda', (d) => d.at >= 3)],
+  ['tandal', 'No falló nadie', 'Ganá La tanda convirtiendo todos', 'pelota', en('tanda', (d) => d.limpio)],
   ['figu', 'Coleccionista', 'Llegá a 100 figuritas distintas', 'album', en('album', (d) => d.n >= 100)],
   ['figum', 'Medio álbum', 'Pegá la mitad del álbum', 'album', en('album', (d) => d.parte >= 0.5)],
   ['pagina', 'Página llena', 'Completá una página del álbum', 'estrella', en('album', (d) => d.paginas >= 1)],

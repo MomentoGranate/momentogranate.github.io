@@ -71,6 +71,16 @@ export async function lista(d, f = 'post') {
   const minis = d.escudos && await Promise.all(d.escudos.map(cargar));
   filas(x, d, M, T + 130 + n.px + (d.cab ? 84 : 50), an - M * (d.foto ? 1.7 : 2), fin, minis); await logo(x, d.foto ? M + 30 : 968, fin + 88); return c;
 }
+// Mi 2027: los pronósticos de cada hincha para el año. La foto es la del goleador que eligió.
+export async function pronostico(d, f = 'post') {
+  const [c, x, W, H] = lienzo(f), alta = H > 1400, an = 690, M = 72, A = an - M - 30, T = alta ? 230 : 30, i = await cargar(d.foto.src);
+  x.save(); x.beginPath(); x.rect(an, 0, W - an, H); x.clip(); await humo(x, W, H); const cx = an + (W - an) / 2 + 10; if (d.foto.tipo === 'recorte') recorte(x, i, cx, H * .22, H * .9); else if (d.foto.tipo) caber(x, i, cx, H * .45, 380); else cubrir(x, i, an, 0, W - an, H, d.foto.cara ?? .3, d.foto.sitio ?? .4); x.restore(); panel(x, an, H);
+  F(x, 400, 72, CU); pon(x, 'Mi pronóstico', M, T + 100, CL); F(x, 400, 210, AN); pon(x, d.anio, M - 4, T + 330, ORO);
+  const par = (t, v, X, y, w, px, col = '#fff') => { renglon(x, t, MO, 600, 28, 20, w, X, y, CL); renglon(x, v, AN, 400, px, 28, w, X, y + px * 1.16, col); }, mitad = A / 2 + 10, w = A / 2 - 20, paso = alta ? 205 : 172; let y = T + (alta ? 440 : 405);
+  par('Tabla anual', d.puesto, M, y, w, 84, ORO); par('Clásicos ganados', d.clasicos, M + mitad, y, w, 84); y += paso + 12; par('Goleador del año', `${d.goleador}, ${d.goles}`, M, y, A, 72); y += paso - 12;
+  d.copas.forEach(([t, v], k) => par(t, v, M + (k % 2) * mitad, y + (k > 1 ? paso - 28 : 0), w, 50));
+  const fin = alta ? 1640 : 1262; await logo(x, M + 34, fin, 104); F(x, 600, 28, MO); if (d.aciertos) pon(x, `Vengo acertando ${d.aciertos}`, M + 104, fin - 14, ORO); pon(x, d.web, M + 104, d.aciertos ? fin + 26 : fin + 10, CL); return c;
+}
 // 4. El once en la cancha lo dibuja app/formacion.js (dibujarOnce), igual que Tu formación
 // 6. Pregunta del día
 export async function pregunta(d, f = 'post', resp = false) {

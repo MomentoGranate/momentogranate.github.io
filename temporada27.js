@@ -23,6 +23,8 @@ function posiciones(ps, don = '') {
   for (const p of [...ps].sort((a, b) => a.f.localeCompare(b.f))) if (p.gl !== null && p.gv !== null) for (const [a, x, y, d] of [[T[p.l], p.gl, p.gv, 'L'], [T[p.v], p.gv, p.gl, 'V']]) { if (don && d !== don) continue; a.ult.push(x > y ? 'G' : x === y ? 'E' : 'P'); a.pj++; a.gf += x; a.gc += y; if (x > y) { a.g++; a.pts += 3; } else if (x === y) { a.e++; a.pts++; } else a.p++; }
   return T.sort((a, b) => b.pts - a.pts || b.gf - b.gc - a.gf + a.gc || b.gf - a.gf || a.c.n.localeCompare(b.c.n, 'es'));
 }
+// Cómo viene Lanús en la tabla anual, sin lo simulado. fin: cuando ya se jugó toda la liga.
+export function anual27() { const l = partidos(), pos = posiciones(l), i = pos.findIndex((x) => x.c.yo); return { puesto: i + 1, pj: pos[i].pj, pts: pos[i].pts, fin: l.every((p) => p.gl !== null) }; }
 const nombreFila = (pos) => (x) => el('span', { class: 'equipo' }, el('span', { class: 'nro' }, pos.indexOf(x) + 1), escudo(x.c), el('span', {}, x.c.n));
 const COLS = [['pts', 'PTS', 'Puntos'], ['pj', 'PJ', 'Partidos'], ['g', 'G', 'Ganados'], ['e', 'E', 'Empatados'], ['p', 'P', 'Perdidos', true], ['gf', 'GF', 'Goles a favor'], ['gc', 'GC', 'Goles en contra', true]].map(([k, t, n, inv]) => ({ k, t, n, inv, v: (x) => x[k] })).toSpliced(2, 0, { k: 'dg', t: 'DIF', n: 'Diferencia de gol', v: (x) => x.gf - x.gc, f: signo });
 const ULT = { k: 'ult', t: 'ÚLTIMOS 5', n: 'Puntos en los últimos cinco', v: (x) => (x.ult.length ? x.ult.slice(-5).reduce((s, r) => s + { G: 3, E: 1, P: 0 }[r], 0) : null), nodo: (x) => el('span', { class: 'cinco-r', role: 'img', 'aria-label': `Últimos cinco, del más viejo al más nuevo: ${x.ult.slice(-5).join(', ')}` }, x.ult.slice(-5).map((r) => el('i', { class: r }, r))) };
