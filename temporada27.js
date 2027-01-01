@@ -65,6 +65,8 @@ export function torneos27(raiz, tab) {
 // ---------- Copa Argentina: el cuadro completo. Tocar un equipo lo hace pasar de ronda (queda guardado en el dispositivo). ----------
 const RONDAS = [['32avos', '32avos', 32], ['16avos', '16avos', 16], ['Octavos', 'Octavos', 8], ['Cuartos', 'Cuartos', 4], ['Semifinal', 'Semifinales', 2], ['Final', 'Final', 1]];
 const DEL_ASCENSO = {'Olimpo':'olimpo','Colón':'colon-santa-fe','Deportivo Morón':'deportivo-moron','San Martín (Formosa)':'san-martin-formosa','Douglas Haig':'douglas-haig','Gimnasia (Jujuy)':'gimnasia-y-esgrima-jujuy','Berazategui':'berazategui','Cipolletti':'cipolletti','Deportivo Maipú':'deportivo-maipu','Excursionistas':'excursionistas','Sacachispas':'sacachispas','Temperley':'temperley','Colegiales':'colegiales','Luján':'lujan','Arsenal':'arsenal','Almirante Brown':'almirante-brown','Tristán Suárez':'tristan-suarez','Sportivo Italiano':'sportivo-italiano','Atlanta':'atlanta','Gimnasia y Tiro':'gimnasia-y-tiro','Talleres (Escalada)':'talleres-remedios-de-escalada','Ferro':'ferro-carril-oeste','Aldosivi':'aldosivi'};
+// Un club del cuadro, por el nombre que tiene ahí: su ficha de rival si jugó con Lanús; si no, solo el nombre.
+export const clubCopa = (n) => { const c = D.c27.find((x) => x[1] === n), R = c?.[2] != null ? D.R[c[2]] : D.R.find((r) => r.id === DEL_ASCENSO[n]); return { id: R?.id ?? c?.[0] ?? '', n, R: R ?? null }; };
 function cuadroCopa() {
   const caja = el('div'); let sim = guardado(COPA), x0 = 0;
   const pintar = () => {
