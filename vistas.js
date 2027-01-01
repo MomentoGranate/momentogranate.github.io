@@ -17,7 +17,7 @@ import { deUnPartido, promedio } from './estadisticas.js';
 import { numeroVivo, contadorYT, seguir } from './envivo.js';
 import { zonas26 } from './temporada27.js';
 import { tarjetas, delPartido, deJugador, resumenesDe } from './goles.js';
-import { verEquipo } from './equipotipo.js';
+import { verEquipo, titularDe } from './equipotipo.js';
 import { filtrar, plegar, porDecada, porAnio, cancha, loHizo, pelota, totales, hechos } from './piezas.js';
 import { cruce, marcas } from './portadas.js';
 import { percha, camisetaDelDia, oficialesDe } from './museo.js';
@@ -317,7 +317,7 @@ export function entidadFicha(raiz, letra, id) {
   const ALC = [['todo', 'Todo'], ['prim', 'Primera'], ['ult', 'Últimos 10']].filter(([k]) => k === 'todo' || (k === 'prim' ? todos.some((p) => p.T.fam !== 'Primera') && todos.some((p) => p.T.fam === 'Primera') : todos.length > 10));
   const pintar = () => {
     const ps = e.alc === 'prim' ? todos.filter((p) => p.T.fam === 'Primera') : e.alc === 'ult' ? todos.slice(-10) : todos;
-    const conOnce = 'r dt'.split(' ').includes(letra) ? verEquipo(ps) : null, js = () => jugadoresEn(ps), tabs = {
+    const conOnce = 'r dt'.split(' ').includes(letra) ? verEquipo(ps, letra === 'dt' ? ['El equipo de', x.n, 'Los que más veces puso de titulares'] : ['Los que más jugaron contra', x.n, 'Los que más veces fueron titulares']) : null, js = () => jugadoresEn(ps), tabs = {
       equipo: () => sec(letra === 'r' ? `El equipo que más jugó contra ${x.n}` : 'El equipo que más usó', conOnce),
       resumen: () => [letra === 'e' && (x.dir || x.inau) && el('dl', { class: 'datos' }, dato('Dirección', x.dir && el('a', { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${x.n}, ${x.dir}`)}`, target: '_blank', rel: 'noopener noreferrer' }, x.dir)), dato('Inauguración', x.inau && (/^\d{4}-/.test(x.inau) ? dia(x.inau) : x.inau))), porDecada(ps) && sec('Década por década', porDecada(ps)), ps.length > 0 && sec(ps.length < 2 ? 'Último partido' : 'Últimos cinco'.replace('cinco', ps.length < 5 ? NUM[ps.length] : 'cinco'), ultimos(ps), actual(ps) && el('p', { class: 'chica' }, 'Racha actual, ', actual(ps))), ps.length > 1 && el('div', { class: 'dos' }, extremos(ps)), letra === 'a' && luego(() => loQueCobra(ps)), 'r dt'.split(' ').includes(letra) && luego(() => abrirMarcador(ps)), ps.length > 1 && sec('Rachas', rachasDe(ps)), letra !== 'e' && sec('Local y visitante', porCancha(ps)), sec('Por competencia', porCompetencia(ps))],
       jugadores: () => { const l = js(); return [letra === 'dt' && [tablaDe(ps, id + e.alc)], el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(l, 'g', 'goles', 15, true)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(l, 'pj', 'PJ', 15, true))), letra === 'r' && verdugos(ps).some((x) => x.g > 1) && sec('Los que más goles nos hicieron', listaVerdugos(ps, 10, false))]; },
@@ -364,13 +364,13 @@ export function torneos(raiz) {
 const plantelDe = (ps) => { const l = jugadoresEn(ps); return el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goleadores'), deJug(l, 'g', 'goles', 10, true)), el('div', {}, el('h3', {}, 'Más partidos'), deJug(l, 'pj', 'PJ', 10, true))); };
 export function torneo(raiz, id) {
   const t = D.T.find((x) => x.id === id); if (!t) return false;
-  const e = [...t.ps], once = verEquipo(e);
+  const e = [...t.ps], once = verEquipo(e, titularDe(t));
   poner(raiz, afiche({ k: 't', ps: t.ps }, el('h1', { class: 'tit' }, `${t.n} ${t.anio}`), el('p', {}, t.campania), sello(t)), e.length ? [resumen(balance(e)), pestanas('torneo', [...(once ? [['equipo', 'Equipo']] : []), ['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ...(zonas26(t) ? [['tabla', 'Zonas A y B']] : []), ...(e.some((p) => p.est) ? [['est', 'Estadísticas']] : []), ['mas', 'Más datos']], (v) => (v === 'equipo' ? sec('El equipo', once) : v === 'partidos' ? listado(e) : v === 'tabla' ? zonas26(t) : v === 'est' ? promedio(e) : v === 'jugadores' ? plantelDe(e) : [sec('Técnicos', entidad('Técnico', 'dt', e, (p) => p.DT)), sec('Local y visitante', porCancha(e)), e.length > 1 && sec('Extremos', el('div', { class: 'dos' }, extremos(e)))]))] : nada('Sin partidos cargados.'), fuente());
   if (t.titulo) papelitos();
   return `${t.n} ${t.anio}`;
 }
 export function temporada(raiz, a) {
-  const ts = D.T.filter((t) => t.oficial && t.anio === +a && t.ps.length), ps = P.filter((p) => p.T.oficial && p.T.anio === +a), once = verEquipo(ps); if (!ps.length) return false;
+  const ts = D.T.filter((t) => t.oficial && t.anio === +a && t.ps.length), ps = P.filter((p) => p.T.oficial && p.T.anio === +a), once = verEquipo(ps, ['El Lanús de', String(a)]); if (!ps.length) return false;
   poner(raiz, cab(`Temporada ${a}`, 'Todos los torneos oficiales de ese año'), resumen(balance(ps)), enlace(`#anio/${a}`, 'El año en números', 'boton'), pestanas('temporada', [...(once ? [['equipo', 'Equipo']] : []), ['torneos', 'Torneos'], ['jugadores', 'Jugadores'], ['partidos', 'Partidos'], ...(ps.some((p) => p.est) ? [['est', 'Estadísticas']] : []), ['mas', 'Más datos']], (v) => (v === 'equipo' ? sec('El equipo', once) : v === 'est' ? promedio(ps) : v === 'torneos' ? [el('ul', { class: 'lista' }, ts.map(filaT)), sec('Por competencia', tablaBal('Competencia', ts.map((t) => [t.n, t.ps, `#t/${t.id}`])))] : v === 'jugadores' ? plantelDe(ps) : v === 'partidos' ? listado(ps) : [sec('Local y visitante', porCancha(ps)), sec('Rachas', rachasDe(ps)), el('div', { class: 'dos' }, extremos(ps)), sec('Técnicos', entidad('Técnico', 'dt', ps, (p) => p.DT))])), fuente());
   return `Temporada ${a}`;
 }

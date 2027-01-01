@@ -2,6 +2,8 @@
 import { el, plural, mini } from './util.js';
 import { D, agrupar, jugadoresEn } from './datos.js';
 import { dibujarCancha, enSuLugar, lugaresDe } from './piezas.js';
+import { compartirBoton } from './extras.js';
+import { placa } from './compartir.js';
 
 // Lugares parecidos: el que jugó de extremo derecho puede ir en el lugar del volante derecho, y así.
 const FAM = { 'Lateral Derecho': 'ld', 'Carrilero derecho': 'ld', 'Lateral Izquierdo': 'li', 'Carrilero izquierdo': 'li', 'Central derecho': 'c', 'Central izquierdo': 'c', 'Defensor Central': 'c', 'Líbero': 'c', 'Volante Central': 'm', 'Volante Interno': 'm', 'Volante interno derecho': 'm', 'Volante interno izquierdo': 'm', 'Volante derecho': 'bd', 'Extremo derecho': 'bd', 'Puntero derecho': 'bd', 'Volante izquierdo': 'bi', 'Extremo izquierdo': 'bi', 'Puntero izquierdo': 'bi', 'Volante Ofensivo': 'o', Mediapunta: 'o', 'Delantero centro': 'd', Delantero: 'd' };
@@ -40,12 +42,18 @@ export function equipoTipo(ps) {
   return { g, con: con.length, de: ps.length, resto: js.filter((i) => !dentro.has(i)).sort((a, b) => tot.get(b) - tot.get(a) || a - b).map((i) => [D.J[i], tot.get(i)]) };
 }
 
-// Lo que se ve: la cancha, los que siguieron y la aclaración.
-export function verEquipo(ps) {
+// Quién dirigió, para el pie de la imagen: si fueron muchos, no entra y va otra cosa.
+const losDT = (ps) => { const l = [...new Set(ps.map((p) => p.DT?.n).filter(Boolean))], t = `DT: ${l.join(' y ')}`; return l.length && l.length < 3 && t.length < 50 && ps.every((p) => p.DT) ? t : 'El equipo que más jugó'; };
+// El título de la imagen de un torneo: si se ganó, lo dice.
+export const titularDe = (t) => { const g = t.titulo === 'principal' ? 'Campeón' : t.titulo === 'ascenso' ? 'Ascenso' : /^Subcampe/i.test(t.campania ?? '') ? 'Subcampeón' : null; return g ? [`${t.n} ${t.anio}`, g] : [t.n, String(t.anio)]; };
+
+// Lo que se ve: la cancha, los que siguieron y la aclaración. que: las dos líneas del título de la imagen y, si hace falta, el pie.
+export function verEquipo(ps, que) {
   const e = equipoTipo(ps); if (!e) return null;
   const uno = ps.length === 1, sig = e.resto.slice(0, 8), goles = new Map(jugadoresEn(ps).map((x) => [x.j.i, x.g]));
   return [el('p', {}, uno ? 'Los once que jugaron el partido.' : 'Los que más veces fueron titulares en cada puesto. El número es la cantidad de partidos que empezó cada uno.'),
     el('div', { class: 'tipo' }, dibujarCancha(e.g.map((x) => ({ j: x.j, x: x.x, y: x.y, num: uno ? null : x.n, dice: uno ? x.j.n : `${x.j.n}, ${plural(x.n, 'vez', 'veces')} titular` })), 'El equipo que más jugó'),
       !uno && sig.length > 0 && el('div', { class: 'tipo-r' }, el('h3', {}, 'Los que siguieron'), el('ul', { class: 'lista' }, sig.map(([j, n]) => el('li', {}, el('a', { href: `#j/${j.id}`, class: 'hito' }, mini(j), el('div', {}, el('div', { class: 'nom' }, j.n), goles.get(j.i) > 0 && el('div', { class: 'sub' }, plural(goles.get(j.i), 'gol', 'goles'))), el('div', { class: 'n' }, n, el('small', {}, n === 1 ? 'vez titular' : 'veces titular')))))))),
+    que && !uno && el('div', { class: 'acciones' }, compartirBoton('Compartir el equipo', placa('once', que[0], que[1], que[2] ?? losDT(ps), e.g), 'equipo', { texto: `${que[0]} ${que[1]}: el equipo de Lanús que más jugó` })),
     e.con < e.de && el('p', { class: 'chica' }, `Las posiciones salen de ${e.con} de los ${e.de} partidos: en el resto, el club no informa los once con su lugar.`)];
 }

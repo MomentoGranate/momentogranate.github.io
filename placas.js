@@ -2,7 +2,8 @@
 // Se baja recién al compartir. Se llama con placa('cual', datos…) de app/compartir.js. f: post, historia o pantalla.
 import { ruta, miles, signo, plural, apellido, ESCUDO_SUELTO } from './util.js';
 import { D, C, P, agrupar, balance, primeros } from './datos.js';
-import { CARAS, CARA_BAJA, CARA_MUY_BAJA, MARCOS } from './caras.js';
+import { CARAS, CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
+import { MARCOS } from './marcos.js';
 import { prendaDe } from './portadas.js';
 import { hoyISO } from './extras.js';
 import { diaMes } from './efemerides.js';
@@ -64,7 +65,8 @@ const HACE = {
   ranking: (f, tema, grande, l) => M.lista({ tema, grande: String(grande), apellido: 1, nros: l.map((x) => l.findIndex((y) => y.n === x.n) + 1), filas: l.map((x, i) => [x.j.pl?.n ?? x.j.n, [miles(x.n)], x.n === l[0].n, ape(x.j)]), foto: foto(l[0].j) }, f),
   // l: los de la tabla de app/temporada27.js
   tabla: (f, tema, grande, l) => M.lista({ tema, grande, cab: ['Puntos', 'Dif.'], escudos: l.map((x) => (x.c.yo ? LANUS : escudo(x.c.R ?? { id: x.c.id, n: x.c.n }))), filas: l.map((x) => [x.c.n, [x.pts, signo(x.gf - x.gc)], x.c.yo]) }, f),
-  once: (f, tema, grande, pie, puestos) => { const a = enLineas(puestos.filter((x) => x.j)); return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, marco: MARCOS[x.j.id], ...definido(foto(x.j)) } })) }); },
+  once: (f, tema, grande, pie, puestos) => { const a = enLineas(puestos.filter((x) => x.j)), mezcla = a.once.some((x) => x.j.foto !== 2); // con fotos de distinta época, los del plantel actual van con la del Museo
+    return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, marco: MARCOS[x.j.id], ...(mezcla && x.j.foto === 2 && MARCOS[x.j.id] ? { src: `medios/m/${x.j.id}.webp` } : definido(foto(x.j))) } })) }); },
   pregunta: (f, q, resp) => M.pregunta(q, f, resp),
   proximo: (f, x) => delProximo(x, f),
   // El resultado va sin goleadores ni minutos

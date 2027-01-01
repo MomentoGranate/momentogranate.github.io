@@ -102,9 +102,3 @@ export const CARAS = {
 // En los podios (tarjeta apaisada) estas fotos tienen la cara baja y la tapaba el nombre: ahí se corren.
 export const CARA_BAJA = new Set('juan-hector-guidi rogelio-carlos-tedesco alfredo-hugo-rojas hector-navales federico-manfrin edmundo-piaggio angel-manuel-silva pascual-salvia adolfo-sacarello juan-carlos-lallana ruben-omar-sanchez clotardo-dendi bernardo-acosta ruben-alejandro-rojas juan-fernandez-dalessio nicolas-daponte norberto-jose-pairoux ariel-adalberto-wiktor antonio-humberto-vattimos alberto-lije'.split(' '));
 export const CARA_MUY_BAJA = new Set('juan-hector-guidi bernardo-acosta ruben-alejandro-rojas juan-fernandez-dalessio nicolas-daponte alberto-lije'.split(' '));
-
-// Dónde está la cabeza en la foto, para recortarla igual en todas las imágenes del equipo: [centro a lo ancho, centro a lo alto, alto de la cabeza], de 0 a 1.
-export const MARCOS = {
-  'agustin-marchesin': [0.50, 0.22, 0.29], 'paolo-goltz': [0.54, 0.20, 0.23], 'carlos-izquierdoz': [0.50, 0.32, 0.33], 'santiago-silva': [0.53, 0.17, 0.29], 'lautaro-acosta': [0.43, 0.16, 0.27], 'lucas-melano': [0.62, 0.35, 0.50],
-  'carlos-araujo': [0.57, 0.19, 0.33], 'maximiliano-velazquez': [0.54, 0.24, 0.34], 'leandro-somoza': [0.52, 0.28, 0.40], 'diego-gonzalez': [0.55, 0.29, 0.45], 'jorge-ortiz': [0.55, 0.21, 0.32],
-};
