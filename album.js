@@ -8,7 +8,7 @@ import { perfil, graba, son, botonSonido, logro, barraXP } from './premios.js';
 import { insignia } from './arte.js';
 import { copaDe } from './trofeos.js';
 import { placa } from './compartir.js';
-import { CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
+import { CARA_BAJA, CARA_MUY_BAJA, CARAS } from './caras.js';
 import { SITIO_WEB } from './enlaces.js';
 import { libroAbierto, abreTapa } from './libro.js';
 import { pieDe, principal } from './posiciones.js';
@@ -19,7 +19,7 @@ import { libro, mio, memoria, recuerda, abrir, pegar, premia, repetidas, canjear
 const boton = (t, fn, clase = 'boton', mas = {}) => el('button', { type: 'button', class: clase, onclick: fn, ...mas }, t);
 const TIPO = ['', 'Brillante', 'Dorada'], ancho = matchMedia('(min-width: 900px)');
 // ---------- La figurita ----------
-const foto = (x, ya) => (x.k === 'copa' ? [el('img', { src: x.src, alt: '', loading: ya ? 'eager' : 'lazy' }), copaDe(x.copa)] : el('img', { src: x.src ?? `medios/j/${x.x.id}.webp`, alt: '', loading: ya ? 'eager' : 'lazy', class: x.k === 'j' ? (CARA_MUY_BAJA.has(x.id) ? 'muy' : CARA_BAJA.has(x.id) ? 'baja' : '') : '' }));
+const foto = (x, ya) => (x.k === 'copa' ? [el('img', { src: x.src, alt: '', loading: ya ? 'eager' : 'lazy' }), copaDe(x.copa)] : el('img', { src: x.src ?? `medios/j/${x.x.id}.webp`, alt: '', loading: ya ? 'eager' : 'lazy', class: x.k === 'j' ? (CARA_MUY_BAJA.has(x.id) ? 'muy' : CARA_BAJA.has(x.id) ? 'baja' : '') : '', estilo: x.k === 'dt' && CARAS[`dt/${x.x.id}`] > 30 ? { 'object-position': `50% ${Math.min(100, Math.max(0, (CARAS[`dt/${x.x.id}`] - 30) / 0.4))}%` } : null }));
 // Lo que dice cada figurita: l, el renglón debajo del nombre; c, los tres números; f, la ficha de atrás. Solo con datos de la base: lo que no está, no sale.
 const fecha = (f) => f?.split('-').reverse().join('/'), hechas = new Map();
 function datos(x) {
@@ -137,6 +137,7 @@ export function album(raiz, id) {
         m.dor > 0 && el('div', { class: 'ab-tarea oro' }, el('p', {}, el('b', {}, m.dor), m.dor === 1 ? 'sobre dorado' : 'sobres dorados'), boton('Abrir', () => rasga(true))),
         el('p', { class: 'chica' }, `Cada juego del día te da un sobre. Cada dos páginas llenas, otro. Un capítulo o una colección completa, un sobre dorado.${llenas ? ` Ya llenaste ${plural(llenas, 'página', 'páginas')}.` : ''}`),
         n > 0 && compartirBoton('Compartir mi álbum', placa('figuritas', { pc: `${dec(pc < 10 ? pc : Math.floor(pc), pc < 10 ? 1 : 0)}%`, sub: `${miles(n)} de ${miles(L.todas.length)} figuritas`, l: L.todas.filter((x) => pegada(x) && x.k === 'j').sort((a, b) => b.r - a.r || b.x.t[C.pj] - a.x.t[C.pj]).slice(0, 9) }), 'mi-album-granate', {}))),
+      el('ul', { class: 'ab-clases' }, ['Comunes', 'Brillantes', 'Doradas'].map((t, r) => { const l = L.todas.filter((x) => x.r === r); return el('li', { class: `r-${r}` }, el('i', { class: 'ab-a' }), el('span', {}, el('b', {}, t), el('small', {}, `${miles(l.filter(pegada).length)} de ${miles(l.length)}`))); })),
       el('ol', { class: 'ab-caps' }, L.caps.map((q) => { const t = q.l.filter(pegada).length, p = q.l.filter((x) => f[x.id] && !pegada(x)).length, v = q.l.filter((x) => pegada(x)).slice(-3); return el('li', {}, el('button', { type: 'button', class: t === q.l.length ? 'llena' : '', onclick: () => { son('toque'); ve('album', q.desde); arriba(); } }, el('span', { class: `ab-tres k-${q.l[0].k}`, 'aria-hidden': 'true' }, [0, 1, 2].map((i) => (v[i]?.k === 'copa' ? el('span', {}, copaDe(v[i].copa)) : v[i] ? el('img', { src: v[i].k === 'j' ? `medios/j/${v[i].id}-m.webp` : v[i].src, alt: '', loading: 'lazy' }) : el('i')))), el('span', {}, el('b', {}, q.n), el('small', {}, t === q.l.length ? 'Completo' : `${t} de ${q.l.length}`, p > 0 && `, ${p} para pegar`), barraXP(t / q.l.length, t / q.l.length)))); }))];
   };
   const colecciones = () => { const { pegada, m } = mio(); return [el('p', {}, 'Juntá a todos los de una colección y ganás un sobre dorado, que trae siempre una brillante o una dorada.'), el('ul', { class: 'ab-cols' }, L.cols.map((q) => { const t = q.l.filter(pegada).length, lleno = t === q.l.length; return el('li', {}, el('details', { class: lleno ? 'llena' : '' }, el('summary', {}, el('span', {}, el('b', { class: 'tit' }, q.n), el('small', {}, q.s)), el('span', { class: 'ab-cta' }, lleno ? 'Completa' : `${t} de ${q.l.length}`), barraXP(t / q.l.length, t / q.l.length)), el('div', { class: 'ab-nueve' }, q.l.map((x) => (pegada(x) ? figurita(x, { toca: () => detalle(x) }) : el('button', { type: 'button', class: `ab-hueco r-${x.r} ${m.sin.includes(x.id) ? 'pega' : ''}`, onclick: () => (m.sin.includes(x.id) ? aPegar() : detalle(x)) }, el('b', {}, m.sin.includes(x.id) ? 'Pegar' : x.num), el('span', {}, x.n))))))); }))]; };
