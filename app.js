@@ -20,7 +20,7 @@ import { goles } from './goles.js';
 import { anio } from './anio.js';
 import { arrancar as numerosVivos } from './envivo.js';
 import { sala } from './mesa.js';
-import { firmar, marcar } from './cita.js';
+import { firmar } from './cita.js';
 import { temporadaActual } from './meses.js';
 import { camisetas, camiseta, presidentes, glorias } from './museo.js';
 
@@ -103,7 +103,7 @@ const armada = (l, clave) => l.classList.contains(`h-${clave}`); // la cabecera 
 function ruta() {
   if (!D) return; window.mgLista = true;
   if (!armado) { armado = true; firmar(); armarSitio(() => (pasos > 0 ? history.back() : (location.hash = seccionActual))); }
-  document.body.classList.add('activa'); marcar();
+  document.body.classList.add('activa');
   const [clave, id] = (location.hash.slice(1) || 'inicio').split('/'); document.body.classList.toggle('noche', clave === 'vivo'); document.body.classList.toggle('panel', location.hash === '#zocalos/aire'); const [fn, seccion] = RUTAS[clave] ?? RUTAS.inicio;
   const liviana = vista.querySelector('.liviana'); document.body.classList.toggle('sin-entrada', !!liviana);
   const suyo = falta && clave === 'p' && liviana?.dataset.resto, este = suyo && P.find((x) => x.id === decodeURIComponent(id)); if (este) completarUno(este, JSON.parse(suyo));

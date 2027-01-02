@@ -1,4 +1,4 @@
-// Que el que use un dato nos nombre: una sola marca suave por pantalla, la firma al copiar un texto y el botón Citar.
+// Que el que use un dato nos nombre: la firma al copiar un texto y el botón Citar.
 import { el, plural } from './util.js';
 import { suceso } from './visitas.js';
 import { SITIO_WEB, CAMINOS } from './enlaces.js';
@@ -20,12 +20,10 @@ export const citar = (texto, a, rotulo = 'Citar') => el('button', { type: 'butto
 // El historial en una frase: "3 triunfos, 2 empates y 1 derrota".
 export const enFrase = (b) => `${plural(b.g, 'triunfo', 'triunfos')}, ${plural(b.e, 'empate', 'empates')} y ${plural(b.p, 'derrota', 'derrotas')}`;
 
-// Pantallas sin marca ni firma: no son datos nuestros, son juegos o son del equipo.
+// Pantallas sin firma: no son datos nuestros, son juegos o son del equipo.
 const SIN = new Set(['noticias', 'mg', 'equipo', 'fuentes', 'menu', 'cuenta', 'ranking', 'grupo', 'hinchas', 'taller', 'zocalos', 'vivo', 'juegos', 'formacion', 'album', 'pregunta', 'armalo', 'micarrera', 'grilla', 'masomenos', 'conexiones', 'impostor', 'oncetapado', 'quiensoy', 'bingo', 'cadena', 'tanda', 'copa', 'trivia', 'once', 'desafio', 'videoteca', 'goles', 'mi2027', 'vida']);
 const donde = () => (location.hash.slice(1) || 'inicio').split(/[/?]/)[0];
-export const marcar = () => document.body.classList.toggle('con-marca', !SIN.has(donde()));
 export function firmar() {
-  document.body.append(el('div', { id: 'marca', 'aria-hidden': 'true' })); marcar();
   // Solo los textos largos: el que copia un nombre o un número suelto no recibe nada agregado.
   document.addEventListener('copy', (e) => {
     if (e.target.closest?.('input, textarea') || SIN.has(donde())) return; const t = String(getSelection()).trim(); if (t.length < 40) return;
