@@ -53,6 +53,9 @@ export const LOGROS = [
   ['figu', 'Coleccionista', 'Llegá a 100 figuritas distintas', 'album', en('album', (d) => d.n >= 100)],
   ['figum', 'Medio álbum', 'Pegá la mitad del álbum', 'album', en('album', (d) => d.parte >= 0.5)],
   ['pagina', 'Página llena', 'Completá una página del álbum', 'estrella', en('album', (d) => d.paginas >= 1)],
+  ['capit', 'Capítulo cerrado', 'Completá un capítulo entero del álbum', 'album', en('album', (d) => d.capitulos >= 1)],
+  ['dorada', 'Oro granate', 'Que te toque una figurita dorada', 'copa', en('album', (d) => d.doradas >= 1)],
+  ['lleno', 'Álbum lleno', 'Pegá todas las figuritas', 'estrella', en('album', (d) => d.parte === 1)],
   ['brilla', 'Brillante', 'Que te toquen cinco figuritas brillantes', 'sol', en('album', (d) => d.brillantes >= 5)],
 ];
 function revisar(p, x) { const l = LOGROS.filter(([k, , , , f]) => !p.logros[k] && f(x, p)); for (const [k] of l) { p.logros[k] = x.hoy; p.xp += 50; } return l.map((q) => q[0]); }

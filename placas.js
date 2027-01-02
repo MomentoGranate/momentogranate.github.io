@@ -75,6 +75,8 @@ const HACE = {
   resultado: (f, { R, n, c, goles, tema, lineas, p }) => { const [a, b] = lados(R, n, c), fo = p ? fotoDe(p) : prenda([oficialesUlt()]); return M.cruce({ tema, L: { src: a }, V: { src: b }, marcador: (c === 'V' ? [goles[1], goles[0]] : goles).map(String), foto: fo.src, foto2: fo.tipo, cara: fo.cara, lineas }, f); },
   historial: (f, x) => { const b = balance(x.R ? x.R.ps.filter((y) => y.T.oficial) : []), [a, v] = lados(x.R, x.n, x.c), r = corto(x.R, x.n); return M.cruce({ tema: 'El historial', L: { n: x.c === 'V' ? r : 'Lanús', src: a }, V: { n: x.c === 'V' ? 'Lanús' : r, src: v }, cifras: [[miles(b.g), b.g === 1 ? 'ganado' : 'ganados'], [miles(b.e), b.e === 1 ? 'empatado' : 'empatados'], [miles(b.p), b.p === 1 ? 'perdido' : 'perdidos']], lineas: [plural(b.pj, 'partido oficial', 'partidos oficiales')] }, f); },
   reto: (f, d) => M.reto({ ...d, enlace: WEB }, f),
+  // l: hasta nueve figuritas del álbum ya pegadas
+  figuritas: (f, { pc, sub, l }) => M.figuritas({ pc, sub, enlace: WEB, l: l.map((x) => ({ src: `medios/j/${x.id}.webp`, n: ape(x.x), r: x.r, cara: CARA_MUY_BAJA.has(x.id) ? 0.36 : CARA_BAJA.has(x.id) ? 0.28 : 0.2 })) }, f),
   tablero: (f, { puntos, bien, F, K, celdas }) => M.tablero({ puntos: miles(puntos), sub: `${bien} de 9 casilleros`, enlace: WEB, col: K.map((r) => [marcaR(r), r.c]), fila: F.map((r) => [marcaR(r), r.c]), celdas }, f),
   carrera: (f, { apellido: a, num, nivel, arq, cifras, tit }) => M.carrera({ apellido: a, num, nivel, camiseta: `medios/c/titular-${arq ? 'arquero' : 'jugador'}-2027.webp`, cifras: cifras.map(([n, t]) => [typeof n === 'number' ? miles(n) : n, t]), copas: Object.entries(COPAS).map(([t, s]) => [`hoy-${s}`, tit.filter((x) => x === t).length]).filter((x) => x[1]) }, f),
 };

@@ -26,7 +26,7 @@ import { diaLargo } from './meses.js';
 import { eventos as agenda } from './agenda.js';
 import { hoyISO } from './extras.js';
 import { juegosDeHoy } from './mesa.js';
-import { invitaFormacion, invitaMi27, paraQuedarse } from './invita.js';
+import { invitaAlbum, invitaFormacion, invitaMi27, paraQuedarse } from './invita.js';
 import { aviso } from './anuncios.js';
 import { carrera, porPuesto, puestoDe, puestoLibre, secPuesto, PUESTOS } from './carrera.js';
 import { tablaDe } from './rendimiento.js';
@@ -127,8 +127,8 @@ export function inicio(raiz, modo) {
   const top = porVistas(D.videos), prueba = modo === 'partido', juega = prueba || partidoDeHoy(), semana = agenda(hoyISO(), 14).filter((x) => x.f <= hoyISO() || x.tipo !== 'contrato').slice(0, 6), dichos = D.videos.filter((v) => v[10]), res = resumenesDe((p) => p.res === 'G'), vencen = D.plantel.filter((p) => p.sit === 'plantel' && p.hasta === `12/${hoy.getFullYear()}`).map((p) => [D.J[p.j], p]);
   const hoyFue = () => sec('Un día como hoy', hoyParaCompartir(), efem.length || cumple.length ? [efem.length ? [filas(efem.slice(0, 6)), efem.length > 6 && el('p', { class: 'chica' }, `Y ${efem.length - 6} partidos más en esta fecha.`)] : null, cumple.length ? el('div', { class: 'caras' }, cumple.map((j) => el('a', { href: `#j/${j.id}` }, j.foto ? imagen(j) : el('span', { class: 'letra' }, j.n[0]), el('span', {}, j.n), el('small', { class: 'sub' }, `Nació en ${j.nac.slice(0, 4)}`)))) : null] : enTarjeta.length ? null : nada('Lanús no jugó partidos oficiales en esta fecha.'));
   const llega = () => sec('Cómo llega Lanús', ultimos(oficiales()));
-  const portada = () => juega ? [diaDePartido(prueba), aviso(), invitaFormacion(), juegosDeHoy(), preguntaDeHoy(), paraQuedarse(), hoyFue(), fuente()] : [
-    invitaFormacion(), invitaMi27(), juegosDeHoy(), paraQuedarse(), preguntaDeHoy(), aviso(),
+  const portada = () => juega ? [diaDePartido(prueba), aviso(), invitaFormacion(), juegosDeHoy(), invitaAlbum(), preguntaDeHoy(), paraQuedarse(), hoyFue(), fuente()] : [
+    invitaFormacion(), invitaMi27(), juegosDeHoy(), invitaAlbum(), paraQuedarse(), preguntaDeHoy(), aviso(),
     el('div', { class: 'portal' }, el('div', {}, noti, sec('El dato del día', tarjetaDato(datoDelDia()), enlace('#datos', `Ver los ${miles(curiosidades().length)} datos`, 'ver')), !esEquipo() && llega()), el('div', {}, esEquipo() && llega(), hoyFue())),
     sec('El plantel', plantilla(), enlace('#plantel', 'Plantel y contratos', 'ver')),
     el('div', { class: 'franja granate' }, sec(`Temporada ${D.anio}`, resumen(b), enlace(`#anio/${D.anio}`, 'El año en números', 'ver'))),

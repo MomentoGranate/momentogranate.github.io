@@ -9,6 +9,12 @@ export function invitaFormacion() {
   return el('a', { href: `#formacion${R ? `/${R.id}` : ''}`, class: 'invita' }, el('span', { class: 'invita-caras', 'aria-hidden': 'true' }, [l[1], l[0], l[2]].filter(Boolean).map((j) => el('span', { class: 'busto' }, el('img', { src: ruta(j), alt: '', class: 'estudio' })))), el('span', { class: 'invita-t' }, el('b', { class: 'tit' }, R ? `¿Cómo formarías ante ${R.n}?` : '¿Cómo formarías vos?'), el('span', {}, 'Armá tu equipo con el plantel actual y compartilo.'), el('i', { class: 'boton' }, 'Armar mi formación')));
 }
 
+// El álbum, en una franja: cuántas figuritas tiene y qué hay para hacer. Lee lo guardado sin bajar el álbum entero.
+export function invitaAlbum() {
+  const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)) ?? {}; } catch { return {}; } }, n = Object.keys(lee('mg-album')).length, sin = (lee('mg-album-m').sin ?? []).length, S = lee('mg-perfil').sobres ?? 3, l = ['lautaro-acosta', 'jose-sand', 'juan-hector-guidi'].map((id) => D.J.find((j) => j.id === id)).filter((j) => j?.foto);
+  return el('a', { href: '#album', class: 'invita-alb' }, el('span', { class: 'abanico-a', 'aria-hidden': 'true' }, l.map((j) => el('img', { src: ruta(j), alt: '', loading: 'lazy' }))), el('span', {}, el('b', { class: 'tit' }, 'El álbum granate'), el('span', {}, n ? `Ya tenés ${n === 1 ? 'una figurita' : `${n} figuritas`}. ${sin ? `${sin === 1 ? 'Hay una' : `Hay ${sin}`} para pegar.` : ''}` : 'Más de 600 figuritas: jugadores, técnicos, camisetas, escudos y copas.'), el('i', { class: 'boton' }, S ? `Abrir ${S === 1 ? 'un sobre' : `${S} sobres`}` : sin ? 'Ir a pegarlas' : 'Ver mi álbum')));
+}
+
 // Mi 2027, en una franja: antes de armarlo invita; después, lleva a ver cómo viene. Se saca sola cuando termina el año.
 export function invitaMi27() {
   if (hoyISO() > '2027-12-31') return null; let ya = false; try { ya = !!localStorage.getItem('mg-mi2027'); } catch { /* sin permiso para guardar */ }

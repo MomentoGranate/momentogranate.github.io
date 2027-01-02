@@ -187,6 +187,13 @@ export async function reto(d, f = 'post') {
   const n = encaja(x, d.numero.toUpperCase(), AN, 400, 330, 130, W - 144, 1); pon(x, n.l[0], cx, B + 60, ORO, 'center'); F(x, 400, 72, CU); pon(x, d.juego, cx, B + 60 - n.px * .92 - 24, '#fff', 'center');
   renglon(x, d.frase.toUpperCase(), AN, 400, 76, 34, W - 144, cx, B + 172, '#fff', 'center'); F(x, 600, 38, MO); pon(x, d.enlace, cx, B + 236, CL, 'center'); await logo(x, cx, B + 326, 108); return c;
 }
+// El álbum: cuánto lleva pegado y nueve de sus figuritas
+export async function figuritas(d, f = 'post') {
+  const [c, x, W, H] = lienzo(f), alta = H > 1400, M = 72, T = alta ? 150 : 0; await humo(x, W, H); F(x, 400, 62, CU); pon(x, 'Mi álbum granate', M, T + 116); F(x, 400, 190, AN); pon(x, d.pc, M, T + 312, ORO); const a = x.measureText(d.pc).width; F(x, 600, 36, MO); pon(x, d.sub, M + a + 26, T + 306);
+  const cols = alta ? 3 : 4, l = d.l.slice(0, alta ? 9 : 8), sp = 20, fin = H - (alta ? 230 : 110), Y = T + 372, filas = alta ? 3 : 2, h = Math.min(((W - M * 2 - sp * (cols - 1)) / cols) * 1.4, (fin - 90 - Y - sp * (filas - 1)) / filas), w = h / 1.4, X0 = M + (W - M * 2 - w * cols - sp * (cols - 1)) / 2;
+  for (let k = 0; k < l.length; k++) { const q = l[k], X = X0 + (k % cols) * (w + sp), y = Y + Math.floor(k / cols) * (h + sp), m = w * .04, pie = h * .17; x.fillStyle = q.r === 2 ? ORO : '#fff'; x.fillRect(X, y, w, h); x.save(); x.beginPath(); x.rect(X + m, y + m, w - m * 2, h - pie - m); x.clip(); x.fillStyle = HONDO; x.fillRect(X, y, w, h); cubrir(x, await cargar(q.src), X + m, y + m, w - m * 2, h - pie - m, q.cara); x.restore(); renglon(x, q.n.toUpperCase(), AN, 400, w * .15, 15, w - m * 4, X + w / 2, y + h - pie * .28, '#4E1019', 'center'); }
+  F(x, 700, 38, MO); pon(x, '¿Cuántas tenés vos?', M, fin); F(x, 500, 32, MO); pon(x, d.enlace, M, fin + 46, CL); await logo(x, W - 112, fin + 8, 104); return c;
+}
 // 14. La grilla: el tablero con los puntos de cada casillero, sin decir los nombres. cab: [escudo o null, texto]
 export async function tablero(d, f = 'post') {
   const [c, x, W, H] = lienzo(f), M = 72, alta = H > 1400, T = alta ? 220 : 0; panel(x, W, H); F(x, 400, 66, CU); pon(x, 'La grilla', M, T + 120); F(x, 400, 190, AN); pon(x, d.puntos, M, T + 318, ORO); const a = x.measureText(d.puntos).width; F(x, 700, 42, MO); pon(x, 'puntos', M + a + 24, T + 268); pon(x, d.sub, M + a + 24, T + 318, CL);
