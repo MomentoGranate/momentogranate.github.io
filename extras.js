@@ -14,6 +14,7 @@ import { canales } from './canales.js';
 import { losGoles } from './goles.js';
 import { filtrar, plegar } from './piezas.js';
 import { alFixture } from './ahora.js';
+import { citar } from './cita.js';
 import { suEquipo, suArbitro } from './semana.js';
 import { comoLlega, contraRival } from './temporada27.js';
 import { porFecha } from './efemerides.js';
@@ -58,7 +59,9 @@ export function curiosidades() {
 const mcd = (a, b) => (b ? mcd(b, a % b) : a);
 const salteado = (c) => { let s = Math.floor(c.length * 0.618) || 1; while (mcd(s, c.length) > 1) s++; return c.map((_, i) => c[(i * s + delDia(c.length)) % c.length]); };
 export const datoDelDia = (salto = 0) => { const c = curiosidades(); return c[delDia(c.length, salto)]; };
-export const tarjetaDato = (x) => el('article', { class: 'dato-color' }, x.e && (x.e.foto ? mini(x.e) : null), el('p', {}, x.t), el('div', { class: 'acciones' }, enlace(x.h, 'Ver más', 'boton claro'), compartirBoton('Compartir', placa('dato', 'Dato granate', x.t, x.e), 'dato-granate')));
+export const tarjetaDato = (x) => el('article', { class: 'dato-color' }, x.e && (x.e.foto ? mini(x.e) : null), el('p', {}, x.t), el('div', { class: 'acciones' }, enlace(x.h, 'Ver más', 'boton claro'), compartirBoton('Compartir', placa('dato', 'Dato granate', x.t, x.e), 'dato-granate'), citar(x.t, x.h)));
+// Las frases de la previa, con un solo botón para llevárselas todas con la fuente.
+export const paraContar = (l, x) => sec('Para contar', frasesDe(l), el('div', { class: 'acciones' }, citar(l.join('\n'), `#r/${x.R.id}`, 'Citar estos datos')));
 export function datosColor(raiz) {
   const e = estado('color', { q: '', n: 12 }), caja = el('div'), c = curiosidades();
   const b = el('input', { type: 'search', placeholder: 'Jugador, rival o árbitro', 'aria-label': 'Buscar datos', autocomplete: 'off' }); b.value = e.q; b.addEventListener('input', () => { e.q = b.value; e.n = 12; pintar(); });
@@ -212,7 +215,7 @@ export function previa(raiz, k) {
   const x = fixture()[+k] ?? proximo(); if (!x) return false; const R = x.R, ps = R ? R.ps.filter((p) => p.T.oficial) : [], act = new Set(D.plantel.filter((p) => p.sit === 'plantel').map((p) => p.j));
   const vid = D.videos.filter((v) => v[2] === 'transmision' && v[4] && ps.some((p) => p.id === v[4])).slice(0, 6), enPl = jugadoresEn(ps).filter((y) => act.has(y.j.i));
   poner(raiz, el('div', { class: 'afiche sin previa-tapa' }, el('h1', { class: 'tit' }, 'La previa'), cruceProximo(x), el('p', {}, { L: 'De local', V: 'De visitante', N: 'Cancha neutral' }[x.c])), !esEquipo() ? !x.h && el('p', { class: 'chica' }, 'Día y hora a confirmar.') : el('p', { class: 'duda' }, el('b', {}, 'Confirmar. '), x.h ? (x.A ? 'Falta TV.' : 'Falta árbitro y TV.') : `Falta día y hora exactos${x.A ? '' : ', árbitro'} y TV.`), el('div', { class: 'acciones' }, compartirBoton('Compartir el partido', placa('proximo', x), `lanus-${R?.id ?? 'proximo'}`)),
-    ps.length ? [resumen(balance(ps)), R && esEquipo() && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), sec('Para contar', frasesDe(frases(R, x.c))), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), contraRival(R), suEquipo(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), contraRival(R), sumaOtros(R, x.n)],
+    ps.length ? [resumen(balance(ps)), R && esEquipo() && enlace(`#vivo/${R.id}`, 'Abrir en modo transmisión', 'boton'), paraContar(frases(R, x.c), x), sumaOtros(R, x.n), sec('Cómo llega Lanús', ultimos(oficiales())), comoLlega(R), contraRival(R), suEquipo(R), sec(`Los últimos contra ${x.n}`, filas(ps.slice(-5).reverse())), sec('Los que más goles nos hicieron', listaVerdugos(ps, 5, false)), enPl.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(enPl, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(enPl, 'pj', 'PJ', 5)))), sec('Local y visitante', porCancha(ps)), el('div', { class: 'dos' }, extremos(ps))] : [nada(`Lanús nunca jugó un partido oficial contra ${x.n}.`), contraRival(R), sumaOtros(R, x.n)],
     disponibles().hay && verDisponibles().slice(0, 2),
     suArbitro(x),
     vid.length > 0 && sec('Nuestras transmisiones', videos(vid)));

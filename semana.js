@@ -2,9 +2,8 @@
 import { el, plural, dia, miles } from './util.js';
 import { D, balance, jugadoresEn, oficiales } from './datos.js';
 import { sec, enlace, ultimos, deJug, luego } from './vistas.js';
-import { proximo, frases, sumaOtros, hoyISO } from './extras.js';
+import { proximo, frases, paraContar, sumaOtros, hoyISO } from './extras.js';
 import { enfrentados, disponibles, verDisponibles } from './diapartido.js';
-import { frasesDe } from './portadas.js';
 import { comoLlega } from './temporada27.js';
 import { loQueCobra } from './momentos.js';
 import { elProximo } from './ahora.js';
@@ -29,7 +28,7 @@ export function laSemana() {
     return [el('div', { class: 'semana-t' }, el('h2', { class: 'tit' }, `La previa con ${x.n}`), el('p', {}, x.h ? `${new Date(`${x.f}T12:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${x.h} h` : 'Se juega esta semana. Día y hora a confirmar.')),
       ps.length > 0 && enfrentados(R, x.n, ps, balance(ps), x.c),
       el('div', { class: 'dos' }, el('div', {}, sec('Cómo llega Lanús', ultimos(oficiales()))), el('div', {}, comoLlega(R))),
-      R && sec('Para contar', frasesDe(frases(R, x.c).slice(2, 7))),
+      R && paraContar(frases(R, x.c).slice(2, 7), x),
       js.length > 0 && sec(`Le hicieron goles a ${x.n}`, deJug(js, 'g', 'goles', 5)),
       sumaOtros(R, x.n, true), suEquipo(R), suArbitro(x), disponibles().hay && verDisponibles().slice(0, 2),
       el('div', { class: 'acciones' }, enlace(`#previa/${x.k}`, 'La previa completa', 'boton'), ps.length > 0 && enlace(`#r/${R.id}`, `Los ${miles(ps.length)} partidos`, 'boton claro'))];

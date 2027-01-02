@@ -1,4 +1,5 @@
 // El lugar de cada jugador en la historia de Lanús: partidos, goles, vallas invictas y más, con empates.
+import { citar } from './cita.js';
 import { el, poner, miles, dec, plural, mini, norm } from './util.js';
 import { D, C, era } from './datos.js';
 import { sec, mas, cab, enlace, nada, leyendaPlantel, podio } from './vistas.js';
@@ -83,7 +84,7 @@ export function lugar(raiz, id = 'pj') {
   const pintar = () => { const v = q ? l.filter((y) => norm(y.j.n).includes(q)) : l; poner(caja, !q && quien && yo < 0 && D.J.some((j) => j.id === quien) && el('p', { class: 'marca' }, `${D.J.find((j) => j.id === quien).n} no figura en esta lista${era === 'todo' ? '' : ' en esta época'}.`), !q && yo >= n && [el('h2', { class: 'tit' }, `${suyo.j.n}, ${puestos.get(suyo.v)}°`), el('ol', { class: 'aparte' }, l.slice(yo - 3, yo + 3).map(fila)), el('h2', { class: 'tit' }, 'Desde el primero')], !q && l.length > 3 && primeros3(), v.length ? el('ol', {}, v.slice(q || l.length <= 3 ? 0 : 3, n).map(fila)) : nada(q ? 'No hay nadie con ese nombre en esta lista.' : 'No hay datos en esta época.'), mas(v.length - n, () => { n += 200; pintar(); })); };
   const b = el('input', { type: 'search', placeholder: 'Buscar en la lista', 'aria-label': 'Buscar en la lista', autocomplete: 'off' }); b.addEventListener('input', () => { q = norm(b.value).trim(); pintar(); });
   const s = el('select', { 'aria-label': 'Récord', onchange: (e) => { location.hash = `#lugar/${e.target.value}${quien ? `~${quien}` : ''}`; } }, todas.map((y) => el('option', { value: y.k, selected: y.k === k }, y.n)));
-  poner(raiz, cab(a.n, `${plural(l.length, 'jugador', 'jugadores')}, partidos oficiales${era === 'todo' ? '' : era === 'prof' ? ' del profesionalismo' : ' del amateurismo'}`), el('div', { class: 'elige-lista' }, s, el('div', { class: 'buscar chico' }, b)), l.some((y) => y.j.pl?.sit === 'plantel') && leyendaPlantel(), el('div', { class: 'lugares entera' }, caja), el('p', { class: 'chica' }, [x.nota].filter(Boolean).join(' '))); pintar();
+  poner(raiz, cab(a.n, `${plural(l.length, 'jugador', 'jugadores')}, partidos oficiales${era === 'todo' ? '' : era === 'prof' ? ' del profesionalismo' : ' del amateurismo'}`), el('div', { class: 'elige-lista' }, s, el('div', { class: 'buscar chico' }, b)), l.some((y) => y.j.pl?.sit === 'plantel') && leyendaPlantel(), el('div', { class: 'lugares entera' }, caja), el('p', { class: 'chica' }, [x.nota].filter(Boolean).join(' ')), el('div', { class: 'acciones' }, citar(() => `${a.n} en Lanús${era === 'todo' ? '' : era === 'prof' ? ' en el profesionalismo' : ' en el amateurismo'}:\n${l.slice(0, 5).map((y) => `${puestos.get(y.v)}° ${y.j.n}, ${valor(y)} ${unidad(y) ?? ''}`.trim()).join('\n')}`, `#lugar/${k}`, 'Citar los primeros cinco'))); pintar();
   return a.n;
 }
 export const listaLugares = () => sec('Listas completas', el('div', { class: 'enlaces-lista' }, tablas().map((y) => enlace(`#lugar/${y.k}`, y.n, 'boton claro'))));

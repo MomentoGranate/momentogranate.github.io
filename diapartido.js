@@ -3,13 +3,13 @@
 import { el, poner, miles, plural, dia, mini, imagen, escudoLanus, esEquipo } from './util.js';
 import { D, C, P, oficiales, balance, jugadoresEn, agrupar } from './datos.js';
 import { sec, enlace, barra, filas, deJug, ultimos, listaVerdugos, marcador, equipos, actual, nada, cifra, luego } from './vistas.js';
-import { fixture, proximo, cruceProximo, frases, hitosDe, filaHito, sumaOtros, traerNoticias, listaNoticias, hoyISO } from './extras.js';
+import { fixture, proximo, cruceProximo, frases, paraContar, hitosDe, filaHito, sumaOtros, traerNoticias, listaNoticias, hoyISO } from './extras.js';
 import { placa, compartirBoton } from './compartir.js';
 import { contadorYT } from './envivo.js';
 import { marcadorVivo, alCambiar, enVivo, laTransmision } from './ahora.js';
 import { resumenesDe, tarjetas } from './goles.js';
 import { percha } from './museo.js';
-import { frasesDe, cruce } from './portadas.js';
+import { cruce } from './portadas.js';
 import { suEquipo, suArbitro } from './semana.js';
 import { comoLlega } from './temporada27.js';
 
@@ -63,7 +63,7 @@ export function diaDePartido(prueba) {
     esEquipo() && el('div', { class: 'accesos' }, [[`#vivo/${R?.id ?? ''}`, 'Modo transmisión', 'Datos para leer al aire'], ['#zocalos', 'Zócalos', 'Datos para poner en pantalla'], ['#taller/guion', 'Guion', 'La previa, armada'], ['#taller/placas', 'Placas', 'Para redes y pantalla']].map(([h, t, s]) => el('a', { href: h }, el('b', { class: 'tit' }, t), el('span', {}, s)))),
     contadorYT(), el('div', { class: 'acciones' }, el('a', { class: 'boton', href: 'https://www.youtube.com/@momentogranate/live', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir nuestra transmisión'), !fin && !prueba && compartirBoton('Compartir', placa('proximo', x), 'hoy-juega-lanus'), enlace(`#previa/${x.k}`, 'La previa completa', 'boton claro')),
     luego(() => [ps.length > 0 && sec(`Contra ${x.n}`, enfrentados(R, x.n, ps, b, x.c), actual(ps) && el('p', {}, el('b', {}, 'Racha actual: '), actual(ps), '.'), b.nj > 0 && el('p', { class: 'chica' }, `Incluye ${plural(b.nj, 'partido no jugado', 'partidos no jugados')}, como los cuenta el club.`), enlace(`#r/${R.id}`, 'Ver el historial completo', 'ver')),
-    R && sec('Para contar', frasesDe(frases(R, x.c).slice(2))),
+    R && paraContar(frases(R, x.c).slice(2), x),
     sec('Cómo llega Lanús', ultimos(ult), comoLlega(R)),
     hitosDe(6).length > 0 && sec('Lo que puede pasar hoy', el('ul', { class: 'lista' }, hitosDe(6).map(filaHito))),
     js.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(js, 'pj', 'PJ', 5)))),
