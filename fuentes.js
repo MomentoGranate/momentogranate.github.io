@@ -12,7 +12,8 @@ const DE = [
   ['Partidos y goles en otros clubes y selecciones', 'Transfermarkt y ', ['Wikidata', 'https://www.wikidata.org', ', que suele contar solo la liga.']],
   ['Mercado de pases, contratos y cedidos', 'Comunicados del club, Transfermarkt, ', ['mercadodepases.ar', 'https://mercadodepases.ar', ', FotMob y la prensa. Los montos son los que se publicaron: pueden no ser los exactos.']],
   ['Resultados y técnicos de otros clubes', 'Las bases abiertas transfermarkt-datasets (CC0) y ', ['football-data', 'https://github.com/schochastics/football-data', ', de schochastics (ODC-BY), más Wikipedia.']],
-  ['Calendario y tablas de 2027', ['AFA', 'https://www.afa.com.ar', ', Conmebol, Balón Latino y Mundo Ascenso. Los resultados del día, TheSportsDB.']],
+  ['Calendario y tablas de 2027', ['AFA', 'https://www.afa.com.ar', ', Conmebol, Balón Latino y Mundo Ascenso. Los resultados del día, BSD y TheSportsDB.']],
+  ['Partidos en vivo: formaciones, goles, cambios y estadísticas', ['BSD', 'https://sports.bzzoiro.com', '. No son datos oficiales.']],
   ['Videos', 'El canal de ', ['Momento Granate', 'https://www.youtube.com/@momentogranate', ' y los oficiales de la Liga Profesional, ESPN, TNT Sports, TyC Sports, Conmebol y el club, en YouTube.']],
   ['Fotos y escudos', 'Club Atlético Lanús, Museo Granate, FotMob y Momento Granate. Los escudos y las marcas son de sus dueños. Dos de las copas de las imágenes para compartir son de LCont5, en Wikimedia Commons.'],
 ];

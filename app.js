@@ -14,6 +14,8 @@ import * as V from './vistas.js';
 import * as X from './extras.js';
 import { rendimiento } from './rendimiento.js';
 import { torneos27 } from './temporada27.js';
+import { arrancarVivo, losTerminados } from './ahora.js';
+import { sumar as sumarPartidos } from './sumar.js';
 import { goles } from './goles.js';
 import { anio } from './anio.js';
 import { arrancar as numerosVivos } from './envivo.js';
@@ -143,6 +145,13 @@ function sinDatos(texto = 'La primera vez hace falta señal para bajar los datos
   poner(vista, el('div', { class: 'carga' }, el('img', { src: 'logo-chico.webp', alt: 'Momento Granate', width: 220 }), el('p', {}, texto), el('button', { type: 'button', onclick: () => location.reload() }, 'Probar de nuevo')));
 }
 const cartel = (t) => { if (nueva) return; const c = $('#cartel'); c.textContent = t; c.hidden = false; setTimeout(() => { c.hidden = true; }, 3500); };
+// Los partidos recién terminados se suman a los datos hasta que se cargan en la base (sumar.js).
+const alDia = (d) => { try { return sumarPartidos(d, losTerminados()); } catch (e) { console.error(e); return d; } };
+let pendiente = false;
+async function reunir() {
+  if (falta) { alCompletar(reunir); return; } const t = await local().catch(() => null), d = t && entero(sirve(t.a), leerParte(t.b)); if (!d) return; const x = alDia(d); if (x === d || JSON.stringify(Object.keys(x.vivos)) === JSON.stringify(Object.keys(D.vivos ?? {})) && JSON.stringify(x.vivos) === JSON.stringify(D.vivos)) return;
+  const pasa = () => { pendiente = false; preparar(x); const y = scrollY; ruta(); scrollTo(0, y); }; if (!ocupado()) pasa(); else if (!pendiente) { pendiente = true; addEventListener('hashchange', () => setTimeout(pasa, 0), { once: true }); }
+}
 async function actualizar(tengo) {
   let a; try { a = await deRed(BASE); } catch { return; } // sin señal: sigue con lo guardado
   if (tengo && a === tengo.a && D && !falta) return;
@@ -150,7 +159,7 @@ async function actualizar(tengo) {
   if (!D) { preparar(d); ruta(); donde = location.hash; numerosVivos(); }
   let b = null, r = null;
   if (d.parte) { try { b = await deRed(RESTO, `${RESTO}?v=${d.sello}`); r = leerParte(b); if (r?.sello !== d.sello) throw new Error('No es del mismo día'); } catch { if (esperando) sinDatos(); else fallo = true; return; } }
-  if (falta && D.sello === d.sello) completar(r); else { const y = scrollY; preparar(entero(d, r)); if (document.activeElement?.tagName !== 'INPUT') { ruta(); scrollTo(0, y); } }
+  if (falta && D.sello === d.sello && !losTerminados().length) completar(r); else { const y = scrollY; preparar(alDia(entero(d, r))); if (document.activeElement?.tagName !== 'INPUT') { ruta(); scrollTo(0, y); } }
   await guardarLocal(a, b).catch(console.error);
   navigator.storage?.persist?.();
   if (tengo) cartel('Datos actualizados');
@@ -176,8 +185,8 @@ const guardarApp = () => sw?.register('sw.js', { updateViaCache: 'none' }).then(
 async function arrancar() {
   if (habia) guardarApp(); // en la primera visita se guarda después de mostrar, para que no compita con los datos
   const t = await local().catch(() => null), d = t && entero(sirve(t.a), leerParte(t.b));
-  if (d) { preparar(d); ruta(); donde = location.hash; numerosVivos(); }
-  await actualizar(t);
+  if (d) { preparar(alDia(d)); ruta(); donde = location.hash; numerosVivos(); }
+  await actualizar(t); arrancarVivo(reunir);
   donde = location.hash;
   if (!habia) setTimeout(guardarApp, D ? 2500 : 0);
   if (!D) sinDatos(); else { setTimeout(traerOtros, 6000); if (HAY_CUENTAS && conSesion()) setTimeout(() => import('./cuenta.js').then((c) => { c.vigila(); c.arranca(() => { if (!ocupado()) { const y = scrollY; ruta(); scrollTo(0, y); } }); }).catch(() => {}), 1500); } // queda guardado para usarlo sin señal

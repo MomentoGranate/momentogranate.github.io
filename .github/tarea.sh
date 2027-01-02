@@ -6,6 +6,12 @@
 DURA=${DURA:-19800}; JUNTADOR=${JUNTADOR:-/tmp/noticias.mjs}; export ESPERA=${ESPERA:-/tmp/espera}; NOTAS=-9999
 git config user.name "Momento Granate"
 git config user.email "actions@users.noreply.github.com"
+# Los partidos en vivo van aparte, en su propia carpeta y su propia rama (ver vivo.mjs). Sin la clave BSD_CLAVE no se prende.
+VIVO=${VIVO:-/tmp/vivo}
+if [ -n "$BSD_CLAVE" ] && [ -f .github/vivo.mjs ]; then
+  cp .github/vivo.mjs "$VIVO.mjs" && git worktree add -q --detach "$VIVO" && { DURA=$DURA node "$VIVO.mjs" "$VIVO" & trap "kill $! 2>/dev/null" EXIT; }
+fi
+unset BSD_CLAVE
 vuelta() {
   if git fetch -q origin noticias; then git checkout -qf -B noticias origin/noticias || return 1
   elif git ls-remote --exit-code origin refs/heads/noticias >/dev/null; [ $? -eq 2 ]; then git checkout -q --orphan noticias && git rm -rfq . # la rama todavía no existe

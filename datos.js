@@ -32,6 +32,12 @@ export function completar(resto) {
   D = { ...D }; for (const k of SUELTAS) D[k] = resto[k];
   falta = false; const l = esperan; esperan = []; for (const f of l) f();
 }
+export function aPartido(x, i) {
+  const p = { i, id: x[0], f: x[1], hora: x[2], T: D.T[x[3]], inst: x[4], R: D.R[x[5]], cond: x[6], E: D.E[x[7]], gl: x[8], gr: x[9], sit: x[10], res: x[11], alargue: x[12], pl: x[13] || x[14] ? x[13] : null, pr: x[13] || x[14] ? x[14] : null, /* un 0-0 en penales es un hueco de la ficha, no una definición */ A: D.A[x[15]], DT: D.DT[x[16]], dtRival: x[17], esq: x[18], esqR: x[19], detalle: x[20], ap: x[21], goles: x[22], tarj: x[23], est: x[24] || null, cam: (x[25] ?? []).map((c) => D.C[c]), fallo: x[26] ?? [] };
+  p.anio = p.f ? +p.f.slice(0, 4) : p.T.anio;
+  p.jugado = p.sit !== 'no_jugado';
+  return p;
+}
 export function preparar(d) {
   era = 'todo'; falta = !!d.parte; esperan = [];
   D = d; C = Object.fromEntries(d.campos.map((c, i) => [c, i]));
@@ -45,9 +51,7 @@ export function preparar(d) {
   P.length = 0;
   D.J.forEach((j, i) => { j.i = i; j.k = 'j'; j.ap = []; j.gp = new Set(); [j.apodo, j.capitan, j.penErrados, j.numeros, j.seleccion, j.honor] = j.x || ['', 0, 0, '', '', '']; j.b = norm(`${j.n} ${j.apodo}`); });
   d.partidos.forEach((x, i) => {
-    const p = { i, id: x[0], f: x[1], hora: x[2], T: D.T[x[3]], inst: x[4], R: D.R[x[5]], cond: x[6], E: D.E[x[7]], gl: x[8], gr: x[9], sit: x[10], res: x[11], alargue: x[12], pl: x[13] || x[14] ? x[13] : null, pr: x[13] || x[14] ? x[14] : null, /* un 0-0 en penales es un hueco de la ficha, no una definición */ A: D.A[x[15]], DT: D.DT[x[16]], dtRival: x[17], esq: x[18], esqR: x[19], detalle: x[20], ap: x[21], goles: x[22], tarj: x[23], est: x[24] || null, cam: (x[25] ?? []).map((i) => D.C[i]), fallo: x[26] ?? [] };
-    p.anio = p.f ? +p.f.slice(0, 4) : p.T.anio;
-    p.jugado = p.sit !== 'no_jugado';
+    const p = aPartido(x, i);
     P.push(p);
     for (const e of [p.T, p.R, p.A, p.DT, p.E, ...p.cam]) e?.ps.push(p);
     for (const a of p.ap) if (typeof a[0] === 'number') D.J[a[0]].ap.push([p, a]);
