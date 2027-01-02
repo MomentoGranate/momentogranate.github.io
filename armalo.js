@@ -29,8 +29,13 @@ export function cabe(x, k) { const l = posicionesDe(x.j).map((q) => EN[q.p]), a 
 // La jerarquía (0 a 1) sale del mejor valor de mercado que tuvo y de sus partidos en la selección mayor.
 // Lo que los números no muestran lo corrige el equipo de Momento Granate: puntos de más o de menos, siempre o en un año.
 const AJUSTE = {
-  'lautaro-acosta': { va: 8, 2008: 10, 2021: 6, 2022: 5, 2023: 4, 2024: 4, 2025: 3 }, 'jose-maria-canale': { va: 2, 2025: 9, 2026: 10 }, 'rodrigo-castillo': { va: 10, 2026: 14 }, 'dylan-aquino': { va: 4, 2024: 2 }, 'diego-valeri': { va: 6, 2011: 5, 2022: 3 },
-  'mario-regueiro': { va: 5 }, 'julio-cesar-soler': { va: 6 }, 'ariel-miguel-ibagaza': { va: 15, 1994: 8, 1996: 14, 1997: 13 }, 'hugo-alberto-morales': { va: 13, 1996: 14, 2003: 5 }, 'nicolas-pasquini': { va: -5 },
+  'jose-maria-canale': { va: 2, 2025: 9, 2026: 10 }, 'rodrigo-castillo': { va: 10, 2026: 14 }, 'dylan-aquino': { va: 4, 2024: 2 }, 'diego-valeri': { va: 6, 2011: 5, 2022: 3 },
+  'mario-regueiro': { va: 5 }, 'julio-cesar-soler': { va: 6 }, 'nicolas-pasquini': { va: -5 },
+};
+// Media puesta a mano, año por año, según edad, lesiones, titularidad y títulos de cada temporada.
+const FIJA = {
+  'lautaro-acosta': { 2006: 72, 2007: 82, 2008: 80, 2013: 87, 2014: 87, 2015: 86, 2016: 95, 2017: 93, 2018: 86, 2019: 87, 2020: 84, 2021: 83, 2022: 83, 2023: 77, 2024: 73, 2025: 70 },
+  'ariel-miguel-ibagaza': { 1994: 66, 1995: 87, 1996: 95, 1997: 96 }, 'hugo-alberto-morales': { 1995: 84, 1996: 95, 1997: 90, 1998: 86, 1999: 84, 2003: 72 },
 };
 const FUERTES = /^(Argentina|Uruguay|Brasil|Italia|Francia|Colombia|Paraguay|Chile)$/;
 let jers, deJer; const jerarquia = (j) => {
@@ -47,7 +52,7 @@ export function plantelDe(y) {
     const sinGol = t === 0 && x.pj ? ps.filter((p) => p.gr === 0 && p.ap.some((a) => a[0] === x.j.i && a[1] === 0)).length / x.pj : 0;
     const aporte = [Math.min(1, sinGol / 0.42), Math.min(1, 0.2 + firme * 0.95 + (gp + ap) * 1.3), Math.min(1, 0.4 + eq * 0.25 + (gp + ap) * 1.5), Math.min(1, 0.34 + gp * 1.5 + ap * 1.5), Math.min(1, 0.2 + gp * 1.5 + ap * 0.7)][t] * (0.55 + 0.45 * peso), aj = AJUSTE[x.j.id];
     const f = 44.5 + 14 * me + 14 * aporte + 6 * carrera + 4 * eq + 15 * jerarquia(x.j) + (aj ? aj[y] ?? aj.va : 0);
-    return { j: x.j, pu, pj: x.pj, g: x.g, a: x.a, f: Math.round(Math.max(50, f > 88 ? Math.min(97, 88 + (f - 88) * 0.6) : f)) };
+    return { j: x.j, pu, pj: x.pj, g: x.g, a: x.a, f: FIJA[x.j.id]?.[y] ?? Math.round(Math.max(50, f > 88 ? Math.min(97, 88 + (f - 88) * 0.6) : f)) };
   }).sort((a, z) => a.pu - z.pu || z.f - a.f);
   const r = { y, l, b }; memo.set(y, r); return r;
 }

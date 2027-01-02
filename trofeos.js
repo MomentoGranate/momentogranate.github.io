@@ -24,7 +24,19 @@ const TEMAS = {
 export function temaDe(t) { const s = pieza('svg', { viewBox: '0 0 48 48', class: 'tema-d', 'aria-hidden': 'true' }); s.append(pieza('path', { d: TEMAS[t] ?? TEMAS.cancha })); return s; }
 export const _trofeos = Object.keys(TITULO); export const _temas = Object.keys(TEMAS);
 // Cómo fue cambiando un número: una línea con relleno. l: valores en orden.
-export function curva(l, texto) {
-  const w = 300, h = 74, max = Math.max(...l, 1), x = (i) => (l.length < 2 ? w : 6 + (i * (w - 12)) / (l.length - 1)), y = (v) => h - 6 - (v / max) * (h - 16), pts = l.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`), s = pieza('svg', { viewBox: `0 0 ${w} ${h}`, class: 'curva-c', role: 'img', 'aria-label': texto });
-  s.append(pieza('path', { d: `M${pts.join('L')}L${x(l.length - 1).toFixed(1)} ${h}L${x(0).toFixed(1)} ${h}Z`, class: 'area' }), pieza('path', { d: `M${pts.join('L')}`, class: 'trazo', pathLength: 1 }), pieza('circle', { cx: x(l.length - 1), cy: y(l.at(-1)), r: 5 })); return s;
+// Un medidor en aro: v de 0 a 100; de, el valor que mostraba antes.
+export function aro(v, de = v) {
+  const L = 2 * Math.PI * 20, s = pieza('svg', { viewBox: '0 0 48 48', class: 'aro-c', 'aria-hidden': 'true' }), u = pieza('circle', { cx: 24, cy: 24, r: 20, class: 'lleno', 'stroke-dasharray': L, 'stroke-dashoffset': L * (1 - v / 100), transform: 'rotate(-90 24 24)' });
+  s.append(pieza('circle', { cx: 24, cy: 24, r: 20, class: 'fondo' }), u); if (de !== v) u.animate([{ strokeDashoffset: L * (1 - de / 100) }, { strokeDashoffset: L * (1 - v / 100) }], { duration: 800, easing: 'cubic-bezier(.23, 1, .32, 1)' }); return s;
+}
+// El valor año por año, desde los 17: la línea, el punto más alto y el de hoy.
+export function curva(l, texto, forma = String) {
+  const w = 340, h = 150, ab = 124, max = Math.max(...l, 1), x = (i) => (l.length < 2 ? w - 14 : 10 + (i * (w - 24)) / (l.length - 1)), y = (v) => ab - (v / max) * 92, s = pieza('svg', { viewBox: `0 0 ${w} ${h}`, class: 'curva-c', role: 'img', 'aria-label': texto }), letra = (t, px, py, ancla, clase = '') => { const n = pieza('text', { x: px, y: py, 'text-anchor': ancla, class: clase }); n.textContent = t; return n; };
+  const linea = l.length < 2 ? `M10 ${ab}L${x(0)} ${y(l[0])}` : l.slice(1).reduce((d, v, i) => { const m = (x(i) + x(i + 1)) / 2; return `${d}C${m.toFixed(1)} ${y(l[i]).toFixed(1)} ${m.toFixed(1)} ${y(v).toFixed(1)} ${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`; }, `M${x(0)} ${y(l[0]).toFixed(1)}`);
+  for (const q of [0, 0.5, 1]) s.append(pieza('path', { d: `M0 ${ab - q * 92}H${w}`, class: 'guia' }));
+  const k = l.indexOf(max), u = l.length - 1, ancla = x(k) > w - 60 ? 'end' : x(k) < 60 ? 'start' : 'middle';
+  s.append(pieza('path', { d: `${linea}L${x(u).toFixed(1)} ${ab}L10 ${ab}Z`, class: 'area' }), pieza('path', { d: linea, class: 'trazo', pathLength: 1 }), pieza('circle', { cx: x(u), cy: y(l[u]), r: 5.5, class: 'hoy' }));
+  if (k >= 0 && k !== u) s.append(pieza('circle', { cx: x(k), cy: y(max), r: 4, class: 'cima' })); if (k >= 0) s.append(letra(forma(max), ancla === 'end' ? w - 2 : x(k), 20, ancla, 'maximo'));
+  const salto = Math.max(1, Math.ceil(l.length / 6)); l.forEach((_, i) => { if (l.length > 1 && (i === u || (i % salto === 0 && u - i >= salto * 0.7))) s.append(letra(String(17 + i), x(i), h - 6, 'middle')); });
+  return s;
 }
