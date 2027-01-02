@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Juntar titulares cada media hora
+        env:
+          BSD_CLAVE: ${{ secrets.BSD_CLAVE }}
         run: |
           cp .github/noticias.mjs .github/tarea.sh /tmp/
           bash /tmp/tarea.sh
