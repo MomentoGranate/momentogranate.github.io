@@ -45,11 +45,11 @@ export const vidas = (n, de) => el('span', { class: 'vidas', role: 'img', 'aria-
 export const portadaJuego = (k, titulo, sub) => el('div', { class: `portada-j pj-${k}` }, el('div', { class: 'pj-texto' }, el('h1', { class: 'tit' }, titulo), el('p', {}, sub)), arte(k));
 export const comoSeJuega = (reglas) => el('details', { class: 'reglas' }, el('summary', {}, 'Cómo se juega'), el('ul', {}, reglas.map((r) => el('li', {}, r))));
 // crear(e, libre, modo) completa la partida nueva (e ya trae la semilla y, en las libres, el nivel); pintar(caja, e, m) la dibuja.
-// niveles: [clave, texto] para las partidas libres. modos: otros además de "El de hoy" y "Libre". version: si cambia, se descartan las partidas a medio jugar.
-export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar, niveles, rotuloNiveles = 'Nivel', modos = [], version = 1 }) {
-  const K = `mg-j-${clave}`, caja = el('div', { class: `juego j-${clave}` }), g = Object.assign({ hoy: null, libre: null, modo: 'hoy', racha: 0, ult: '', v: version }, leer(K, {}));
-  if (g.v !== version) { for (const x of ['hoy', 'libre', ...modos.map((q) => q[0])]) g[x] = null; g.v = version; }
-  if (!['hoy', 'libre', ...modos.map((q) => q[0])].includes(g.modo)) g.modo = 'hoy';
+// pestanas: las que se muestran y en qué orden; la primera es la que abre. niveles: [clave, texto] para las partidas libres. modos: otros además de "El de hoy" y "Libre". version: si cambia, se descartan las partidas a medio jugar.
+export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar, niveles, rotuloNiveles = 'Nivel', modos = [], pestanas = [['hoy', 'El de hoy'], ['libre', 'Libre'], ...modos], version = 1 }) {
+  const K = `mg-j-${clave}`, caja = el('div', { class: `juego j-${clave}` }), g = Object.assign({ hoy: null, libre: null, modo: pestanas[0][0], racha: 0, ult: '', v: version }, leer(K, {}));
+  if (g.v !== version) { for (const x of pestanas) g[x[0]] = null; g.v = version; }
+  if (!pestanas.some(([x]) => x === g.modo)) g.modo = pestanas[0][0];
   const graba = () => guardar(K, g), nuevo = (modo) => { const libre = modo !== 'hoy', e = { dia: libre ? '' : hoyISO(), s: libre ? Math.floor(Math.random() * 2 ** 31) : semilla(clave + hoyISO()) }; if (niveles && modo === 'libre') e.nv = niveles.some(([k]) => k === g.nivel) ? g.nivel : niveles[0][0]; crear(e, libre, modo); return e; };
   let recien = false;
   const ver = () => {
@@ -61,7 +61,7 @@ export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar, niveles,
     try { dibujar(); } catch (err) { console.error(err); g[modo] = null; poner(mesaDe); dibujar(); } // una partida guardada que ya no sirve (cambió la base): se reparte de nuevo
     graba();
     const empezada = g[modo];
-    poner(caja, el('div', { class: 'barra-juego' }, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Modo' }, [['hoy', 'El de hoy'], ['libre', 'Libre'], ...modos].map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === modo), onclick: () => { son('toque'); g.modo = v; ver(); } }, t))), g.racha > 1 && (g.ult === hoyISO() || g.ult === ayer()) && el('span', { class: 'racha-j' }, insignia('fuego'), `${g.racha} días`), botonSonido()),
+    poner(caja, el('div', { class: 'barra-juego' }, el('div', { class: 'grupo', role: 'group', 'aria-label': 'Modo' }, pestanas.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === modo), onclick: () => { son('toque'); g.modo = v; ver(); } }, t))), g.racha > 1 && (g.ult === hoyISO() || g.ult === ayer()) && el('span', { class: 'racha-j' }, insignia('fuego'), `${g.racha} días`), botonSonido()),
       niveles && modo === 'libre' && el('div', { class: 'grupo suelto niveles', role: 'group', 'aria-label': rotuloNiveles }, niveles.map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(k === (empezada.nv ?? niveles[0][0])), onclick: () => { son('toque'); g.nivel = k; m.nueva(); } }, t))),
       mesaDe, comoSeJuega(reglas));
   };
@@ -87,7 +87,7 @@ function premio(pr, nuevo) {
 }
 
 // ---------- La sala: todos los juegos juntos ----------
-export const HOY = [['armalo', 'Armá tu Lanús', 'Un año, un jugador. Con los once, a la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro.'], ['grilla', 'La grilla', 'Un jugador que cumpla las dos cosas.'], ['desafio', 'Adiviná el jugador', 'Ocho intentos y una foto tapada.'], ['masomenos', 'Más o menos', '¿Más o menos que el anterior?'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos.'], ['trivia', 'Trivia', 'Diez preguntas contra el reloj.'], ['oncetapado', 'El once incompleto', 'Un partido inolvidable. ¿Quiénes jugaron?'], ['quiensoy', '¿Quién soy?', 'Tres misterios y tarjetas para dar vuelta.'], ['bingo', 'Bingo granate', 'Vos contra la máquina.'], ['cadena', 'La cadena', 'De una época a otra, de compañero en compañero.'], ['tanda', 'La tanda', 'Cinco penales para patear y cinco para atajar.']];
+export const HOY = [['armalo', 'Armá tu Lanús', 'Un año, un jugador. Con los once, a la Libertadores.'], ['micarrera', 'Tu carrera granate', 'De las inferiores al retiro.'], ['grilla', 'La grilla', 'Un jugador que cumpla las dos cosas.'], ['desafio', 'Adiviná el jugador', 'Ocho intentos y una foto tapada.'], ['masomenos', 'Más o menos', '¿Más o menos que el anterior?'], ['conexiones', 'Conexiones', 'Dieciséis jugadores, cuatro grupos.'], ['trivia', 'Trivia', 'Diez preguntas contra el reloj.'], ['oncetapado', 'El once incompleto', 'Un partido inolvidable. ¿Quiénes jugaron?'], ['quiensoy', '¿Quién soy?', 'Tres misterios y tarjetas para dar vuelta.'], ['bingo', 'Bingo granate', 'Vos contra la máquina.'], ['cadena', 'La cadena', 'De una época a otra, de compañero en compañero.'], ['tanda', 'Copa Argentina', 'Por penales, con el plantel de hoy o con los de siempre.']];
 const CUANTOS = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'][HOY.length], CUANTOS_M = CUANTOS[0].toUpperCase() + CUANTOS.slice(1);
 const GRUPO = [['#impostor', 'El impostor', 'En grupo, con un solo celular'], ['#grilla', 'Ta-te-ti granate', 'La grilla de a dos: tres en línea', 'grilla']], SIEMPRE = [['#album', 'El álbum', 'Abrí sobres y completalo'], ['#once', 'Once ideal', 'Con química y una final para jugar'], ['#duelo', 'Mano a mano', 'Jugadores, técnicos y rivales']];
 const estadoDe = (k) => { const g = leer(`mg-j-${k}`, {}); return g.hoy?.dia === hoyISO() ? (g.hoy.fin ? 'Jugado' : 'Empezado') : ''; };
