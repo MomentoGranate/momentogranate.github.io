@@ -3,26 +3,18 @@
 export const CARAS = {
   // caras recortadas (medios/recortes): la cara ocupa toda la foto
   'j/alejandro-javier-frezzotti': 48,
-  'j/angel-antonio-ortiz': 48,
-  'j/augusto-lotti': 48,
   'j/claudio-romualdo-sarria': 48,
   'j/claudio-sponton': 48,
-  'j/cristian-gonzalo-torres': 48,
   'j/daniel-eduardo-quinteros': 48,
   'j/diego-alberto-galvan': 48,
   'j/diego-marcelo-ceballos': 48,
-  'j/facundo-castillon': 48,
   'j/fernando-coniglio': 48,
   'j/fernando-gaston-soler': 48,
-  'j/guillermo-sara': 48,
-  'j/ignacio-canuto': 48,
   'j/ignacio-risso': 48,
-  'j/ivan-bella': 48,
   'j/javier-damian-morales': 48,
   'j/juan-carlos-marino': 48,
   'j/juan-miguel-jaime': 48,
   'j/leandro-benitez': 48,
-  'j/marco-torsiglieri': 48,
   'j/matias-perez-garcia': 48,
   'j/nehuen-paz': 48,
   'j/norberto-javier-paparatto': 48,
@@ -66,7 +58,6 @@ export const CARAS = {
   'j/pedro-pompey': 45,
   'j/ramon-anselmo-peralta': 38,
   'j/raul-garfagnoli': 33,
-  'j/rocco-rios-novo': 48,
   'j/rodrigo-acosta': 42,
   'j/samuel-careaga': 50,
   'j/ubire-duran': 41,
@@ -87,7 +78,7 @@ export const CARA_BAJA = new Set('juan-hector-guidi rogelio-carlos-tedesco alfre
 export const CARA_MUY_BAJA = new Set('juan-hector-guidi bernardo-acosta ruben-alejandro-rojas juan-fernandez-dalessio nicolas-daponte alberto-lije'.split(' '));
 
 // Solo la cara (medios/recortes): en el celular van a un costado, para que no queden gigantes debajo del nombre.
-export const SOLO_CARA = new Set(['cristian-nunez', 'rocco-rios-novo', 'alejandro-javier-frezzotti', 'angel-antonio-ortiz', 'augusto-lotti', 'claudio-romualdo-sarria', 'claudio-sponton', 'cristian-gonzalo-torres', 'daniel-eduardo-quinteros', 'diego-alberto-galvan', 'diego-marcelo-ceballos', 'facundo-castillon', 'fernando-coniglio', 'fernando-gaston-soler', 'guillermo-sara', 'ignacio-canuto', 'ignacio-risso', 'ivan-bella', 'javier-damian-morales', 'juan-carlos-marino', 'juan-miguel-jaime', 'leandro-benitez', 'marco-torsiglieri', 'matias-perez-garcia', 'nehuen-paz', 'norberto-javier-paparatto', 'ricardo-gaston-diaz', 'roman-gonzalo-diaz']);
+export const SOLO_CARA = new Set(['cristian-nunez', 'alejandro-javier-frezzotti', 'claudio-romualdo-sarria', 'claudio-sponton', 'daniel-eduardo-quinteros', 'diego-alberto-galvan', 'diego-marcelo-ceballos', 'fernando-coniglio', 'fernando-gaston-soler', 'ignacio-risso', 'javier-damian-morales', 'juan-carlos-marino', 'juan-miguel-jaime', 'leandro-benitez', 'matias-perez-garcia', 'nehuen-paz', 'norberto-javier-paparatto', 'ricardo-gaston-diaz', 'roman-gonzalo-diaz']);
 
 // Cara y camiseta de Lanús en una foto chica (medios/recortes, de Pasión Granate): en la ficha va angosta, a la derecha, para que se vea entera y nítida.
-export const CON_ROPA = new Set(['alejo-tabares', 'alfredo-gonzalez', 'armando-rafael-capurro', 'brian-abel-luciatti', 'carlos-auzqui', 'carlos-daniel-schamberger', 'carlos-quintana', 'claudio-paul-spinelli', 'cristian-matias-menendez', 'daniel-alberto-tilger', 'denis-stracqualursi', 'diego-barisone', 'emilio-moises-reuben', 'emir-saul-faccioli', 'favio-alvarez', 'franco-ortellado', 'gustavo-balvorin', 'hernan-ezequiel-lopes', 'hernan-grana', 'ignacio-bailone', 'ignacio-cechi', 'joel-martinez', 'jorge-morel', 'jose-luis-sinisterra', 'kevin-lomonaco', 'lautaro-valenti', 'lucas-acosta', 'lucas-mugni', 'marcos-pinto', 'mariano-antonio-fernandez', 'mauro-ivan-obolo', 'nahuel-dario-fioretto', 'nery-dominguez', 'nestor-emanuel-moiraghi', 'ousmane-ndong', 'pablo-aranda', 'ramon-angel-bernuncio', 'sergio-omar-saturno', 'silvio-rene-carrario', 'tiago-pagnussat']);
+export const CON_ROPA = new Set(['alejo-tabares', 'alfredo-gonzalez', 'angel-antonio-ortiz', 'armando-rafael-capurro', 'augusto-lotti', 'brian-abel-luciatti', 'carlos-auzqui', 'carlos-daniel-schamberger', 'carlos-quintana', 'claudio-paul-spinelli', 'cristian-gonzalo-torres', 'cristian-matias-menendez', 'daniel-alberto-tilger', 'denis-stracqualursi', 'diego-barisone', 'emilio-moises-reuben', 'emir-saul-faccioli', 'facundo-castillon', 'favio-alvarez', 'franco-ortellado', 'guillermo-sara', 'gustavo-balvorin', 'hernan-ezequiel-lopes', 'hernan-grana', 'ignacio-bailone', 'ignacio-canuto', 'ignacio-cechi', 'ivan-bella', 'joel-martinez', 'jorge-morel', 'jose-luis-sinisterra', 'kevin-lomonaco', 'lautaro-valenti', 'lucas-acosta', 'lucas-mugni', 'luis-maria-atela', 'marco-torsiglieri', 'marcos-pinto', 'mariano-antonio-fernandez', 'mauro-ivan-obolo', 'nahuel-dario-fioretto', 'nery-dominguez', 'nestor-emanuel-moiraghi', 'ousmane-ndong', 'pablo-aranda', 'ramon-angel-bernuncio', 'rocco-rios-novo', 'sergio-omar-saturno', 'silvio-rene-carrario', 'tiago-pagnussat']);
