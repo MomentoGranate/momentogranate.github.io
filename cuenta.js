@@ -81,7 +81,7 @@ export async function tablaGrupo(g) { const l = await miembros(g), r = await var
 
 // ---------- El progreso guardado ----------
 // No van la sesión, lo del equipo ni la fecha de nacimiento de Tu vida granate: eso queda siempre en el dispositivo.
-const VA = /^mg-(album|album-m|perfil|j-.+|mas-rec2|mi2027|micarrera-.+|once2?|copa27|armalo-ep|pregunta|formacion|sim27)$/;
+const VA = /^mg-(album|album-m|perfil|j-.+|mas-rec2|mi2027|debut|micarrera-.+|once2?|copa27|armalo-ep|pregunta|formacion|sim27)$/;
 const mio = () => { const r = {}; for (const k of Object.keys(localStorage).sort()) if (VA.test(k)) r[k] = localStorage.getItem(k); return r; };
 const huella = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return `${h >>> 0}-${t.length}`; };
 const escribe = (o) => { for (const k of Object.keys(mio())) if (!(k in o)) borra(k); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); };

@@ -130,7 +130,7 @@ h3 { font-size: 16px; margin-bottom: 8px; }
 .cuadro .anio th { background: var(--rosa); font-weight: 750; font-size: 17px; }
 .cuadro tbody td { border-top: 1px solid var(--linea); }
 .cuadro .total th { background: var(--granate); color: #fff; font-size: 17px; }
-.cuadro td.cero, .cuadro .anio .cero { color: #806A6E; font-weight: 400; }
+.cuadro td.cero, .cuadro .anio .cero { color: #79636A; font-weight: 400; }
 .ancha { display: none; }
 .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px 18px; margin: 16px 0; }
 .datos dt { font-size: 14px; color: var(--suave); }

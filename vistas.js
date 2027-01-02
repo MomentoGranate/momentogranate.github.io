@@ -30,7 +30,7 @@ import { diaLargo } from './meses.js';
 import { eventos as agenda } from './agenda.js';
 import { hoyISO } from './extras.js';
 import { juegosDeHoy } from './mesa.js';
-import { invitaAlbum, invitaFormacion, invitaAvisos, invitaMi27, paraQuedarse } from './invita.js';
+import { invitaAlbum, invitaFormacion, invitaAvisos, invitaMi27, invitaDebut, paraQuedarse } from './invita.js';
 import { aviso } from './anuncios.js';
 import { carrera, porPuesto, puestoDe, puestoLibre, secPuesto, PUESTOS } from './carrera.js';
 import { tablaDe } from './rendimiento.js';
@@ -134,7 +134,7 @@ export function inicio(raiz, modo) {
   // Los otros partidos de la fecha, mientras se juegan.
   const fecha = () => { const c = el('div'), ver = () => { const l = enJuego(); poner(c, l.length > 0 && sec('En juego ahora', el('ul', { class: 'lista cruces27' }, l.map(({ a, b, x }) => el('li', {}, el('span', { class: 'loc' }, a[1]), a[2] === null ? el('span') : mini(D.R[a[2]]), el('b', { class: 'res27' }, `${x[0]}-${x[1]}`, el('small', {}, minutoLiga(x))), b[2] === null ? el('span') : mini(D.R[b[2]]), el('span', {}, b[1])))), enlace('#torneos27', 'La tabla, al minuto', 'ver'))); }; ver(); return alCambiar(c, ver); };
   const portada = () => juega ? [diaDePartido(prueba), invitaAvisos(), fecha(), aviso(), invitaFormacion(), juegosDeHoy(), invitaAlbum(), preguntaDeHoy(), paraQuedarse(), hoyFue(), fuente()] : [
-    fecha(), laSemana(), invitaAvisos(), invitaFormacion(), invitaMi27(), juegosDeHoy(), invitaAlbum(), paraQuedarse(), preguntaDeHoy(), aviso(),
+    fecha(), laSemana(), invitaAvisos(), invitaFormacion(), invitaDebut(), invitaMi27(), juegosDeHoy(), invitaAlbum(), paraQuedarse(), preguntaDeHoy(), aviso(),
     el('div', { class: 'portal' }, el('div', {}, noti, sec('El dato del día', tarjetaDato(datoDelDia()), enlace('#datos', `Ver los ${miles(curiosidades().length)} datos`, 'ver')), !esEquipo() && llega()), el('div', {}, esEquipo() && llega(), hoyFue())),
     sec('El plantel', plantilla(), enlace('#plantel', 'Plantel y contratos', 'ver')),
     el('div', { class: 'franja granate' }, sec(`Temporada ${D.anio}`, resumen(b), enlace(`#anio/${D.anio}`, 'El año en números', 'ver'))),
