@@ -1,4 +1,4 @@
-import { HAY_CUENTAS } from './claves.js';
+import { HAY_CUENTAS, HAY_AVISOS } from './claves.js';
 import { el, poner, esEquipo, fijarEquipo, historiasVisibles } from './util.js';
 import { aviso } from './anuncios.js';
 import { entrada } from './enlaces.js';
@@ -27,7 +27,7 @@ import { camisetas, camiseta, presidentes, glorias } from './museo.js';
 // Pantallas con código propio, que se baja recién al entrar. archivo dice cuál.
 const cargados = {}, tarde = (archivo, nombre) => Object.assign((r, id) => cargados[archivo][nombre](r, id), { archivo });
 const conCuenta = (n) => Object.assign((r, id) => (HAY_CUENTAS ? cargados.hincha[n](r, id) : false), { archivo: 'hincha' });
-const equipo = tarde('equipo', 'equipo'), fuentes = tarde('fuentes', 'fuentes'), exLanus = tarde('exlanus', 'exLanus'), mercado = tarde('mercado', 'mercado'), taller = tarde('taller', 'taller'), zocalos = tarde('zocalos', 'zocalos'), trivia = tarde('juegos', 'trivia'), once = tarde('juegos', 'once'), desafio = tarde('juegos', 'desafio'), grilla = tarde('saber', 'grilla'), masomenos = tarde('saber', 'masomenos'), conexiones = tarde('saber', 'conexiones'), impostor = tarde('impostor', 'impostor'), formacion = tarde('formacion', 'formacion'), album = tarde('album', 'album'), armalo = tarde('armalo', 'armalo'), oncetapado = tarde('masjuegos', 'oncetapado'), quiensoy = tarde('masjuegos', 'quiensoy'), bingo = tarde('masjuegos', 'bingo'), micarrera = tarde('micarrera', 'micarrera'), vida = tarde('vida', 'vida'), historias = tarde('historias', 'historias'), cadena = tarde('cadena', 'cadena'), videoteca = tarde('videoteca', 'videoteca'), tanda = tarde('tanda', 'tandaJuego'), mi2027 = tarde('mi2027', 'mi2027');
+const equipo = tarde('equipo', 'equipo'), fuentes = tarde('fuentes', 'fuentes'), avisos = Object.assign((r) => (HAY_AVISOS ? cargados.avisos.avisos(r) : false), { archivo: 'avisos' }), exLanus = tarde('exlanus', 'exLanus'), mercado = tarde('mercado', 'mercado'), taller = tarde('taller', 'taller'), zocalos = tarde('zocalos', 'zocalos'), trivia = tarde('juegos', 'trivia'), once = tarde('juegos', 'once'), desafio = tarde('juegos', 'desafio'), grilla = tarde('saber', 'grilla'), masomenos = tarde('saber', 'masomenos'), conexiones = tarde('saber', 'conexiones'), impostor = tarde('impostor', 'impostor'), formacion = tarde('formacion', 'formacion'), album = tarde('album', 'album'), armalo = tarde('armalo', 'armalo'), oncetapado = tarde('masjuegos', 'oncetapado'), quiensoy = tarde('masjuegos', 'quiensoy'), bingo = tarde('masjuegos', 'bingo'), micarrera = tarde('micarrera', 'micarrera'), vida = tarde('vida', 'vida'), historias = tarde('historias', 'historias'), cadena = tarde('cadena', 'cadena'), videoteca = tarde('videoteca', 'videoteca'), tanda = tarde('tanda', 'tandaJuego'), mi2027 = tarde('mi2027', 'mi2027');
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista');
@@ -55,7 +55,7 @@ const GRUPOS = [['Hoy', [
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#mi2027', 'Mi 2027'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Jugadores', 'El plantel, el mercado y todos los que pasaron por Lanús', [['#plantel', 'Plantel'], ['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#mercado', 'Mercado de pases'], ['#exlanus', 'Los ex hoy'], ['#glorias', 'Glorias']]],
   ['#noticias', 'Noticias', 'Medios partidarios y nacionales'],
-  ['#mg', 'Nosotros', 'Transmisiones, programas y quiénes somos', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ['#fuentes', 'Fuentes y privacidad']]],
+  ['#mg', 'Nosotros', 'Transmisiones, programas y quiénes somos', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ...(HAY_AVISOS ? [['#avisos', 'Avisos al celular']] : []), ['#fuentes', 'Fuentes y privacidad']]],
 ]], ['Lanús', [
   ['#partidos', 'Partidos', 'Todos los partidos y los goles en video', [['#partidos', 'Partidos'], ['#goles', 'Goles en video'], ['#videoteca', 'La videoteca']]],
   ['#rivales', 'Rivales', 'Historial contra cada equipo'],
@@ -82,7 +82,7 @@ const RUTAS = {
   juegos: [sala, '#juegos'], pregunta: [pregunta, '#pregunta'], formacion: [formacion, '#formacion'], fuentes: [fuentes, '#fuentes'], armalo: [armalo, '#armalo'], micarrera: [micarrera, '#micarrera'], grilla: [grilla, '#grilla'], masomenos: [masomenos, '#masomenos'], conexiones: [conexiones, '#conexiones'], oncetapado: [oncetapado, '#oncetapado'], quiensoy: [quiensoy, '#quiensoy'], bingo: [bingo, '#bingo'], impostor: [impostor, '#impostor'],
   duelo: [X.duelo, '#duelo'], album: [album, '#album'], trivia: [trivia, '#trivia'], once: [once, '#once'], datos: [X.datosColor, '#datos'], hitos: [X.hitos, '#hitos'], historia: [X.historia, '#historia'], clasico: [(r) => V.entidadFicha(r, 'r', 'banfield'), '#rivales'],
   camisetas: [camisetas, '#camisetas'], camiseta: [camiseta, '#camisetas'], presidentes: [presidentes, '#presidentes'], glorias: [glorias, '#glorias'], desafio: [desafio, '#desafio'],
-  proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], equipo: [equipo, '#equipo'], noticias: [(r) => (esEquipo() ? X.noticias(r) : false), '#noticias'],
+  proximo: [temporadaActual, '#proximo'], previa: [X.previa, '#proximo'], vivo: [X.vivo, '#taller'], mg: [X.mg, '#mg'], equipo: [equipo, '#equipo'], avisos: [avisos, '#avisos'], noticias: [(r) => (esEquipo() ? X.noticias(r) : false), '#noticias'],
 };
 
 // El selector de época va solo en los historiales de rivales y en Partidos (pedido del usuario). El resto cuenta siempre todo.
@@ -96,7 +96,7 @@ const selector = () => el('div', { class: `epoca ${era}`, role: 'group', 'aria-l
 entrada();
 const alturas = new Map(); let donde = null, pasos = 0, armado = false, seccionActual = '#inicio';
 // Las que salen igual con la primera parte de los datos: se comprobó una por una. Las demás esperan a que llegue todo.
-const LIGERAS = new Set(['inicio', 'jugadores', 'plantel', 'rivales', 'tecnicos', 'arbitros', 'estadios', 'torneos', 'titulos', 'partidos', 'historia', 'hitos', 'torneos27', 'camisetas', 'presidentes', 'glorias', 'pregunta', 'formacion', 'fuentes', 'equipo', 'menu', 'mg', 'j', 'r', 'dt', 'a', 'e', 'clasico', 'lugar']);
+const LIGERAS = new Set(['inicio', 'jugadores', 'plantel', 'rivales', 'tecnicos', 'arbitros', 'estadios', 'torneos', 'titulos', 'partidos', 'historia', 'hitos', 'torneos27', 'camisetas', 'presidentes', 'glorias', 'pregunta', 'formacion', 'fuentes', 'equipo', 'avisos', 'menu', 'mg', 'j', 'r', 'dt', 'a', 'e', 'clasico', 'lugar']);
 const conSesion = () => { try { return Boolean(localStorage.getItem('mg-sesion')); } catch { return false; } };
 let esperando = false, fallo = false; const cargando = () => el('div', { class: 'hoja' }, el('p', { class: 'nada', role: 'status' }, 'Cargando…'));
 const armada = (l, clave) => l.classList.contains(`h-${clave}`); // la cabecera que ya vino escrita es la de esta pantalla
@@ -197,6 +197,9 @@ async function arrancar() {
   if (!habia) setTimeout(guardarApp, D ? 2500 : 0);
   if (!D) sinDatos(); else { setTimeout(traerOtros, 6000); if (HAY_CUENTAS && conSesion()) setTimeout(() => import('./cuenta.js').then((c) => { c.vigila(); c.arranca(() => { if (!ocupado()) { const y = scrollY; ruta(); scrollTo(0, y); } }); }).catch(() => {}), 1500); } // queda guardado para usarlo sin señal
 }
+// La bienvenida, al que entra por primera vez por el inicio y todavía no tocó nada.
+setTimeout(() => import('./bienvenida.js').then((m) => { const ver = (n) => { if (!m.esNuevo() || tocado || n > 20) return; if (D && /^#?(inicio)?$/.test(location.hash) && !ocupado()) m.bienvenida(); else setTimeout(ver, 700, n + 1); }; ver(0); }).catch(() => {}), 1600);
+if (HAY_AVISOS) setTimeout(() => import('./avisos.js').then((m) => m.repasar()).catch(() => {}), 9000);
 let ultima = Date.now();
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') buscarVersion(); if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); tocado = false; actualizar(await local().catch(() => null)); } });
 arrancar().catch((e) => { console.error(e); if (!D) sinDatos(); });

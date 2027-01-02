@@ -4,10 +4,12 @@
 //   vivo.json      lo último, con todos los resultados del año. GitHub lo guarda hasta 5 minutos, por eso durante los partidos
 //   v/<turno>.json una lectura nueva cada 30 segundos. turno = segundos desde 1970 / 30. Como el nombre es nuevo, llega al instante.
 //   partidos.json  los partidos de Lanús terminados, hasta que se cargan en la base.
+//   avisos.json    qué avisos ya se mandaron al celular, para no repetirlos (ver avisos.mjs).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { claves, nuevos, mandar } from './avisos.mjs';
 
 const API = 'https://sports.bzzoiro.com/api/v2', CLAVE = process.env.BSD_CLAVE ?? '', TURNO = 30e3, MIN = 6e4;
 const LIGA = 85, COPAS = { 85: '', 32: 'Copa Libertadores', 33: 'Copa Sudamericana', 114: 'Copa Argentina' };
@@ -101,19 +103,20 @@ export const vacio = () => ({ t: {}, liga: {}, hoy: [], ev: null, partidos: [], 
 
 // ---------- Subir ----------
 function repositorio(dir) {
-  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); let partidos = [], primera = true;
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); let partidos = [], av = {}, primera = true;
   git('checkout', '-q', '--orphan', `vivo-${Date.now()}`); try { git('rm', '-rfq', '.'); } catch { /* ya estaba vacía */ }
-  try { git('fetch', '-q', 'origin', 'vivo'); partidos = JSON.parse(git('show', 'FETCH_HEAD:partidos.json')); } catch { /* la rama todavía no existe */ }
-  return { partidos, subir(archivos) { for (const [n, x] of Object.entries(archivos)) { const a = path.join(dir, n); fs.mkdirSync(path.dirname(a), { recursive: true }); fs.writeFileSync(a, JSON.stringify(x)); } const v = path.join(dir, 'v'); if (fs.existsSync(v)) for (const f of fs.readdirSync(v).sort().slice(0, -20)) fs.rmSync(path.join(v, f)); git('add', '-A'); git('commit', '-q', '--allow-empty', ...(primera ? [] : ['--amend']), '-m', 'En vivo'); primera = false; git('push', '-qf', 'origin', 'HEAD:refs/heads/vivo'); } };
+  try { git('fetch', '-q', 'origin', 'vivo'); partidos = JSON.parse(git('show', 'FETCH_HEAD:partidos.json')); av = JSON.parse(git('show', 'FETCH_HEAD:avisos.json')); } catch { /* la rama todavía no existe */ }
+  return { partidos, av, subir(archivos) { for (const [n, x] of Object.entries(archivos)) { const a = path.join(dir, n); fs.mkdirSync(path.dirname(a), { recursive: true }); fs.writeFileSync(a, JSON.stringify(x)); } const v = path.join(dir, 'v'); if (fs.existsSync(v)) for (const f of fs.readdirSync(v).sort().slice(0, -20)) fs.rmSync(path.join(v, f)); git('add', '-A'); git('commit', '-q', '--allow-empty', ...(primera ? [] : ['--amend']), '-m', 'En vivo'); primera = false; git('push', '-qf', 'origin', 'HEAD:refs/heads/vivo'); } };
 }
 async function prender(dir) {
   if (!CLAVE) { console.log('En vivo: falta la clave (BSD_CLAVE). Sigue solo con las noticias.'); return; }
-  const E = vacio(), R = repositorio(dir), tope = Date.now() + (+process.env.DURA || 19800) * 1000; E.partidos = R.partidos; let antes = '', ultimo = 0;
+  const E = vacio(), R = repositorio(dir), tope = Date.now() + (+process.env.DURA || 19800) * 1000; E.partidos = R.partidos; const K = claves(process.env.AVISOS_CLAVE), av = R.av; delete process.env.AVISOS_CLAVE; let antes = '', ultimo = 0;
   while (Date.now() < tope) {
     let espera = MIN;
     try {
-      const { rapido, todo, turno } = await vuelta(E), firma = JSON.stringify([rapido, todo.px, todo.liga, todo.p, E.partidos]);
-      if (rapido || firma !== antes || Date.now() - ultimo > 60 * MIN) { const n = Math.floor(Date.now() / TURNO); R.subir({ 'vivo.json': todo, 'partidos.json': E.partidos, ...(rapido ? { [`v/${n}.json`]: turno } : {}) }); antes = firma; ultimo = Date.now(); console.log(`${new Date().toISOString().slice(11, 19)} ${rapido ? 'en juego' : 'quieto'}, ${pedidos} pedidos`); }
+      const { rapido, todo, turno } = await vuelta(E), cola = K ? nuevos(av, todo) : [], firma = JSON.stringify([rapido, todo.px, todo.liga, todo.p, E.partidos, cola.length]);
+      if (rapido || firma !== antes || Date.now() - ultimo > 60 * MIN) { const n = Math.floor(Date.now() / TURNO); R.subir({ 'vivo.json': todo, 'partidos.json': E.partidos, 'avisos.json': av, ...(rapido ? { [`v/${n}.json`]: turno } : {}) }); antes = firma; ultimo = Date.now(); console.log(`${new Date().toISOString().slice(11, 19)} ${rapido ? 'en juego' : 'quieto'}, ${pedidos} pedidos`); }
+      if (cola.length) mandar(K, av, cola).catch((e) => console.log(e.message)); // queda anotado antes de mandar: si algo falla, no se repite
       if (rapido) espera = TURNO - (Date.now() % TURNO) + 200; // arranca con cada turno
     } catch (e) { console.log(`En vivo: ${String(e.message).split('\n')[0]}`); espera = [401, 403, 429].includes(e.codigo) ? 5 * MIN : 20e3; }
     await new Promise((r) => setTimeout(r, espera));

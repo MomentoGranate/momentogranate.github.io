@@ -17,7 +17,7 @@ const conDatos = (l) => COLS.filter((c) => l.some((x) => c.v(x) !== null));
 const siglas = (cols) => el('p', { class: 'chica' }, cols.map((c) => `${c.t}: ${c.n.toLowerCase()}`).join('. '), '. Un guion marca que el dato no está. Tocá un título para ordenar.');
 
 // La fecha va a la izquierda, junto al escudo. El año, solo cuando la lista junta varios.
-const fecha = (p, anio) => { const [d, m, a] = dia(p.f).split('/'); return el('time', { datetime: p.f, class: 'cuando-j' }, `${d}/${m}`, anio && el('small', {}, a)); };
+const fecha = (p, anio) => { if (!p.f) return `${p.T.anio}`; const [d, m, a] = dia(p.f).split('/'); return el('time', { datetime: p.f, class: 'cuando-j' }, `${d}/${m}`, anio && el('small', {}, a)); };
 const rival = (p) => `${p.cond === 'V' ? 'en ' : ''}${p.R.n}`;
 const renglon = ({ p, a, tit, min }, anio) => el('li', {}, el('a', { href: `#p/${p.id}`, class: 'jugado' }, fecha(p, anio), mini(p.R), el('div', {}, el('div', { class: 'nom' }, rival(p).split(' (').map((x, i) => (i ? el('small', {}, ` (${x}`) : x))), el('div', { class: 'sub' }, [tit ? 'Titular' : 'Ingresó', min !== null && `${min}'`, p.T.n.replace(/^Torneo /, '')].filter(Boolean).join(' · '))), loHizo(p, a), el('span', { class: `tanteo ${p.res}` }, el('b', { class: p.gl === null || p.gr === null ? 'nota' : null }, marcador(p)), el('small', {}, { G: 'Ganó', E: 'Empató', P: 'Perdió' }[p.res]))));
 const ORDEN = { nuevo: (x, y) => y.p.i - x.p.i, viejo: (x, y) => x.p.i - y.p.i, g: (x, y) => y.g - x.g || y.p.i - x.p.i, as: (x, y) => y.as - x.as || y.p.i - x.p.i, min: (x, y) => (y.min ?? -1) - (x.min ?? -1) || y.p.i - x.p.i };

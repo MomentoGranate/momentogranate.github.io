@@ -1,5 +1,5 @@
 // El marco de la página: encabezado con menú, buscador, pie y animaciones. Las pantallas las arma vistas.js.
-import { HAY_CUENTAS } from './claves.js';
+import { HAY_CUENTAS, HAY_AVISOS } from './claves.js';
 import { el, poner, icono, quieto, norm, dia, esEquipo, historiasVisibles } from './util.js';
 import { D } from './datos.js';
 import { resultadosDe } from './vistas.js';
@@ -14,7 +14,7 @@ const SITIO = [
   ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#videoteca', 'La videoteca'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
   ['#historia', 'Historia', [['#historia', 'Línea de tiempo'], ['#vida', 'Tu vida granate'], ...(historiasVisibles() ? [['#historias', 'Historias']] : []), ['#records', 'Récords'], ['#hitos', 'Por cumplirse'], ['#temporadas', 'Año por año'], ['#torneos', 'Campeonatos'], ['#titulos', 'Títulos'], ['#camisetas', 'Camisetas'], ['#presidentes', 'Presidentes'], ['#datos', 'Datos de color']]],
   ['#noticias', 'Noticias'],
-  ['#mg', 'Nosotros', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ['#fuentes', 'Fuentes y privacidad']]],
+  ['#mg', 'Nosotros', [['#mg', 'Videos y transmisiones'], ['#equipo', 'El equipo'], ...(HAY_AVISOS ? [['#avisos', 'Avisos al celular']] : []), ['#fuentes', 'Fuentes y privacidad']]],
   ['#taller', 'Taller', [['#zocalos', 'Zócalos'], ['#vivo', 'Modo transmisión'], ['#taller', 'Todo el taller']]],
 ];
 const HOY = () => esEquipo() && ['', 'Lanús hoy', [['#noticias', 'Noticias']]];

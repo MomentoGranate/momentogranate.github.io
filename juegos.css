@@ -370,3 +370,6 @@
 @media (prefers-reduced-motion: no-preference) { .escalera-c i { transform-origin: 50% 100%; animation: escalon-c .5s calc(var(--i) * 80ms) var(--sale) backwards; } @keyframes escalon-c { from { transform: scaleY(.05); } } .subiste-c { animation: late-c .6s var(--sale); } }
 /* El nombre ya va escrito en la figurita */
 .ab-cerca ~ .tit { display: none; } .ab-ficha .ab-b { outline: 1px solid #F0CD8680; outline-offset: -1px; } @media (max-width: 619px) { .ab-mostrador { gap: 22px !important; } }
+/* Lo que entra deslizándose no agranda la página (revisión del 2/1/2027) */
+#vista { overflow-x: clip; }
+@media (max-width: 350px) { .perfil-n, .naipes { min-width: 0; } .naipes > * { min-width: 0; } }

@@ -885,3 +885,19 @@ button.lugar { border: 0; padding: 0; background: none; cursor: pointer; } butto
 .tv { max-width: 720px; margin: 14px auto 18px; } .tv[hidden] { display: none; } .tv .pantalla { margin: 0; } .tv p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin: 8px 0 0; } .tapa .tv, .hoyjuega .tv, .tapa .tv a, .hoyjuega .tv a { color: #fff; }
 .h-p > .tv.mirando { position: sticky; top: var(--tope); z-index: 3; margin: 0 -16px 10px; max-width: none; background: #000; } .h-p > .tv.mirando p { display: none; } .h-p > .tv.mirando .pantalla { max-width: 720px; margin: 0 auto; max-height: 46dvh; } .tapa .tv p { padding: 0 16px; }
 .semana-t { margin-top: 30px; } .semana-t h2 { margin-bottom: 4px; } .semana-t p { margin: 0 0 16px; } .semana-t p::first-letter { text-transform: uppercase; }
+/* Avisos al celular */
+.av-caja { max-width: 640px; } .av-tema { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; padding: 15px 0; border-top: 1px solid var(--linea); cursor: pointer; } .av-tema b { display: block; font-size: 17px; } .av-tema input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--granate); } .av-caja .acciones { margin-top: 16px; }
+.av-pasos { padding-left: 22px; margin: 10px 0; } .av-pasos li { padding: 5px 0; }
+.invita-av { display: grid; gap: 12px; justify-items: start; margin: 18px 0 8px; padding: 16px 0; border-block: 1px solid var(--linea); } #vista .invita-av { color: var(--tinta); text-decoration: none; } .invita-av strong { display: block; font-size: 18px; color: var(--granate); } .invita-av .boton { font-style: normal; }
+@media (min-width: 640px) { .invita-av { grid-template-columns: 1fr auto; align-items: center; } }
+/* La bienvenida */
+.hola { position: fixed; inset: auto 0 0; width: 100%; max-height: 94dvh; overflow-y: auto; padding: 20px 20px calc(14px + env(safe-area-inset-bottom)); background: #3A0B15 url(humo-hondo.webp) center / cover; color: #fff; transition: transform .38s var(--cajon), overlay .2s allow-discrete, display .2s allow-discrete; } @starting-style { .hola[open] { transform: translateY(100%); } }
+.hola-logo { display: block; width: 62px; margin: 0 auto 8px; } .hola h2 { font-size: 31px; text-align: center; color: #fff; margin: 0; outline: 0; } .hola > p { text-align: center; margin: 6px 0 10px; }
+.hola-o { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; min-height: 92px; border-top: 1px solid #ffffff38; color: #fff; text-decoration: none; font-size: 15.5px; line-height: 1.35; } .hola-o b { display: block; font-size: 24px; font-weight: 400; color: #F0CD86; margin-bottom: 2px; }
+.hola-c { align-self: end; height: 88px; overflow: hidden; } .hola-c img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; } .hola-c img.estudio { height: auto; }
+.hola-x { display: block; width: 100%; min-height: 48px; border-top: 1px solid #ffffff38; color: #fff; font-weight: 600; } .hola :focus-visible { outline-color: #fff; outline-offset: -2px; }
+@media (min-width: 700px) { .hola { inset: 0; margin: auto; width: 560px; height: fit-content; padding: 28px 34px 16px; } }
+@media (prefers-reduced-motion: reduce) { .hola { transition: none; } }
+/* Retoques de la revisión del 2/1/2027: nada se pasa del ancho en celulares angostos y lo que se toca es más grande */
+.puntos button { height: 32px; } button.nom-t { min-height: 30px; }
+@media (max-width: 350px) { .cruces27 li { grid-template-columns: minmax(0, 1fr) 26px auto 26px minmax(0, 1fr); gap: 5px; padding-inline: 6px; font-size: 14px; } .cruces27 .mini { width: 26px; height: 26px; } .cruces27 span { overflow-wrap: anywhere; } }
