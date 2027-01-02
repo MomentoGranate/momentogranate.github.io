@@ -258,7 +258,7 @@ export function micarrera(raiz) {
       if (e.paso === 'fin') {
         const [pp, ap] = frente('pj', e.pj), k = arq ? 'vi' : 'g', mio = arq ? e.vi : e.g, [pg, ag] = frente(k, mio), ok = e.ob === null ? puntos(e) >= 235 : OBJ[e.ob][1](e), t = como(e), L = e.tit.length, mejor = Math.max(...e.vals);
         if (!e.fin) { guardar('mg-micarrera-vistas', [...new Set([...Object.keys(e.us).map(Number), ...e.vis])].slice(0, 130)); guardar('mg-micarrera-mejores', [[e.nom, e.num, e.pu, t, suma(e).p, arq ? suma(e).v : suma(e).g, suma(e).a, notaMedia(e), L, Math.round(puntos(e))], ...leer('mg-micarrera-mejores', [])].sort((x, y) => y[9] - x[9]).slice(0, 5)); }
-        if (HAY_CUENTAS && !e.fin) anotar({ dia: m.libre ? '' : e.dia, pts: tope(Math.round(puntos(e)), 0, 1200), nivel: t, puesto: e.pu, pj: e.pj, g: mio, a: e.a, tit: L });
+        if (HAY_CUENTAS && !e.fin) anotar({ dia: m.libre ? '' : e.dia, pts: tope(Math.round(puntos(e)), 0, 1200), nivel: t, puesto: e.pu, pj: e.pj, g: arq ? 0 : e.g, a: e.a, vi: arq ? e.vi : 0, tit: L });
         m.cerrar(ok); // la primera vez guarda el resultado; después no hace nada
         const parecido = D.J.filter((j) => j.puesto === POS[e.p] && j.t[C.pj] >= 5).sort((a, b) => ((x) => x(a) - x(b))((j) => Math.abs(j.t[C.pj] - e.pj) / 10 + Math.abs(j.t[C[k]] - mio) / (arq ? 5 : 3)))[0];
         const etapas = e.etapas.filter((x) => x[2] > 0).reduce((l, x) => { if (l.length && l.at(-1)[0] === x[0]) l[l.length - 1] = [x[0], l.at(-1)[1], l.at(-1)[2] + x[2], l.at(-1)[3] + x[3], l.at(-1)[4] + x[4]]; else l.push([...x]); return l; }, []);

@@ -1,6 +1,7 @@
 // La cuenta de hincha por dentro: la sesión, lo que se lee y se escribe en la base de Firebase y el progreso guardado. Las pantallas están en app/hincha.js.
 import { CUENTAS } from './claves.js';
 import { leer, guardar } from './mesa.js';
+import { hoyISO } from './extras.js';
 
 const BASE = CUENTAS.base ?? '', AUT = `${BASE || 'https://identitytoolkit.googleapis.com'}/v1/accounts`, RENUEVA = `${BASE || 'https://securetoken.googleapis.com'}/v1/token`, RAIZ = `projects/${CUENTAS.proyecto}/databases/(default)/documents`, FS = `${BASE || 'https://firestore.googleapis.com'}/v1/${RAIZ}`;
 const borra = (k) => { try { localStorage.removeItem(k); } catch { /* sin permiso para guardar */ } };
@@ -52,23 +53,31 @@ const fresco = new Map(), cada = async (k, f) => { const g = fresco.get(k); if (
 const LUGAR = { total: () => ['', 'total'], dia: (x) => [`dias/${x}`, 'hinchas'], mes: (x) => [`meses/${x}`, 'hinchas'], siempre: () => ['', 'historico'] };
 export const tabla = (que, cual) => cada(`${que}${cual}`, () => consulta(...LUGAR[que](cual), 'pts', 50));
 export async function puesto(que, cual) { const s = sesion(), [p, c] = LUGAR[que](cual), m = await doc(`${p ? `${p}/` : ''}${c}/${s.uid}`); return m && { ...m, n: 1 + await masDe(p, c, m.d.pts) }; }
-// La carrera terminada espera acá hasta que se manda: así sirve también para el que se registra después de jugar.
-export function anotar(x) { const l = leer('mg-rank-pend', []).filter((y) => y.dia !== x.dia || (!x.dia && y.pts > x.pts)); if (!x.dia && leer('mg-rank-pend', []).some((y) => !y.dia && y.pts >= x.pts)) return; guardar('mg-rank-pend', [...l, x].slice(-4)); }
-let enviando = null;
-export const enviar = () => (enviando ??= envia().finally(() => { enviando = null; }));
+// La carrera terminada espera acá hasta que se manda: así sirve también para el que se registra después de jugar. Cada una lleva su id, para no sumarla dos veces.
+const PEND = 'mg-rank-pend', NUM = ['pts', 'pj', 'g', 'a', 'vi'], PAUSA = 31000;
+export const pendientes = () => leer(PEND, []);
+export function anotar(x) { guardar(PEND, [...pendientes(), { ...x, id: crypto.randomUUID().slice(0, 12), f: hoyISO() }].slice(-20)); }
+const grave = (e) => e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401, cambia = (id, d) => guardar(PEND, pendientes().map((y) => (y.id === id ? { ...y, ...d } : y)));
+let enviando = null, luego = null;
+export const enviar = () => (enviando ??= envia().finally(() => { enviando = null; if (pendientes().length && sesion()?.yo) { clearTimeout(luego); luego = setTimeout(() => enviar().catch(() => {}), PAUSA); } }));
 async function envia() {
   const s = sesion(); if (!s?.yo) return; const { apodo, pais } = s.yo;
-  for (const x of leer('mg-rank-pend', [])) {
-    const c = { apodo, pais, pts: x.pts, nivel: x.nivel, puesto: x.puesto, pj: x.pj, g: x.g, a: x.a, tit: x.tit };
-    try {
-      if (x.dia) {
-        const mes = x.dia.slice(0, 7), [ya, m, t] = await Promise.all([`dias/${x.dia}/hinchas/${s.uid}`, `meses/${mes}/hinchas/${s.uid}`, `total/${s.uid}`].map(doc)), suma = (ruta, v) => ({ ruta, d: { apodo, pais, pts: (v?.d.pts ?? 0) + x.pts, dias: (v?.d.dias ?? 0) + 1, ult: x.dia }, ...(v ? { desde: v.t } : { nuevo: true }) });
-        if (!ya) await commit([{ ruta: `dias/${x.dia}/hinchas/${s.uid}`, d: c, hora: 'creado', nuevo: true }, suma(`meses/${mes}/hinchas/${s.uid}`, m), suma(`total/${s.uid}`, t), { ruta: `usuarios/${s.uid}`, solo: true, suma: ['jugo', x.dia] }]);
-      }
-      const h = await doc(`historico/${s.uid}`); if (!h || h.d.pts < x.pts) await commit([{ ruta: `historico/${s.uid}`, d: c, hora: 'creado' }]);
-    } catch (e) { if (e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401) throw e; console.error(e); } // lo que la base rechaza no se vuelve a mandar
-    guardar('mg-rank-pend', leer('mg-rank-pend', []).filter((y) => y.dia !== x.dia || y.pts !== x.pts)); fresco.clear();
+  // Primero, la tabla de hoy y la mejor de cada uno.
+  for (const x of pendientes().filter((y) => !y.ok)) {
+    const c = { apodo, pais, pts: x.pts, nivel: x.nivel, puesto: x.puesto, pj: x.pj, g: x.g, a: x.a, vi: x.vi, tit: x.tit };
+    try { if (x.dia && !await doc(`dias/${x.dia}/hinchas/${s.uid}`)) await commit([{ ruta: `dias/${x.dia}/hinchas/${s.uid}`, d: c, hora: 'creado', nuevo: true }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['jugo', x.dia] }]); } catch (e) { if (grave(e)) throw e; console.error(e); }
+    try { const h = await doc(`historico/${s.uid}`); if (!h || h.d.pts < x.pts) await commit([{ ruta: `historico/${s.uid}`, d: c, hora: 'creado' }]); } catch (e) { if (grave(e)) throw e; console.error(e); }
+    cambia(x.id, { ok: 1 });
   }
+  // Después, lo que suma: la general y el mes, todas juntas. La base acepta una suma cada tanto, para que nadie las mande de a miles.
+  const l = pendientes(); if (!l.length || Math.abs(Date.now() - leer('mg-rank-ult', 0)) < PAUSA) return; const mes = l[0].f.slice(0, 7), van = l.filter((y) => y.f.slice(0, 7) === mes), ruta = `meses/${mes}/hinchas/${s.uid}`;
+  const [T, m] = await Promise.all([`total/${s.uid}`, ruta].map(doc)), ya = van.findIndex((y) => y.id === T?.d.ult), q = van.slice(ya + 1); // las de antes de "ult" ya estaban sumadas
+  if (q.length) {
+    const junta = (r, v) => ({ ruta: r, hora: 'creado', d: { apodo, pais, dias: (v?.d.dias ?? 0) + q.length, ult: q.at(-1).id, ...Object.fromEntries(NUM.map((k) => [k, (v?.d[k] ?? 0) + q.reduce((n, y) => n + y[k], 0)])) }, ...(v ? { desde: v.t } : { nuevo: true }) });
+    try { await commit([junta(`total/${s.uid}`, T), ...(mes === hoyISO().slice(0, 7) ? [junta(ruta, m), ...(m ? [] : [{ ruta: `usuarios/${s.uid}`, solo: true, suma: ['meses', mes] }])] : [])]); guardar('mg-rank-ult', Date.now()); }
+    catch (e) { if (grave(e)) throw e; console.error(e); guardar('mg-rank-ult', Date.now()); for (const y of q) cambia(y.id, { no: (y.no ?? 0) + 1 }); guardar(PEND, pendientes().filter((y) => (y.no ?? 0) < 5)); return; } // la base lo rechazó: prueba de nuevo, hasta cinco veces
+  }
+  const fuera = new Set(van.map((y) => y.id)); guardar(PEND, pendientes().filter((y) => !fuera.has(y.id))); fresco.clear();
 }
 export const sacar = (que, cual, uid) => { const [p, c] = LUGAR[que](cual); fresco.clear(); return commit([{ ruta: `${p ? `${p}/` : ''}${c}/${uid}`, borra: true }]); };
 
@@ -125,9 +134,9 @@ let atento = false; export function vigila() { if (atento) return; atento = true
 
 // ---------- Borrar la cuenta ----------
 export async function borrarCuenta() {
-  const s = sesion(), u = (await refresca()) ?? {}, dias = u.jugo ?? [], l = [`usuarios/${s.uid}`, ...dias.map((d) => `dias/${d}/hinchas/${s.uid}`), ...new Set(dias.map((d) => `meses/${d.slice(0, 7)}/hinchas/${s.uid}`)), `total/${s.uid}`, `historico/${s.uid}`, `guardado/${s.uid}`, ...(u.grupos ?? []).map((g) => `grupos/${g}/miembros/${s.uid}`)];
+  const s = sesion(), u = (await refresca()) ?? {}, dias = u.jugo ?? [], l = [`usuarios/${s.uid}`, ...dias.map((d) => `dias/${d}/hinchas/${s.uid}`), ...(u.meses ?? []).map((m) => `meses/${m}/hinchas/${s.uid}`), `total/${s.uid}`, `historico/${s.uid}`, `guardado/${s.uid}`, ...(u.grupos ?? []).map((g) => `grupos/${g}/miembros/${s.uid}`)];
   for (let i = 0; i < l.length; i += 300) await commit(l.slice(i, i + 300).map((ruta) => ({ ruta, borra: true })));
-  let entero = true; try { await manda(`${AUT}:delete?key=${CUENTAS.clave}`, { idToken: await token() }); } catch { entero = false; } cierra(); borra('mg-nube'); borra('mg-rank-pend'); return entero;
+  let entero = true; try { await manda(`${AUT}:delete?key=${CUENTAS.clave}`, { idToken: await token() }); } catch { entero = false; } cierra(); borra('mg-nube'); borra('mg-rank-pend'); borra('mg-rank-ult'); return entero;
 }
 
 // ---------- Solo para el equipo: la base deja leer esto a los que están en la colección "equipo" ----------
