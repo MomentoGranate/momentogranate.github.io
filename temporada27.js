@@ -4,7 +4,7 @@ import { el, poner, dec, dia, signo, botones, lista, escudoLanus, mini, ESCUDO_S
 import { D } from './datos.js';
 import { cab, sec, nada, chip, estado, pestanas, enlace } from './vistas.js';
 import { traerAhora, compartirBoton, hoyISO } from './extras.js';
-import { deLiga, alCambiar, minutoLiga } from './ahora.js';
+import { deLiga, alCambiar, minutoLiga, elProximo } from './ahora.js';
 import { tablaAncha } from './tabla.js';
 import { placa } from './compartir.js';
 
@@ -88,6 +88,8 @@ function cuadroCopa() {
 // Los últimos cinco del rival en la liga 2027, cuando ya haya resultados cargados.
 export function comoLlega(R) {
   if (!R) return null;
+  // La semana del partido llegan sus últimos cinco en todas las competencias.
+  const u = elProximo(R)?.ult; if (u?.length) return sec(`Cómo llega ${R.n}`, el('div', { class: 'ultimos' }, u.map(([f, n, c, a, b, loc]) => { const o = D.R[D.c27.find((y) => y[0] === c)?.[2]]; return el('div', { title: n }, chip(a > b ? 'G' : a < b ? 'P' : 'E'), o || c === 'lanus' ? (o ? mini(o) : escudoLanus('mini')) : mini({ k: 'r', n }), el('b', {}, loc ? `${a}-${b}` : `${b}-${a}`), el('small', {}, dia(f).slice(0, 5))); })), el('p', { class: 'chica' }, 'Todas las competencias, del más nuevo al más viejo.'));
   const l = partidos().filter((x) => x.gl !== null && x.gv !== null && x.de !== 'sim' && (club(x.l).R === R || club(x.v).R === R)).sort((a, b) => a.f.localeCompare(b.f)).slice(-5).reverse();
   if (!l.length) return null;
   return sec(`Cómo llega ${R.n}`, el('div', { class: 'ultimos' }, l.map((x) => { const deL = club(x.l).R === R, d = deL ? x.gl - x.gv : x.gv - x.gl; return el('div', {}, chip(d > 0 ? 'G' : d < 0 ? 'P' : 'E'), escudo(club(deL ? x.v : x.l), 'mini'), el('b', {}, `${x.gl}-${x.gv}`), el('small', {}, dia(x.f).slice(0, 5))); })), el('p', { class: 'chica' }, 'Sus últimos partidos en la liga 2027.'));

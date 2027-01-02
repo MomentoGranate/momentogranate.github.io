@@ -14,10 +14,26 @@ export const alCambiar = (nodo, f) => { const q = () => { if (!nodo.isConnected)
 const avisar = () => { for (const q of [...avisan]) q(); };
 function recibir(j) {
   if (!j || j.al <= X.al) return; const nuevo = JSON.stringify([j.liga, j.p]);
-  X.al = j.al; X.rapido = j.rapido; X.liga = { ...X.liga, ...j.liga }; X.p = j.p; listo = true;
+  X.al = j.al; X.rapido = j.rapido; X.liga = { ...X.liga, ...j.liga }; X.p = j.p; listo = true; if ('px' in j) guardarPx(j.px);
   if (j.p?.fase === 'fin') guardarFin([j.p]);
   if (nuevo !== firma) { firma = nuevo; avisar(); }
 }
+// El próximo partido, desde siete días antes: { cuando, hora: 1 si está confirmada, rival, club, arb, ult, once }. Queda guardado para que el inicio abra ya completo.
+const PX = 'mg-proximo'; let px = null, alProximo = () => {}, hechoPx = '';
+try { px = JSON.parse(localStorage.getItem(PX)); } catch { /* sin permiso */ }
+function guardarPx(x) { if (JSON.stringify(x) === JSON.stringify(px)) return; px = x; try { localStorage.setItem(PX, JSON.stringify(x)); } catch { /* sin permiso para guardar */ } if (D) { const antes = JSON.stringify(D.fixture); alFixture(); if (JSON.stringify(D.fixture) !== antes || x) alProximo(); } }
+const llana = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ').trim();
+const suRival = (x) => (x.club ? D.c27.find((c) => c[0] === x.club)?.[2] ?? null : D.R.find((r) => llana(r.n) === llana(x.rival))?? null);
+// Pone en el fixture el día, la hora y el árbitro que llegaron. Si ya están cargados en la base, manda la base.
+export function alFixture() {
+  if (!px || !D || Date.parse(px.cuando) < Date.now() - 864e5) return; const r = suRival(px), f = fechaDe(px), nom = px.copa || `Torneo ${+f.slice(5, 7) < 7 ? 'Apertura' : 'Clausura'}`; if (r === null) return;
+  const x = D.fixture.find((y) => y[1] === nom && y[3] === r && (!y[0] || Math.abs(Date.parse(y[0]) - Date.parse(f)) < 7 * 864e5)), a = px.arb ? D.A.findIndex((y) => llana(y.n) === llana(px.arb)) : -1;
+  if (!x) { if (px.hora && px.liga !== 85) D.fixture.push([f, nom, INSTANCIA[px.ronda] ?? '', r, D.R[r].n, px.neutral ? 'N' : px.lo ? 'L' : 'V', 'OK', horaDe(px), a < 0 ? null : a]); return; }
+  if (px.hora && !x[7]) { x[0] = f; x[7] = horaDe(px); x[6] = 'OK'; } if (a >= 0 && (x[8] === null || x[8] === undefined || x[8] < 0)) x[8] = a;
+}
+const INSTANCIA = { 'round-of-64': '32avos de Final', 'round-of-32': '16avos de Final', 'round-of-16': 'Octavos de Final', 'quarter-finals': 'Cuartos de Final', quarterfinals: 'Cuartos de Final', 'semi-finals': 'Semifinal', semifinals: 'Semifinal', final: 'Final', 'group-stage': 'Fase de grupos' };
+export const elProximo = (R) => (px && R && suRival(px) === D.R.indexOf(R) && Date.parse(px.cuando) > Date.now() - 864e5 ? px : null);
+
 // Los partidos de Lanús terminados que todavía no están en la base. Quedan en el dispositivo, así también se ven sin señal.
 export const losTerminados = () => { if (!terminados) try { terminados = JSON.parse(localStorage.getItem(GUARDA)) ?? []; } catch { terminados = []; } return terminados; };
 let alTerminar = () => {};
@@ -33,8 +49,8 @@ async function buscar() {
   } catch { /* sin señal: queda lo último */ } finally { if (!listo) { listo = true; avisar(); } }
 }
 // La lectura de cada turno está lista a los 10 segundos: se pide a los 14, con un poco de azar para no pedir todos juntos.
-export function arrancarVivo(f) {
-  alTerminar = f; buscar(); bajar('partidos.json').then((l) => l?.length && guardarFin(l)).catch(() => {});
+export function arrancarVivo(f, g) {
+  alTerminar = f; alProximo = g; buscar(); bajar('partidos.json').then((l) => l?.length && guardarFin(l)).catch(() => {});
   const otra = () => { const t = 14e3 + Math.random() * 6e3, resto = TURNO - (Date.now() % TURNO) + t; setTimeout(() => { if (X.rapido || Date.now() - visto > 29e4) buscar(); otra(); }, resto); }; otra();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - X.al > 4e4) buscar(); });
 }

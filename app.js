@@ -187,7 +187,7 @@ async function arrancar() {
   if (habia) guardarApp(); // en la primera visita se guarda después de mostrar, para que no compita con los datos
   const t = await local().catch(() => null), d = t && entero(sirve(t.a), leerParte(t.b));
   if (d) { preparar(alDia(d)); ruta(); donde = location.hash; numerosVivos(); }
-  await actualizar(t); arrancarVivo(reunir);
+  await actualizar(t); arrancarVivo(reunir, () => { if (!ocupado() && /^#?(inicio|previa|proximo|$)/.test(location.hash)) { const y = scrollY; ruta(); scrollTo(0, y); } });
   donde = location.hash;
   if (!habia) setTimeout(guardarApp, D ? 2500 : 0);
   if (!D) sinDatos(); else { setTimeout(traerOtros, 6000); if (HAY_CUENTAS && conSesion()) setTimeout(() => import('./cuenta.js').then((c) => { c.vigila(); c.arranca(() => { if (!ocupado()) { const y = scrollY; ruta(); scrollTo(0, y); } }); }).catch(() => {}), 1500); } // queda guardado para usarlo sin señal

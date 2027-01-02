@@ -51,6 +51,21 @@ const lista = async (q) => { const l = []; for (let o = 0; o < 1000; o += 200) {
 const transmision = async () => { const r = await fetch('https://www.youtube.com/@momentogranate/live', { headers: { 'user-agent': 'MomentoGranateNoticias/1.0', 'accept-language': 'en' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`YouTube respondió ${r.status}`); return aire(await r.text()); };
 export const aire = (h) => (/"isLiveNow":true/.test(h) && h.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})">/)?.[1]) || null;
 
+// El próximo partido de Lanús, desde siete días antes: día y hora, árbitro, los últimos cinco del rival y su última formación.
+// Hasta que se confirman los horarios, BSD pone a todos los de la fecha el mismo: por eso la hora vale recién cuando hay tres distintas.
+const mas = (f, n) => new Date(f + n * 864e5).toISOString().slice(0, 10);
+export async function elQueViene(ahora = Date.now()) {
+  const e = (await lista(`team_name=Lanus&date_from=${mas(ahora, 0)}&date_to=${mas(ahora, 8)}`)).filter((x) => x.league_id in COPAS && (esLanus(x.home_team) || esLanus(x.away_team)) && fase(x) === 'antes').sort((a, b) => a.event_date.localeCompare(b.event_date))[0]; if (!e) return null;
+  const t = Date.parse(e.event_date), lo = esLanus(e.home_team), riv = lo ? 'away' : 'home', id = e[`${riv}_team_id`], c = e[`${riv}_team`];
+  const horas = new Set((await lista(`league_id=${e.league_id}&date_from=${mas(t, -4)}&date_to=${mas(t, 4)}`)).map((x) => x.event_date)), arg = (x) => new Date(Date.parse(x) - 3 * 36e5).toISOString().slice(0, 10);
+  const u = (await lista(`team_id=${id}&date_from=${mas(ahora, -120)}&date_to=${mas(ahora, 0)}`)).filter((x) => fase(x) === 'fin').sort((a, b) => b.event_date.localeCompare(a.event_date)), suyo = (x) => x.home_team_id === id;
+  const px = { id: e.id, cuando: e.event_date, hora: horas.size > 2 ? 1 : 0, liga: e.league_id, copa: COPAS[e.league_id], ronda: e.stage ?? '', lo: lo ? 1 : 0, neutral: e.is_neutral_ground ? 1 : 0, rival: c, club: [85, 114].includes(e.league_id) ? club(c) : '', arb: '', once: null,
+    ult: u.slice(0, 5).map((x) => { const o = suyo(x) ? x.away_team : x.home_team; return [arg(x.event_date), o, club(o), suyo(x) ? x.home_score : x.away_score, suyo(x) ? x.away_score : x.home_score, suyo(x) ? 1 : 0]; }) };
+  if (e.referee_id) try { px.arb = (await pedir(`/referees/${e.referee_id}/`)).name ?? ''; } catch { /* queda sin árbitro */ }
+  if (u[0]) try { const x = await pedir(`/events/${u[0].id}/lineups/`), l = x.lineups?.[suyo(u[0]) ? 'home' : 'away']; if (x.lineup_status === 'confirmed' && l?.players?.length === 11) px.once = [l.formation ?? '', l.players.map((y) => [+y.jersey_number || 0, y.name]), px.ult[0][0], px.ult[0][1]]; } catch { /* queda sin formación */ }
+  return px;
+}
+
 // ---------- La vuelta ----------
 // E guarda lo último de cada cosa y cuándo se pidió. Si un pedido falla, queda lo anterior y se reintenta a la vuelta siguiente.
 export async function vuelta(E, ahora = Date.now()) {
@@ -59,6 +74,7 @@ export async function vuelta(E, ahora = Date.now()) {
   await hacer('anio', 360 * MIN, async () => { const a = dia(0).slice(0, 4); if (E.anio !== a) { E.anio = a; E.liga = {}; } if (dia(0) >= `${a}-01-20`) suma(await lista(`league_id=${LIGA}&date_from=${a}-01-20&date_to=${dia(1)}`)); });
   await hacer('hoy', E.hoy.some(jugando) ? MIN : 10 * MIN, async () => { E.hoy = await lista(`league_id=${LIGA}&date_from=${dia(-1)}&date_to=${dia(1)}`); suma(E.hoy); });
   await hacer('lanus', 10 * MIN, async () => { const l = (await lista(`team_name=Lanus&date_from=${dia(-1)}&date_to=${dia(1)}`)).filter((e) => (E.prueba ? true : e.league_id in COPAS) && (esLanus(e.home_team) || esLanus(e.away_team))).sort((a, b) => Math.abs(Date.parse(a.event_date) - ahora) - Math.abs(Date.parse(b.event_date) - ahora)); if (l[0]?.id !== E.ev?.id) Object.assign(E, { ev: l[0] ?? null, ln: null, st: null, inc: null, ps: null, fin: 0, tv: null }); });
+  await hacer('px', 60 * MIN, async () => { E.px = await elQueViene(ahora); });
   const e = E.ev; let cerca = false;
   if (e) {
     const falta = Date.parse(e.event_date) - ahora, antes = fase(e) === 'antes'; cerca = antes ? falta < 80 * MIN && falta > -180 * MIN : fase(e) === 'juego' || (fase(e) === 'fin' && E.fin < 3);
@@ -79,7 +95,7 @@ export async function vuelta(E, ahora = Date.now()) {
   if (E.p) E.p.tv = E.tv ?? null;
   const viva = e && (cerca || (fase(E.ev) === 'fin' && ahora - Date.parse(E.ev.event_date) < 6 * 60 * MIN)), rapido = cerca && fase(E.ev) !== 'fin' ? 1 : E.hoy.some(jugando) ? 1 : 0;
   const hoy = Object.fromEntries(E.hoy.map(deLiga).filter(Boolean).map(([k]) => [k, E.liga[k]]));
-  return { rapido, todo: { al: ahora, rapido, liga: E.liga, p: viva ? E.p ?? null : null }, turno: { al: ahora, rapido, liga: hoy, p: viva ? E.p ?? null : null } };
+  return { rapido, todo: { al: ahora, rapido, px: E.px ?? null, liga: E.liga, p: viva ? E.p ?? null : null }, turno: { al: ahora, rapido, liga: hoy, p: viva ? E.p ?? null : null } };
 }
 export const vacio = () => ({ t: {}, liga: {}, hoy: [], ev: null, partidos: [], fin: 0 });
 
@@ -96,7 +112,7 @@ async function prender(dir) {
   while (Date.now() < tope) {
     let espera = MIN;
     try {
-      const { rapido, todo, turno } = await vuelta(E), firma = JSON.stringify([rapido, todo.liga, todo.p, E.partidos]);
+      const { rapido, todo, turno } = await vuelta(E), firma = JSON.stringify([rapido, todo.px, todo.liga, todo.p, E.partidos]);
       if (rapido || firma !== antes || Date.now() - ultimo > 60 * MIN) { const n = Math.floor(Date.now() / TURNO); R.subir({ 'vivo.json': todo, 'partidos.json': E.partidos, ...(rapido ? { [`v/${n}.json`]: turno } : {}) }); antes = firma; ultimo = Date.now(); console.log(`${new Date().toISOString().slice(11, 19)} ${rapido ? 'en juego' : 'quieto'}, ${pedidos} pedidos`); }
       if (rapido) espera = TURNO - (Date.now() % TURNO) + 200; // arranca con cada turno
     } catch (e) { console.log(`En vivo: ${String(e.message).split('\n')[0]}`); espera = [401, 403, 429].includes(e.codigo) ? 5 * MIN : 20e3; }

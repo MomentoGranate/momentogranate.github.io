@@ -10,6 +10,7 @@ import { marcadorVivo, alCambiar, enVivo, laTransmision } from './ahora.js';
 import { resumenesDe, tarjetas } from './goles.js';
 import { percha } from './museo.js';
 import { frasesDe, cruce } from './portadas.js';
+import { suEquipo, suArbitro } from './semana.js';
 import { comoLlega } from './temporada27.js';
 
 export const partidoDeHoy = () => fixture().find((x) => x.f === hoyISO() && x.h) ?? null;
@@ -39,7 +40,7 @@ export function verDisponibles() {
 export function suBaja(j) { const l = D.bajas.filter((b) => b[0] === j.i).sort((a, b) => (b[2] ?? '').localeCompare(a[2] ?? '')); return l.length ? sec('Lesiones y suspensiones', el('ul', { class: 'clubes' }, l.map(([, m, de, ha, det]) => el('li', {}, [MOTIVO[m] ?? m, det].filter(Boolean).join(': '), el('span', {}, `${de ? dia(de) : 'Sin fecha'} ${ha ? `al ${dia(ha)}` : 'y sigue'}`))))) : null; }
 
 // El historial como placa de transmisión: los dos escudos, los triunfos de cada uno y las comparaciones en renglones.
-function enfrentados(R, n, ps, b, cond) {
+export function enfrentados(R, n, ps, b, cond) {
   const donde = { L: 'De local', V: 'De visitante', N: 'En cancha neutral' }[cond], aca = balance(ps.filter((p) => p.cond === cond)), diez = balance(ps.slice(-10)), con = ps.filter((p) => p.gl !== null && p.gr !== null), mejor = (f) => con.filter((p) => f(p) > 0).sort((x, y) => f(y) - f(x) || x.i - y.i)[0], mg = mejor((p) => p.gl - p.gr), mp = mejor((p) => p.gr - p.gl), pct = (x) => (b.pj ? `${Math.round((100 * x) / b.pj)}%` : '');
   const par = (a, t, c, sub) => el('div', { class: 'par-dato' }, el('b', {}, a), el('span', {}, t, sub && el('small', {}, sub)), el('b', {}, c));
   const goleada = (p, dadoVuelta) => (p ? el('a', { href: `#p/${p.id}` }, dadoVuelta ? `${p.gr}-${p.gl}` : `${p.gl}-${p.gr}`, el('small', {}, p.f.slice(0, 4))) : '-');
@@ -66,7 +67,7 @@ export function diaDePartido(prueba) {
     sec('Cómo llega Lanús', ultimos(ult), comoLlega(R)),
     hitosDe(6).length > 0 && sec('Lo que puede pasar hoy', el('ul', { class: 'lista' }, hitosDe(6).map(filaHito))),
     js.length > 0 && sec('El plantel contra este rival', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Goles'), deJug(js, 'g', 'goles', 5)), el('div', {}, el('h3', {}, 'Partidos'), deJug(js, 'pj', 'PJ', 5)))),
-    verDisponibles().slice(0, 2), sumaOtros(R, x.n),
+    verDisponibles().slice(0, 2), sumaOtros(R, x.n), suEquipo(R), suArbitro(x),
     ps.length > 0 && sec('Los últimos cinco entre los dos', filas(ps.slice(-5).reverse())),
     vid.length > 0 ? sec('Cuando le ganamos', tarjetas(vid)) : pasado && sec('El último triunfo', filas([pasado])),
     nueva.length > 0 && sec('La camiseta', percha(nueva)), noti,

@@ -884,3 +884,4 @@ button.lugar { border: 0; padding: 0; background: none; cursor: pointer; } butto
 @media (min-width: 900px) { .en-part { max-width: 560px; } }
 .tv { max-width: 720px; margin: 14px auto 18px; } .tv[hidden] { display: none; } .tv .pantalla { margin: 0; } .tv p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin: 8px 0 0; } .tapa .tv, .hoyjuega .tv, .tapa .tv a, .hoyjuega .tv a { color: #fff; }
 .h-p > .tv.mirando { position: sticky; top: var(--tope); z-index: 3; margin: 0 -16px 10px; max-width: none; background: #000; } .h-p > .tv.mirando p { display: none; } .h-p > .tv.mirando .pantalla { max-width: 720px; margin: 0 auto; max-height: 46dvh; } .tapa .tv p { padding: 0 16px; }
+.semana-t { margin-top: 30px; } .semana-t h2 { margin-bottom: 4px; } .semana-t p { margin: 0 0 16px; } .semana-t p::first-letter { text-transform: uppercase; }
