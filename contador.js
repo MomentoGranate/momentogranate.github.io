@@ -1,7 +1,7 @@
 // Contador de suscriptores exactos para las transmisiones.
 // El número exacto solo lo muestra YouTube Studio a quien tiene permiso en el canal: "overlay" corre en esa página, en el navegador
 // de cada uno, como un favorito. Lee el número que ya está en pantalla y lo dibuja encima. No guarda ni manda nada.
-import { el } from './util.js';
+import { el, miles } from './util.js';
 import { sec } from './vistas.js';
 import { botonCopiar } from './tabla.js';
 
@@ -22,10 +22,32 @@ export function overlay(url) {
 }
 export const favorito = () => `javascript:${encodeURIComponent(`(${overlay})(${JSON.stringify(STUDIO)})`)}`;
 
+// El segundo favorito: con Studio abierto, le pasa el número a una ventana de la app, y la app lo guarda para que lo vean todos. También tiene que ser autónoma.
+export function puente(url, app) {
+  if (!document.querySelector('yta-explore-subscribers')) { location.href = url; return; }
+  const w = window.open(app + '/#taller/contador', 'mg-puente', 'width=460,height=640'); if (!w) { alert('El navegador frenó la ventana: permití las ventanas emergentes de YouTube Studio y tocá de nuevo.'); return; }
+  clearInterval(window.mgPuente); window.mgPuente = setInterval(() => { if (w.closed) { clearInterval(window.mgPuente); return; } const t = (document.querySelector('yta-explore-subscribers yta-smooth-counter')?.textContent ?? '').replace(/\s/g, ''); if (/^\d{1,3}([.,]\d{3})*$/.test(t)) w.postMessage({ mgSubs: +t.replace(/\D/g, '') }, app); }, 1000);
+}
+export const favoritoPuente = () => `javascript:${encodeURIComponent(`(${puente})(${JSON.stringify(STUDIO)},${JSON.stringify(location.origin)})`)}`;
+// Recibe el número y lo guarda cuando cambia (como mucho cada 10 segundos) o cada 5 minutos, para que se sepa que sigue llegando.
+const llega = { previo: null, n: null, t: 0, yendo: false }; let cartel = null, oye = false;
+function escucha() {
+  if (oye) return; oye = true; addEventListener('message', async (e) => {
+    const n = e.data?.mgSubs; if (e.origin !== 'https://studio.youtube.com' || !Number.isInteger(n) || n < 1000 || n > 1e7) return;
+    const firme = n === llega.previo; llega.previo = n; if (!firme || llega.yendo || Date.now() - llega.t < (n === llega.n ? 3e5 : 1e4)) return; // dos lecturas iguales: los dígitos ya no se están moviendo
+    llega.yendo = true; llega.t = Date.now(); let txt;
+    try { await (await import('./cuenta.js')).subsExactos(n); llega.n = n; txt = `Conectado: ${miles(n)} suscriptores. Ya lo ven todos.`; } catch (x) { txt = x.codigo === 'SESION' ? 'Falta entrar con tu cuenta: menú, Mi cuenta. Después tocá el favorito de nuevo.' : x.codigo === 'PERMISSION_DENIED' ? 'Esta cuenta no es del equipo: no puede mandar el número.' : 'No se pudo mandar: se reintenta solo.'; }
+    llega.yendo = false; if (cartel) cartel.textContent = txt;
+  });
+}
+
 export function contador() {
+  escucha(); cartel = el('p', { class: 'duda', role: 'status' }, llega.n ? `Conectado: ${miles(llega.n)} suscriptores.` : 'Sin conexión con YouTube Studio.');
+  const b2 = el('a', { class: 'boton', href: favoritoPuente(), draggable: 'true', onclick: (e) => { e.preventDefault(); cartel.textContent = 'Acá no hace nada: arrastralo a la barra de favoritos y tocalo desde ahí.'; } }, 'Exacto MG');
   const aviso = el('p', { class: 'chica', role: 'status' }), b = el('a', { class: 'boton', href: favorito(), draggable: 'true', onclick: (e) => { e.preventDefault(); aviso.textContent = 'Acá no hace nada: arrastralo a la barra de favoritos y tocalo desde ahí.'; } }, 'Contador MG');
   return el('div', {}, el('p', {}, 'Muestra los suscriptores exactos, de a uno, con el número en tiempo real de YouTube Studio. Funciona en una computadora, con una cuenta que tenga permiso en el canal.'),
-    sec('Prepararlo (una sola vez)', el('ol', { class: 'pasos' }, el('li', {}, 'Mostrá la barra de favoritos del navegador: Ctrl + Mayús + B.'), el('li', {}, 'Arrastrá este botón hasta la barra.')), el('div', { class: 'acciones' }, b, botonCopiar(favorito, 'Copiar como enlace')), aviso, el('p', { class: 'chica' }, 'Si no se deja arrastrar: copialo, creá un favorito nuevo y pegalo donde pide la dirección.')),
+    sec('Exacto en la página, para todos', cartel, el('ol', { class: 'pasos' }, el('li', {}, 'Arrastrá el botón Exacto MG a la barra de favoritos (una sola vez).'), el('li', {}, 'Tocalo: abre YouTube Studio. Cuando aparezca el número, tocalo otra vez.'), el('li', {}, 'Se abre una ventana chica de la página. Mientras las dos sigan abiertas, todos ven el número exacto.')), el('div', { class: 'acciones' }, b2, botonCopiar(favoritoPuente, 'Copiar como enlace'))),
+    sec('Cartel para la transmisión: prepararlo (una sola vez)', el('ol', { class: 'pasos' }, el('li', {}, 'Mostrá la barra de favoritos del navegador: Ctrl + Mayús + B.'), el('li', {}, 'Arrastrá este botón hasta la barra.')), el('div', { class: 'acciones' }, b, botonCopiar(favorito, 'Copiar como enlace')), aviso, el('p', { class: 'chica' }, 'Si no se deja arrastrar: copialo, creá un favorito nuevo y pegalo donde pide la dirección.')),
     sec('Usarlo en la transmisión', el('ol', { class: 'pasos' }, el('li', {}, 'En una ventana aparte, tocá el favorito: abre YouTube Studio.'), el('li', {}, 'Cuando aparezca el número, tocá el favorito otra vez: queda el cartel sobre fondo verde.'), el('li', {}, 'En OBS: Fuentes, +, Captura de ventana, y elegí esa ventana.'), el('li', {}, 'Clic derecho en la fuente, Filtros, +, Clave de color (verde), para que quede solo el cartel. O recortalo con Alt y arrastrando los bordes.')),
       el('p', { class: 'chica' }, 'No minimices esa ventana ni la dejes en una pestaña de atrás: el navegador deja de actualizarla. Para sacar el cartel, doble clic.')),
     el('p', {}, el('a', { href: STUDIO, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir el contador en YouTube Studio')));

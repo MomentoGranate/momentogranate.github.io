@@ -275,11 +275,11 @@ export function mg(raiz) {
 // ---------- Noticias ----------
 const TEMAS = { primera: 'Primera', mercado: 'Mercado', basquet: 'Básquet', femenino: 'Femenino', inferiores: 'Reserva e inferiores', otros: 'Otras disciplinas', club: 'Club' };
 const URL_NOTICIAS = 'https://raw.githubusercontent.com/MomentoGranate/momentogranate.github.io/noticias/noticias.json';
-let ahora = null;
+let ahora = null, pedido = 0;
 export const traerNoticias = async () => (await traerAhora())?.notas ?? [];
-// Lo que la tarea automática junta cada media hora: titulares y resultados de la liga.
+// Lo que junta la tarea automática: titulares cada 10 minutos y resultados de la liga cada 3 mientras se juega la fecha. Se vuelve a pedir pasados dos minutos.
 export async function traerAhora(otraVez) {
-  if (ahora && !otraVez) return ahora; const c = await caches.open('mg-datos').catch(() => null);
+  if (ahora && !otraVez && Date.now() - pedido < 12e4) return ahora; pedido = Date.now(); const c = await caches.open('mg-datos').catch(() => null);
   try { const r = await fetch(URL_NOTICIAS, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); const t = await r.text(); ahora = JSON.parse(t); c?.put('noticias.json', new Response(t)); return ahora; } catch { const g = await c?.match('noticias.json'); return ahora ?? (g ? g.json() : null); }
 }
 export const cuando = (f) => { const h = (Date.now() - new Date(f)) / 36e5; return h < 1 ? 'recién' : h < 24 ? `hace ${Math.floor(h)} h` : h < 48 ? 'ayer' : new Date(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }); };

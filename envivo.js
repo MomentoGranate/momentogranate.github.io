@@ -3,7 +3,7 @@
 import { el, miles, dia, quieto } from './util.js';
 import { D } from './datos.js';
 import { traerAhora } from './extras.js';
-import { YOUTUBE } from './claves.js';
+import { YOUTUBE, CUENTAS } from './claves.js';
 
 const CANAL = 'UCUtMxevjOKrHWaWqk7bj_Aw', vivo = { t: null, v: {} };
 const seguidos = new Set();
@@ -18,8 +18,14 @@ export const cuentaAtras = (f, h) => { const hasta = Date.parse(`${f}T${h || '00
 // ---------- YouTube ----------
 // clave: 'subs', 'vistas', 'videos' o el id de un video
 // YouTube publica los suscriptores redondeados para abajo a tres cifras. Si se cargó el número exacto de Studio y sigue en ese escalón, se muestra el exacto.
+// Con YouTube Studio abierto en una compu del equipo, el exacto llega solo (contador.js): mientras es reciente, manda.
+const exacto = { n: null, t: 0, pedir: 0 };
 const canal = () => D.redes.find((r) => r[0] === 'Momento Granate' && r[2] === 'YouTube');
-const afinar = (n) => { const x = canal()?.[7], paso = 10 ** Math.max(0, String(n).length - 3); return x && Math.floor(x / paso) * paso === n ? x : n; };
+const afinar = (n) => { if (exacto.n && Date.now() - exacto.t < 9e5) return exacto.n; const paso = 10 ** Math.max(0, String(n).length - 3); return [exacto.n, canal()?.[7]].find((x) => x && Math.floor(x / paso) * paso === n) ?? n; };
+async function buscarExacto() { // una lectura por minuto si está llegando y cada diez si no, y solo con el contador a la vista
+  if (document.hidden || !CUENTAS.proyecto || Date.now() < exacto.pedir || !document.querySelector('[data-vivo="subs"]')) return; exacto.pedir = Date.now() + 6e5;
+  try { const r = await fetch(`${CUENTAS.base || 'https://firestore.googleapis.com'}/v1/projects/${CUENTAS.proyecto}/databases/(default)/documents/vivo/canal`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return; const f = (await r.json()).fields; Object.assign(exacto, { n: +f.subs.integerValue || null, t: Date.parse(f.t.timestampValue) }); if (Date.now() - exacto.t < 9e5) exacto.pedir = Date.now() + 55e3; repintar(); } catch { /* sin señal: queda el de siempre */ }
+}
 const valor = (k) => { const v = vivo[k] ?? vivo.v[k]; return k === 'subs' && v ? afinar(v) : v; };
 export const numeroVivo = (k, base, f = miles) => { const n = el('b', { 'data-vivo': k }); n.f = f; n.n = valor(k) ?? base; n.textContent = f(n.n); return n; };
 const contar = (n, a) => { const de = n.n; if (a === undefined || a === de) return; n.n = a; if (quieto() || document.hidden) { n.textContent = n.f(a); return; } const t0 = performance.now(), paso = (t) => { if (n.n !== a) return; const x = Math.min(1, (t - t0) / 900); n.textContent = n.f(Math.round(de + (a - de) * (1 - (1 - x) ** 3))); if (x < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
@@ -41,6 +47,6 @@ async function buscar() {
 }
 export function arrancar() {
   setInterval(() => { if (!document.hidden) for (const n of document.querySelectorAll('[data-hasta]')) pintarReloj(n); }, 1000);
-  buscar(); setInterval(buscar, YOUTUBE ? 30000 : 60000);
+  buscar(); setInterval(buscar, YOUTUBE ? 30000 : 60000); setTimeout(buscarExacto, 1500); setInterval(buscarExacto, 10000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
 }

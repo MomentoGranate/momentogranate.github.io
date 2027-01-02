@@ -59,7 +59,8 @@ export function torneos27(raiz, tab) {
   const TABS = [['tabla', 'Tabla 2027'], ['a26', '2026: Zonas A y B'], ['fechas', 'Fechas'], ['promedios', 'Promedios'], ['playoffs', 'Playoffs'], ['copa', 'Copa Argentina'], ['sudamericana', 'Sudamericana']];
   if (tab && vistasT[tab]) estado('t27tab', { tab }).tab = tab;
   const todo = () => poner(raiz, cab('Torneos', 'Lo que se juega en 2027 y cómo terminó 2026'), pestanas('t27tab', TABS, (v) => vistasT[v]()), el('div', { class: 'acciones' }, enlace('#proximo', 'Partidos de Lanús y previas', 'boton claro')));
-  todo(); traerAhora().then((o) => { const r = o?.resultados ?? {}; if (Object.keys(r).length !== Object.keys(online).length) { online = r; if (raiz.isConnected) todo(); } });
+  const nuevos = (otraVez) => traerAhora(otraVez).then((o) => { const r = o?.resultados ?? {}; if (JSON.stringify(r) !== JSON.stringify(online)) { online = r; if (raiz.isConnected) todo(); } });
+  todo(); nuevos(); const reloj = setInterval(() => { if (!raiz.isConnected) clearInterval(reloj); else if (!document.hidden) nuevos(true); }, 9e4); // la tabla abierta se pone al día sola
 }
 
 // ---------- Copa Argentina: el cuadro completo. Tocar un equipo lo hace pasar de ronda (queda guardado en el dispositivo). ----------
