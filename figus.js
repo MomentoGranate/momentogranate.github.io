@@ -3,7 +3,7 @@ import { D, C } from './datos.js';
 import { perfil, graba, figus, grabaFigus } from './premios.js';
 import { leer, guardar, semilla } from './mesa.js';
 
-export const POR_PAGINA = 9;
+export const POR_PAGINA = 6;
 // Una camiseta titular por época. Para sumar una, agregar su id al final: las demás conservan su número.
 const CAMISETAS = ['1915-1919', '1922-1927', '1929-1930', '1934', '1935-1950', '1951', '1954-1955', '1959-1964', '1965-1970-2', '1976-1977', '1980', '1984', '1988', '1991-1992', '1996', '1999', '2001-2002', '2005', '2007', '2010-2011', '2013', '2016', '2017-2018', '2021', '2023', '2025', '2027'].map((a) => `titular-jugador-${a}`);
 const COPA = [[/Apertura|Transici|Campeonato|Primera Divisi/, 'el campeonato'], [/Copa Sudamericana/, 'la Copa Sudamericana']];
@@ -69,11 +69,11 @@ export function abrir(dorado) {
   const l = reparte(f, dorado).sort((a, b) => a.r - b.r).map((x) => { const nueva = !f[x.id]; f[x.id] = (f[x.id] ?? 0) + 1; if (nueva) m.sin.push(x.id); return [x, nueva]; });
   if (dorado) m.dor--; else { p.sobres--; graba(p); } grabaFigus(f); recuerda(m); return l;
 }
-// Pega y devuelve los premios: cada página llena da un sobre; cada capítulo o colección completa, un sobre dorado.
+// Pega y devuelve los premios: cada dos páginas llenas dan un sobre; cada capítulo o colección completa, un sobre dorado.
 export function pegar(ids) { const m = memoria(), s = new Set(ids); m.sin = m.sin.filter((id) => !s.has(id)); recuerda(m); return premia(); }
 export function premia() {
-  const { m, pegada } = mio(), L = libro(), p = perfil(), r = [], va = (k, l, n, dorado) => { if (m.pre.includes(k) || !l.every(pegada)) return; m.pre.push(k); if (dorado) m.dor++; else p.sobres++; r.push({ n, dorado }); };
-  for (const q of L.pags) va(`p-${q.id}`, q.l, `Página ${q.n}`, false); for (const q of L.caps) va(`c-${q.c}`, q.l, q.n, true); for (const q of L.cols) va(`x-${q.id}`, q.l, q.n, true);
+  const { m, pegada } = mio(), L = libro(), p = perfil(), r = [], va = (k, l, n, dorado) => { if (m.pre.includes(k) || !l.every(pegada)) return; m.pre.push(k); const par = !dorado && m.pre.filter((x) => x.startsWith('h-')).length % 2; if (dorado) m.dor++; else if (!par) p.sobres++; r.push({ n, dorado, sin: !!par }); };
+  for (const q of L.pags) va(`h-${q.id}`, q.l, `la página ${q.n}`, false); for (const q of L.caps) va(`c-${q.c}`, q.l, q.n, true); for (const q of L.cols) va(`x-${q.id}`, q.l, q.n, true);
   if (r.length) { graba(p); recuerda(m); } return r;
 }
 

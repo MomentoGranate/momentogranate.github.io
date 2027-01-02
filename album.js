@@ -1,44 +1,64 @@
 // El álbum de figuritas: las pantallas. Las cuentas están en figus.js.
 import { el, poner, miles, plural, dec, papelitos, quieto, apellido } from './util.js';
-import { C, P, primeros, balance, etapa } from './datos.js';
+import { D, C, P, primeros, balance, etapa } from './datos.js';
 import { enlace, estado } from './vistas.js';
-import { hoyISO, cifrasDe, compartirBoton } from './extras.js';
+import { hoyISO, compartirBoton } from './extras.js';
 import { portadaJuego } from './mesa.js';
-import { perfil, son, botonSonido, logro, barraXP } from './premios.js';
+import { perfil, graba, son, botonSonido, logro, barraXP } from './premios.js';
 import { insignia } from './arte.js';
 import { copaDe } from './trofeos.js';
 import { placa } from './compartir.js';
 import { CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
 import { SITIO_WEB } from './enlaces.js';
+import { libroAbierto, abreTapa } from './libro.js';
+import { pieDe, principal } from './posiciones.js';
+import { ANUNCIANTES, grande as avisoGrande } from './anuncios.js';
+import { suceso } from './visitas.js';
 import { libro, mio, memoria, recuerda, abrir, pegar, premia, repetidas, canjear, pedir, regalar, leeRegalo, recibir, listas, numeros, CANJE, PEDIDO } from './figus.js';
 
 const boton = (t, fn, clase = 'boton', mas = {}) => el('button', { type: 'button', class: clase, onclick: fn, ...mas }, t);
 const TIPO = ['', 'Brillante', 'Dorada'], ancho = matchMedia('(min-width: 900px)');
 // ---------- La figurita ----------
 const foto = (x, ya) => (x.k === 'copa' ? [el('img', { src: x.src, alt: '', loading: ya ? 'eager' : 'lazy' }), copaDe(x.copa)] : el('img', { src: x.src ?? `medios/j/${x.x.id}.webp`, alt: '', loading: ya ? 'eager' : 'lazy', class: x.k === 'j' ? (CARA_MUY_BAJA.has(x.id) ? 'muy' : CARA_BAJA.has(x.id) ? 'baja' : '') : '' }));
-const atras = (x) => {
-  const fila = (n, t) => el('span', {}, el('b', {}, typeof n === 'number' ? miles(n) : n), t);
-  if (x.k === 'j') { const j = x.x; return [el('small', {}, [j.puesto || j.pos, etapa(j)].filter(Boolean).join(', ')), cifrasDe(j).map(([n, t]) => fila(n, t))]; }
-  if (x.k === 'dt') { const b = balance(x.x.ps.filter((p) => p.T.oficial)); return [el('small', {}, 'Técnico'), fila(b.pj, 'partidos'), fila(b.g, 'ganados'), fila(b.e, 'empatados'), fila(b.p, 'perdidos')]; }
-  if (x.k === 'copa') { const b = balance(P.filter((p) => p.T === x.x)); return [el('small', {}, x.chica), b.pj > 0 && [fila(b.pj, 'partidos'), fila(b.g, 'ganados'), fila(b.gf, 'goles')]]; }
-  return [el('small', {}, x.chica), fila(x.grande, x.k === 'esc' ? 'escudo' : 'camiseta')];
-};
+// Lo que dice cada figurita: l, el renglón debajo del nombre; c, los tres números; f, la ficha de atrás. Solo con datos de la base: lo que no está, no sale.
+const fecha = (f) => f?.split('-').reverse().join('/'), hechas = new Map();
+function datos(x) {
+  if (hechas.has(x.id)) return hechas.get(x.id); let r;
+  if (x.k === 'j') {
+    const j = x.x, t = j.t, tit = D.T.filter((q) => q.titulo && j.of.some((f) => D.T[f[0]] === q && f[C.pj + 1]));
+    const tercero = tit.length ? [tit.length, tit.length === 1 ? 'título' : 'títulos'] : t[C.a] ? [t[C.a], t[C.a] === 1 ? 'asistencia' : 'asistencias'] : [t[C.gan], t[C.gan] === 1 ? 'triunfo' : 'triunfos'];
+    r = { l: j.puesto || j.pos || '', c: [[t[C.pj], t[C.pj] === 1 ? 'partido' : 'partidos'], j.arquero ? [t[C.vi], t[C.vi] === 1 ? 'valla inv.' : 'vallas inv.'] : [t[C.g], t[C.g] === 1 ? 'gol' : 'goles'], tercero],
+      f: [['En Lanús', etapa(j)], ['Nació', [fecha(j.nac), j.lugar?.split(',')[0]].filter(Boolean).join(', ')], ['Puesto', [principal(j) || j.puesto || j.pos, pieDe(j).toLowerCase()].filter(Boolean).join(', ')], ['Títulos', tit.length > 2 ? `${tit.length}, entre ${Math.min(...tit.map((q) => q.anio))} y ${Math.max(...tit.map((q) => q.anio))}` : tit.map((q) => `${q.n.replace(/^(Torneo|Campeonato)( de)? /, '')} ${q.anio}`).join(', ')]] };
+  } else if (x.k === 'dt') {
+    const ps = x.x.ps.filter((p) => p.T?.oficial).sort((a, b) => (a.f < b.f ? -1 : 1)), b = balance(ps), an = [...new Set(ps.map((p) => +p.f.slice(0, 4)))], tit = D.T.filter((q) => q.titulo && ps.some((p) => p.T === q));
+    r = { l: 'Técnico', c: [[b.pj, 'partidos'], [b.g, 'ganados'], [b.e, 'empatados']], f: [['Años', an[0] === an.at(-1) ? an[0] : `${an[0]} a ${an.at(-1)}`], ['Títulos', tit.length && `${tit.slice(0, 3).map((q) => `${q.n.replace(/^(Torneo|Campeonato)( de)? /, '')} ${q.anio}`).join(', ')}`]] };
+  } else if (x.k === 'copa') {
+    const ps = P.filter((p) => p.T === x.x), b = balance(ps), i = D.T.indexOf(x.x), gol = D.J.map((j) => [j, j.of.find((f) => f[0] === i)?.[C.g + 1] ?? 0]).sort((a, c) => c[1] - a[1])[0], dt = [...new Set(ps.map((p) => p.DT?.n).filter(Boolean))];
+    r = { l: x.x.titulo === 'ascenso' ? 'Ascenso' : 'Campeón', c: b.pj ? [[b.pj, 'partidos'], [b.g, 'ganados'], [b.gf, 'goles']] : [], f: [['Técnico', dt.length < 3 && dt.join(' y ')], ['Goleador', gol?.[1] > 0 && `${gol[0].n}, ${gol[1]}`], ['Goles', b.pj > 0 && `${b.gf} a favor, ${b.gc} en contra`]] };
+  } else if (x.k === 'cam') {
+    const c = x.x, n = D.C.find((q) => q.id === c[0])?.ps?.filter((p) => p.T?.oficial).length ?? 0, m = c[5] && c[5] !== 'Sin marca' ? c[5] : '';
+    r = { l: 'Titular', c: [], f: [['Años', c[1] === c[2] ? c[1] : `${c[1]} a ${c[2]}`], ['Marca', m], ['Partidos', n > 0 && `${miles(n)}, según el Museo`]] };
+  } else { const a = +x.grande, sig = D.escudos.find((y) => y > a); r = { l: a ? `Desde ${a}` : 'El que usa hoy', c: [], f: [['Año', a || 'Actual'], ['El siguiente', sig]] }; }
+  r.f = r.f.filter(([, v]) => v || v === 0); hechas.set(x.id, r); return r;
+}
+const escudoDe = (x) => { const a = x.k === 'j' ? x.x.anios[Math.floor(x.x.anios.length / 2)] : x.k === 'dt' ? +x.x.ps.at(-1).f.slice(0, 4) : 0, e = D.escudos.filter((y) => y <= a).at(-1) ?? D.escudos[0]; return a ? `medios/lanus/${x.k === 'j' && x.x.pl?.sit === 'plantel' ? 'actual' : e}.webp` : null; };
 // op: { tapada, ya (carga la foto enseguida), toca } — toca: qué hacer al tocarla; si no, se da vuelta.
 export function figurita(x, { tapada, ya, toca } = {}) {
+  const q = datos(x), esc = escudoDe(x);
   const ap = x.grande ?? apellido(x.n, primeros()), nom = x.grande ? x.chica : x.n.slice(0, Math.max(0, x.n.lastIndexOf(ap))).trim() || (x.k === 'dt' ? 'Técnico' : x.x.pos);
   const c = el('button', { type: 'button', class: `ab-f k-${x.k} r-${x.r} ${x.x?.foto === 2 ? 'recorte' : ''} ${tapada ? 'tapada' : ''}`, 'aria-label': tapada ? 'Figurita boca abajo' : x.n, onclick: () => (toca ? toca(c) : vuelta()) },
-    el('span', { class: 'ab-a' }, el('span', { class: 'ab-foto' }, foto(x, ya)), el('span', { class: 'ab-n' }, el('small', {}, nom), el('b', {}, ap))),
-    el('span', { class: 'ab-b' }, tapada ? el('img', { src: 'logo-chico.webp', alt: '' }) : [el('b', {}, x.n), atras(x)]));
+    el('span', { class: 'ab-a' }, el('span', { class: 'ab-foto' }, foto(x, ya)), el('span', { class: 'ab-placa' }, esc && el('span', { class: 'ab-esc' }, el('img', { src: esc, alt: '', loading: ya ? 'eager' : 'lazy' })), el('small', {}, nom), el('b', { class: String(ap).length > 10 ? 'largo-n' : '' }, ap), el('span', { class: 'ab-l' }, q.c.length ? q.c.slice(0, 2).map(([n, t]) => el('span', {}, el('b', {}, miles(n)), ` ${t}`)) : q.l))),
+    el('span', { class: 'ab-b' }, tapada ? el('img', { src: 'logo-chico.webp', alt: '' }) : [el('img', { class: 'ab-marca', src: esc ?? 'medios/lanus/actual.webp', alt: '', loading: 'lazy' }), el('b', {}, x.n), el('span', { class: `ab-datos ${q.f.reduce((s, [, v]) => s + String(v).length, 0) > 95 ? 'muchos' : ''}` }, q.f.map(([k, v]) => el('span', {}, el('small', {}, k), el('b', {}, v))))]));
   const vuelta = () => { son('toque'); c.classList.toggle('vuelta'); }; c.vuelta = vuelta;
   c.destapa = () => { if (!c.classList.contains('tapada')) return; c.classList.remove('tapada'); c.setAttribute('aria-label', x.n); son(x.r ? 'brilla' : 'da'); }; return c;
 }
 const manda = async (texto, b) => { try { if (navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); b.textContent = 'Copiado. Pegalo en el chat'; } return true; } catch (err) { if (err.name !== 'AbortError') b.textContent = 'No se pudo. Probá de nuevo'; return false; } };
-function avisa(l) { if (!l.length) return; papelitos(); son('gana'); const d = l.filter((x) => x.dorado), c = el('div', { class: 'ab-aviso', role: 'status' }, insignia(d.length ? 'copa' : 'sobre'), el('div', {}, el('b', {}, l.length > 1 ? `Completaste ${l.length} cosas` : `Completaste ${l[0].n}`), `Ganaste ${[d.length && plural(d.length, 'sobre dorado', 'sobres dorados'), l.length - d.length && plural(l.length - d.length, 'sobre', 'sobres')].filter(Boolean).join(' y ')}.`)); document.querySelector('.ab-aviso')?.remove(); document.body.append(c); setTimeout(() => c.remove(), 4600); }
+function avisa(l) { if (!l.length) return; papelitos(); son('gana'); const d = l.filter((x) => x.dorado), s = l.filter((x) => !x.dorado && !x.sin).length, c = el('div', { class: 'ab-aviso', role: 'status' }, insignia(d.length ? 'copa' : 'sobre'), el('div', {}, el('b', {}, l.length > 1 ? `Completaste ${l.length} cosas` : `Completaste ${l[0].n}`), d.length + s ? `Ganaste ${[d.length && plural(d.length, 'sobre dorado', 'sobres dorados'), s && plural(s, 'sobre', 'sobres')].filter(Boolean).join(' y ')}.` : 'Con otra página llena ganás un sobre.')); document.querySelector('.ab-aviso')?.remove(); document.body.append(c); setTimeout(() => c.remove(), 4600); }
 const mira = () => { const { f, pegada } = mio(), L = libro(), n = L.todas.filter((x) => f[x.id]).length; logro('album', { n, parte: L.todas.filter(pegada).length / L.todas.length, paginas: L.pags.filter((q) => q.l.every(pegada)).length, capitulos: L.caps.filter((q) => q.l.every(pegada)).length, brillantes: L.todas.filter((x) => x.r && f[x.id]).length, doradas: L.todas.filter((x) => x.r === 2 && f[x.id]).length }, hoyISO()); };
 
 export function album(raiz, id) {
-  const L = libro(), e = estado('album3', { v: 'album', pag: null, lado: '' }), caja = el('div', { class: 'juego j-album' }); let sobre = null, regalo = id ? leeRegalo(id) ?? 'roto' : null;
-  const arriba = () => document.querySelector('.j-album')?.scrollIntoView({ block: 'start' }), ve = (v, pag = null) => { e.v = v; e.pag = pag; e.lado = ''; sobre = null; pintar(); };
+  const L = libro(), e = estado('album3', { v: 'album', pag: null }), caja = el('div', { class: 'juego j-album' }); let sobre = null, regalo = id ? leeRegalo(id) ?? 'roto' : null;
+  const arriba = () => document.querySelector('.j-album')?.scrollIntoView({ block: 'start' }), ve = (v, pag = null) => { e.v = v; e.pag = pag; sobre = null; pintar(); };
 
   // ---------- Abrir un sobre ----------
   const rasga = (dorado) => { const l = abrir(dorado); if (!l) return; sobre = { l, i: 0, paso: 'cerrado', dorado }; pintar(); arriba(); mira(); };
@@ -57,11 +77,11 @@ export function album(raiz, id) {
     }
     const { m } = mio(), S = perfil().sobres; poner(c, el('div', { class: 'ab-cinco' }, sobre.l.map(([x, nueva], i) => el('div', { estilo: { '--i': i } }, figurita(x, { ya: true }), el('small', { class: nueva ? 'nueva' : '' }, nueva ? 'Nueva' : 'Repetida')))),
       el('p', { class: 'consigna' }, nuevas ? `${plural(nuevas, 'nueva', 'nuevas')} para pegar` : 'Todas repetidas. Te sirven para cambiar'),
-      el('div', { class: 'acciones centrado' }, m.sin.length > 0 && boton('Ir a pegarlas', aPegar, 'boton blanco'), S > 0 && boton(`Abrir otro (${S})`, () => rasga(false), m.sin.length ? 'ab-claro' : 'boton blanco'), m.dor > 0 && boton(`Abrir un dorado (${m.dor})`, () => rasga(true), 'ab-claro'), boton('Volver al álbum', () => ve('album'), 'ab-claro'))); return c;
+      el('div', { class: 'acciones centrado' }, m.sin.length > 0 && boton('Ir a pegarlas', aPegar, 'boton blanco'), S === 0 && faltanAvisos().length > 0 && boton('Otro sobre por ver un aviso', mirar, 'ab-claro'), S > 0 && boton(`Abrir otro (${S})`, () => rasga(false), m.sin.length ? 'ab-claro' : 'boton blanco'), m.dor > 0 && boton(`Abrir un dorado (${m.dor})`, () => rasga(true), 'ab-claro'), boton('Volver al álbum', () => ve('album'), 'ab-claro'))); return c;
   };
 
   // ---------- Pegar ----------
-  const aPegar = () => { const { m } = mio(), q = m.sin.map((k) => L.por.get(k).pag).sort((a, b) => a - b); if (!q.length) return ve('album'); ve('album', q.find((p) => p >= (e.pag ?? 0)) ?? q[0]); arriba(); };
+  const aPegar = () => { const { m } = mio(), q = m.sin.map((k) => L.por.get(k).pag).sort((a, b) => a - b); if (!q.length) return ve('album'); const n = q.find((p) => p >= (e.pag ?? 0)) ?? q[0]; if (e.v === 'album' && e.pag !== null && !sobre && abiertoYa?.caja.isConnected && Math.abs(n - e.pag) > 1) return abiertoYa.ir(n); ve('album', n); arriba(); };
   const pega = (x, hueco) => { const premios = pegar([x.id]), f = figurita(x, { ya: true, toca: () => detalle(x) }); f.classList.add('recien'); hueco.replaceWith(f); son('da'); f.focus({ preventScroll: true }); avisa(premios); mira(); poner(document.querySelector('.ab-pie-p'), pieP()); document.querySelectorAll('.ab-hoja').forEach((h) => h.pone?.()); };
   const pegaTodas = () => { const { m } = mio(); avisa(pegar(m.sin)); son('linea'); mira(); pintar(); };
 
@@ -79,30 +99,43 @@ export function album(raiz, id) {
   // ---------- El libro ----------
   const pieP = () => { const { m } = mio(), q = m.sin.length, otra = q && m.sin.some((k) => { const p = L.por.get(k).pag; return p < e.pag || p > e.pag + (ancho.matches ? 1 : 0); }); return q ? [el('p', {}, `Te ${q === 1 ? 'queda una' : `quedan ${q}`} para pegar`), el('div', { class: 'acciones centrado' }, otra && boton('Ir a la próxima', aPegar), q > 1 && boton('Pegar todas juntas', pegaTodas, 'boton claro'))] : []; };
   const hoja = (q) => {
-    const h = el('section', { class: `ab-hoja cap-${q.cap.c}`, 'aria-label': `Página ${q.n}` }), cuenta = el('span'), barra = el('div');
+    const h = el('section', { class: `ab-hoja cap-${q.cap.c}`, 'aria-label': `Página ${q.n}`, 'data-marca': MARCA[q.cap.c] ?? `${+q.cap.c < 30 ? '20' : '19'}${q.cap.c}` }), cuenta = el('span'), barra = el('div');
     h.pone = () => { const { pegada } = mio(), n = q.l.filter(pegada).length; cuenta.textContent = n === q.l.length ? 'Completa' : `${n} de ${q.l.length}`; h.classList.toggle('llena', n === q.l.length); poner(barra, barraXP(n / q.l.length, n / q.l.length)); }; const { f, sin } = mio();
     poner(h, el('header', {}, el('div', {}, el('h2', { class: 'tit' }, q.cap.n), el('p', {}, q.cap.s)), cuenta), barra, el('div', { class: 'ab-nueve' }, q.l.map((x) => {
-      if (!f[x.id]) return el('button', { type: 'button', class: `ab-hueco r-${x.r}`, 'aria-label': `Te falta ${x.n}`, onclick: () => { son('toque'); detalle(x); } }, el('b', {}, x.num), el('span', {}, x.n));
+      if (!f[x.id]) return el('button', { type: 'button', class: `ab-hueco r-${x.r}`, 'aria-label': `Te falta ${x.n}`, onclick: () => { son('toque'); detalle(x); } }, el('b', {}, x.num), el('span', {}, x.n), el('small', {}, datos(x).l));
       if (sin.has(x.id)) { const c = el('button', { type: 'button', class: 'ab-hueco pega', 'aria-label': `Pegar a ${x.n}`, onclick: () => pega(x, c) }, el('b', {}, 'Pegar'), el('span', {}, x.n)); return c; }
-      const c = figurita(x, { toca: () => { son('toque'); detalle(x); } }); return f[x.id] > 1 ? el('div', { class: 'ab-con' }, c, el('small', {}, `x${f[x.id]}`)) : c;
+      const c = figurita(x, { ya: true, toca: () => { son('toque'); detalle(x); } }); return f[x.id] > 1 ? el('div', { class: 'ab-con' }, c, el('small', {}, `x${f[x.id]}`)) : c;
     })), el('footer', {}, q.n)); h.pone(); return h;
   };
-  const pasa = (d) => { const paso = ancho.matches ? 2 : 1, n = Math.max(0, Math.min(L.pags.length - 1, e.pag + d * paso)); if (n === e.pag) return; e.pag = n; e.lado = d > 0 ? 'va' : 'vuelve'; son('toque'); pintar(); };
+  const MARCA = { ESC: '1915', COP: 'Campeón', CAM: 'Granate', DT: 'DT', PLA: '2027', ANT: '1915' };
   const abierto = () => {
-    if (ancho.matches) e.pag -= e.pag % 2; const l = L.pags.slice(e.pag, e.pag + (ancho.matches ? 2 : 1)), c = el('div', { class: `ab-libro ${e.lado}`, tabindex: 0, role: 'group', 'aria-label': 'Álbum abierto. Con las flechas se pasan las páginas.' }, l.map(hoja)); const m = memoria(); m.ult = e.pag; recuerda(m); let t0 = null;
-    c.addEventListener('touchstart', (ev) => { t0 = [ev.touches[0].clientX, ev.touches[0].clientY]; }, { passive: true }); c.addEventListener('touchend', (ev) => { if (!t0) return; const x = ev.changedTouches[0].clientX - t0[0], y = ev.changedTouches[0].clientY - t0[1]; t0 = null; if (Math.abs(x) > 55 && Math.abs(y) < Math.abs(x) * 0.6) pasa(x < 0 ? 1 : -1); }); c.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight') pasa(1); else if (ev.key === 'ArrowLeft') pasa(-1); });
-    const sel = el('select', { 'aria-label': 'Ir a un capítulo', onchange: (ev) => { e.lado = ''; e.pag = L.caps[+ev.target.value].desde; pintar(); } }, L.caps.map((q, i) => el('option', { value: i, selected: q === l[0].cap }, q.n)));
-    return [el('div', { class: 'ab-nav' }, boton('Índice', () => ve('album'), 'ab-indice'), sel), c, el('div', { class: 'ab-pasa' }, boton('Anterior', () => pasa(-1), 'boton claro', { disabled: e.pag === 0 }), el('span', {}, `${l[0].n} de ${L.pags.length}`), boton('Siguiente', () => pasa(1), 'boton claro', { disabled: e.pag + l.length >= L.pags.length })), el('div', { class: 'ab-pie-p' }, pieP())];
+    const dos = ancho.matches; if (dos) e.pag -= e.pag % 2; const nav = el('select', { 'aria-label': 'Ir a un capítulo', onchange: (ev) => b.ir(L.caps[+ev.target.value].desde) }, L.caps.map((q, i) => el('option', { value: i }, q.n))), antes = boton('Anterior', () => b.pasa(-1), 'boton claro'), luego = boton('Siguiente', () => b.pasa(1), 'boton claro'), cuenta = el('span', { role: 'status' }), pie = el('div', { class: 'ab-pie-p' });
+    // Lo que rodea al libro sigue a la página, y se bajan antes las fotos de las hojas vecinas
+    const alPasar = (n) => { e.pag = n; const m = memoria(); m.ult = n; recuerda(m); nav.value = L.caps.indexOf(L.pags[n].cap); antes.disabled = n === 0; luego.disabled = n + (dos ? 2 : 1) >= L.pags.length; cuenta.textContent = `${dos && L.pags[n + 1] ? `${n + 1} y ${n + 2}` : n + 1} de ${L.pags.length}`; poner(pie, pieP()); const { f } = mio(); for (const q of [n - 2, n - 1, n + 1, n + 2, n + 3]) for (const x of L.pags[q]?.l ?? []) if (f[x.id] && x.k === 'j') new Image().src = `medios/j/${x.id}.webp`; };
+    const b = libroAbierto({ dos, total: L.pags.length, pag: e.pag, hoja: (i) => hoja(L.pags[i]), alPasar, suena: son }); abiertoYa = b; alPasar(e.pag);
+    return [el('div', { class: 'ab-nav' }, boton('Cerrar', () => ve('album'), 'ab-indice'), nav), b.caja, el('div', { class: 'ab-pasa' }, antes, cuenta, luego), pie];
+  };
+  let abiertoYa = null;
+
+  // ---------- Un sobre por mirar un aviso ----------
+  // Uno por anunciante y por día. Cuenta solo mientras se está viendo; si se cierra antes, no hay sobre.
+  const SEG = 8, faltanAvisos = () => { const a = memoria().avi; return ANUNCIANTES.filter((x) => a?.d !== hoyISO() || !a.l.includes(x.id)); };
+  const mirar = () => {
+    const a = faltanAvisos()[0]; if (!a) return; let t = 0, ult = null, listo = false; const d = el('dialog', { class: 'ab-pub', 'aria-label': `Publicidad de ${a.n}` }), barra = el('i'), dice = el('p', { role: 'status' }, `Tu sobre, en ${SEG} segundos`), b = boton('Abrir mi sobre', () => { d.close(); rasga(false); }, 'boton blanco', { disabled: true }), x = boton('Cerrar sin sobre', () => d.close(), 'ab-claro');
+    const gana = () => { listo = true; const p = perfil(); p.sobres++; graba(p); const m = memoria(), h = hoyISO(); m.avi = { d: h, l: [...(m.avi?.d === h ? m.avi.l : []), a.id] }; recuerda(m); suceso(`aviso-visto-${a.id}`, `Aviso visto entero: ${a.n}`); b.disabled = false; x.textContent = 'Guardarlo para después'; dice.textContent = 'Listo, el sobre es tuyo'; son('sobre'); b.focus(); };
+    const tic = () => { if (!d.open || listo) return; const h = performance.now(); if (ult !== null && !document.hidden) t += Math.min(400, h - ult); ult = h; barra.style.transform = `scaleX(${Math.min(1, t / (SEG * 1000))})`; const q = Math.ceil(SEG - t / 1000); if (q <= 0) return gana(); const s = `Tu sobre, en ${q} ${q === 1 ? 'segundo' : 'segundos'}`; if (dice.textContent !== s) dice.textContent = s; setTimeout(tic, 100); };
+    poner(d, el('small', {}, 'Publicidad'), avisoGrande(a), el('div', { class: 'ab-pub-b' }, barra), dice, el('div', { class: 'acciones centrado' }, b, x)); d.addEventListener('close', () => { d.remove(); if (!sobre) pintar(); }); document.body.append(d); d.showModal(); tic();
   };
   const tapa = () => {
-    const { f, m, pegada } = mio(), n = L.todas.filter(pegada).length, S = perfil().sobres, pc = n === L.todas.length ? 100 : Math.min(99, Math.floor((1000 * n) / L.todas.length) / 10), llenas = L.pags.filter((q) => q.l.every(pegada)).length;
+    const { f, m, pegada } = mio(), n = L.todas.filter(pegada).length, S = perfil().sobres, quedan = faltanAvisos().length, pc = n === L.todas.length ? 100 : Math.min(99, Math.floor((1000 * n) / L.todas.length) / 10), llenas = L.pags.filter((q) => q.l.every(pegada)).length;
     return [el('div', { class: 'ab-mesa' },
-      el('button', { type: 'button', class: 'ab-tapa', onclick: () => { son('toque'); ve('album', Math.min(m.ult, L.pags.length - 1)); arriba(); } }, el('img', { src: 'medios/lanus/actual.webp', alt: '' }), el('b', {}, 'Tu álbum'), el('span', { class: 'ab-pc' }, `${dec(pc < 10 ? pc : Math.floor(pc), pc > 0 && pc < 10 ? 1 : 0)}%`), el('span', {}, `${miles(n)} de ${miles(L.todas.length)} pegadas`), el('span', { class: 'ab-abrir' }, 'Abrir el álbum')),
+      el('div', { class: 'ab-cerrado' }, el('button', { type: 'button', class: 'ab-tapa', onclick: async (ev) => { const b = ev.currentTarget; if (b.disabled) return; b.disabled = true; son('pagina'); const u = Math.min(m.ult, L.pags.length - 1); await abreTapa(b, hoja(L.pags[u])); if (!caja.isConnected || e.v !== 'album' || sobre) return; ve('album', u); arriba(); } }, el('span', { class: 'ab-orla', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(() => el('i'))), el('img', { src: 'medios/lanus/actual.webp', alt: '' }), el('b', {}, 'Álbum', el('br'), 'granate'), el('span', { class: 'ab-lema' }, 'Jugadores, técnicos, camisetas y copas'), el('span', { class: 'ab-pc' }, `${dec(pc < 10 ? pc : Math.floor(pc), pc > 0 && pc < 10 ? 1 : 0)}%`), el('span', {}, `${miles(n)} de ${miles(L.todas.length)} pegadas`), el('span', { class: 'ab-abrir' }, 'Abrir el álbum'))),
       el('div', { class: 'ab-lado' },
         m.sin.length > 0 && el('div', { class: 'ab-tarea' }, el('p', {}, el('b', {}, m.sin.length), m.sin.length === 1 ? 'figurita para pegar' : 'figuritas para pegar'), boton('Ir a pegar', aPegar)),
         el('div', { class: 'ab-tarea' }, el('p', {}, el('b', {}, S), S === 1 ? 'sobre' : 'sobres'), S ? boton('Abrir uno', () => rasga(false)) : enlace('#juegos', 'Ganá sobres jugando', 'boton')),
+        quedan > 0 && el('div', { class: 'ab-tarea' }, el('p', {}, el('b', {}, quedan), quedan === 1 ? 'sobre más por ver un aviso' : 'sobres más por ver un aviso'), boton('Ver uno', mirar, 'boton claro')),
         m.dor > 0 && el('div', { class: 'ab-tarea oro' }, el('p', {}, el('b', {}, m.dor), m.dor === 1 ? 'sobre dorado' : 'sobres dorados'), boton('Abrir', () => rasga(true))),
-        el('p', { class: 'chica' }, `Cada juego del día te da un sobre. Cada página llena, otro. Un capítulo o una colección completa, un sobre dorado.${llenas ? ` Ya llenaste ${plural(llenas, 'página', 'páginas')}.` : ''}`),
+        el('p', { class: 'chica' }, `Cada juego del día te da un sobre. Cada dos páginas llenas, otro. Un capítulo o una colección completa, un sobre dorado.${llenas ? ` Ya llenaste ${plural(llenas, 'página', 'páginas')}.` : ''}`),
         n > 0 && compartirBoton('Compartir mi álbum', placa('figuritas', { pc: `${dec(pc < 10 ? pc : Math.floor(pc), pc < 10 ? 1 : 0)}%`, sub: `${miles(n)} de ${miles(L.todas.length)} figuritas`, l: L.todas.filter((x) => pegada(x) && x.k === 'j').sort((a, b) => b.r - a.r || b.x.t[C.pj] - a.x.t[C.pj]).slice(0, 9) }), 'mi-album-granate', {}))),
       el('ol', { class: 'ab-caps' }, L.caps.map((q) => { const t = q.l.filter(pegada).length, p = q.l.filter((x) => f[x.id] && !pegada(x)).length, v = q.l.filter((x) => pegada(x)).slice(-3); return el('li', {}, el('button', { type: 'button', class: t === q.l.length ? 'llena' : '', onclick: () => { son('toque'); ve('album', q.desde); arriba(); } }, el('span', { class: `ab-tres k-${q.l[0].k}`, 'aria-hidden': 'true' }, [0, 1, 2].map((i) => (v[i]?.k === 'copa' ? el('span', {}, copaDe(v[i].copa)) : v[i] ? el('img', { src: v[i].k === 'j' ? `medios/j/${v[i].id}-m.webp` : v[i].src, alt: '', loading: 'lazy' }) : el('i')))), el('span', {}, el('b', {}, q.n), el('small', {}, t === q.l.length ? 'Completo' : `${t} de ${q.l.length}`, p > 0 && `, ${p} para pegar`), barraXP(t / q.l.length, t / q.l.length)))); }))];
   };

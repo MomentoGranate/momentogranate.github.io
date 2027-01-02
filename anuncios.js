@@ -15,4 +15,6 @@ export function aviso() {
   return el('aside', { class: 'aviso', 'aria-label': 'Publicidad' }, el('small', {}, 'Publicidad'),
     el('a', { ...afuera(a), estilo: { '--av-c': a.c, '--av-l': a.l } }, logo(a), el('div', {}, el('b', {}, a.frase), el('span', {}, a.datos.map((x) => el('span', {}, x)))), el('img', { src: `av-${a.id}-foto.webp`, alt: '', class: 'av-foto', loading: 'lazy', decoding: 'async' })));
 }
+// El aviso a pantalla casi completa, para los sobres del álbum
+export const grande = (a) => el('a', { ...afuera(a), class: 'av-grande', estilo: { '--av-c': a.c, '--av-l': a.l } }, el('img', { src: `av-${a.id}-foto.webp`, alt: '', class: 'av-foto' }), el('img', { src: `av-${a.id}.webp`, alt: a.n, class: 'av-logo' }), el('b', {}, a.frase), el('span', {}, a.datos.map((x) => el('span', {}, x))));
 export const acompanan = () => el('div', { class: 'acompanan' }, el('b', { class: 'tit' }, 'Nos acompañan'), el('div', {}, ANUNCIANTES.map((a) => el('a', { ...afuera(a), estilo: { '--av-c': a.c } }, logo(a)))));

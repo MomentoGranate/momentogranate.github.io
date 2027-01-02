@@ -68,7 +68,7 @@ const HACE = {
   // l: los de la tabla de app/temporada27.js
   tabla: (f, tema, grande, l) => M.lista({ tema, grande, cab: ['Puntos', 'Dif.'], escudos: l.map((x) => (x.c.yo ? LANUS : escudo(x.c.R ?? { id: x.c.id, n: x.c.n }))), filas: l.map((x) => [x.c.n, [x.pts, signo(x.gf - x.gc)], x.c.yo]) }, f),
   once: (f, tema, grande, pie, puestos, anio = 9999) => { const a = enLineas(puestos.filter((x) => x.j)), mezcla = a.once.some((x) => x.j.foto !== 2); // con fotos de distinta época, los del plantel actual van con la del Museo
-    return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, marco: MARCOS[x.j.id], ...(otra(x.j, anio) ?? (mezcla && x.j.foto === 2 && MARCOS[x.j.id] ? { src: `medios/m/${x.j.id}.webp` } : definido(foto(x.j)))) } })) }); },
+    return dibujarOnce(f, { nombre: tema, grande: grande.toUpperCase(), lineas: a.lineas, pie: [pie, WEB], once: a.once.map((x) => ({ ...x, n: ape(x.j), foto: { cara: CARA_MUY_BAJA.has(x.j.id) ? 0.36 : CARA_BAJA.has(x.j.id) ? 0.28 : undefined, marco: x.j.foto ? MARCOS[x.j.id] : undefined, ...(otra(x.j, anio) ?? (mezcla && x.j.foto === 2 && MARCOS[x.j.id] ? { src: `medios/m/${x.j.id}.webp` } : definido(foto(x.j)))) } })) }); },
   pregunta: (f, q, resp) => M.pregunta(q, f, resp),
   proximo: (f, x) => delProximo(x, f),
   // El resultado va sin goleadores ni minutos
