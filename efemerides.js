@@ -1,6 +1,6 @@
 // Datos de color con fecha: lo que pasó en Lanús un día como hoy (o como el que se elija), listo para compartir.
 import { citar } from './cita.js';
-import { el, poner, miles, dia, plural, mini } from './util.js';
+import { el, poner, miles, dia, plural, mini, elTorneo, delTorneo } from './util.js';
 import { D, C, P, agrupar, golesDe, edadEn } from './datos.js';
 import { sec, nada, enlace, mas, marcador, equipos } from './vistas.js';
 import { placa } from './compartir.js';
@@ -18,7 +18,7 @@ function armar(solo) {
   const es = (f) => f.slice(5) === solo; // solo el día pedido: armar los 366 tardaba
   const m = new Map(), pon = (f, tipo, peso, t, h, e) => { const k = f.slice(5); if (!m.has(k)) m.set(k, []); m.get(k).push({ f, a: +f.slice(0, 4), tipo, peso, t, h, e }); };
   const sigue = new Set([...D.plantel, ...D.cedidos].map((x) => x.j ?? x[0])), of = P.filter((p) => p.T.oficial && p.jugado), vistos = new Set();
-  for (const T of D.T) if (T.titulo === 'principal' || T.titulo === 'ascenso') { const p = T.ps.filter((x) => x.jugado).at(-1); if (p && es(p.f)) { vistos.add(p); pon(p.f, T.titulo === 'principal' ? 'Título' : 'Ascenso', 100, T.titulo === 'principal' ? `Lanús jugó el último partido del ${T.n} ${T.anio}, que ganó: ${resultado(p)}.` : `Lanús cerró el ${T.n} ${T.anio}, el del ascenso: ${resultado(p)}.`, `#p/${p.id}`, p.R); } }
+  for (const T of D.T) if (T.titulo === 'principal' || T.titulo === 'ascenso') { const p = T.ps.filter((x) => x.jugado).at(-1); if (p && es(p.f)) { vistos.add(p); pon(p.f, T.titulo === 'principal' ? 'Título' : 'Ascenso', 100, T.titulo === 'principal' ? `Lanús jugó el último partido ${delTorneo(T.n)} ${T.anio}, que ganó: ${resultado(p)}.` : `Lanús cerró ${elTorneo(T.n)} ${T.anio}, ${elTorneo(T.n).slice(0, 2)} del ascenso: ${resultado(p)}.`, `#p/${p.id}`, p.R); } }
   for (const p of of) {
     if (!es(p.f) || p.gl === null || p.gr === null) continue;
     const dif = p.gl - p.gr, clasico = p.R.id === 'banfield' && p.res === 'G', copa = p.T.fam === 'Internacional' && p.res === 'G';
@@ -26,8 +26,8 @@ function armar(solo) {
     if (vistos.has(p)) continue;
     if (clasico) pon(p.f, 'Clásico', 80 + dif * 3, `Lanús le ganó el clásico a Banfield: ${resultado(p)}.`, `#p/${p.id}`, p.R);
     else if (dif >= 4) pon(p.f, 'Goleada', 60 + dif * 3, `Lanús goleó a ${p.R.n}: ${resultado(p)}.`, `#p/${p.id}`, p.R);
-    else if (copa) pon(p.f, 'Copas', 58 + dif, `Lanús le ganó a ${p.R.n} por la ${p.T.n}: ${resultado(p)}.`, `#p/${p.id}`, p.R);
-    else pon(p.f, 'Partido', (p.res === 'G' ? 20 : p.res === 'E' ? 10 : 5) + (p.anio >= 1990 ? 8 : 0), `${{ G: 'Lanús le ganó a', E: 'Lanús empató con', P: 'Lanús perdió con' }[p.res]} ${p.R.n} por el ${p.T.n}: ${resultado(p)}.`.replace(/por el ((?:Copa|Liga|Recopa|Superliga|Primera|Segunda|Tercera|Supercopa|Promoción))/, 'por la $1'), `#p/${p.id}`, p.R);
+    else if (copa) pon(p.f, 'Copas', 58 + dif, `Lanús le ganó a ${p.R.n} por ${elTorneo(p.T.n)}: ${resultado(p)}.`, `#p/${p.id}`, p.R);
+    else pon(p.f, 'Partido', (p.res === 'G' ? 20 : p.res === 'E' ? 10 : 5) + (p.anio >= 1990 ? 8 : 0), `${{ G: 'Lanús le ganó a', E: 'Lanús empató con', P: 'Lanús perdió con' }[p.res]} ${p.R.n} por ${elTorneo(p.T.n)}: ${resultado(p)}.`, `#p/${p.id}`, p.R);
   }
   for (const j of D.J) {
     const pj = j.t[C.pj], peso = Math.min(30, pj / 12);

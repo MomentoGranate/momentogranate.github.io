@@ -67,6 +67,9 @@ export const historiasVisibles = () => esEquipo();
 // Camino al debut: lo mismo. Con el ok del usuario, cambiar esEquipo() por true.
 export const debutVisible = () => esEquipo();
 export const fijarEquipo = (si) => { try { if (si) localStorage.setItem('mg-equipo', '1'); else localStorage.removeItem('mg-equipo'); } catch { /* sin permiso para guardar */ } };
+// El artículo de cada torneo: "la Recopa", "el Torneo Clausura", "de la Copa Argentina", "del Campeonato".
+const ELLA = /^(Copa|Recopa|Supercopa|Liga|Superliga|Primera|Segunda|Tercera|Promoción|División|Gira|Noche|Federación) /;
+export const elTorneo = (n) => `${ELLA.test(n) ? 'la' : 'el'} ${n}`, delTorneo = (n) => (ELLA.test(n) ? `de la ${n}` : `del ${n}`);
 export const delDia = (n, salto = 0) => { const h = new Date(), x = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) / 864e5 + salto; return n ? ((Math.imul(x, 2654435761) >>> 0) % n) : 0; };
 // Apellido: saca los nombres de pila del comienzo ("Diego Agustín Medina" queda "Medina"). pilas: los primeros nombres de todos los jugadores.
 export const apellido = (n, pilas) => { const p = n.split(' '); let i = 1; while (i < p.length - 1 && pilas.has(p[i])) i++; return p.slice(i).join(' ') || n; };

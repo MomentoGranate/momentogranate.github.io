@@ -1,5 +1,5 @@
 // Juegos de saber: la grilla (también de a dos), más o menos y conexiones. Acá viven los rasgos, que también usa el bingo.
-import { el, poner, miles, plural, imagen, mini, mezclar, apellido, quieto } from './util.js';
+import { el, poner, miles, plural, imagen, mini, mezclar, apellido, quieto, elTorneo } from './util.js';
 import { D, C, golesDe, etapas, primeros } from './datos.js';
 import { mesa, final, tirar, uno, mezcla, porId, corto, buscador, leer, guardar, ayudas, vidas } from './mesa.js';
 import { placa } from './compartir.js';
@@ -15,7 +15,7 @@ export function rasgos() {
   const clubes = new Map(), club = (id, n, j) => { if (!id) return; const x = clubes.get(id) ?? { n, q: new Set() }; if (n) x.n = n; x.q.add(j); clubes.set(id, x); };
   for (const j of J) { for (const o of j.otros) if (!/^Lanús/.test(o[0])) club(o[3], '', j); for (const f of j.fuera) if (f[0] === 0) club(f[2], f[1], j); }
   for (const [id, x] of clubes) if (x.n && x.q.size >= 12) { const n = { Talleres: 'Talleres (Córdoba)', 'Central Córdoba': 'Central Córdoba (Santiago)' }[x.n] ?? x.n; mas(`club-${id}`, `También jugó en ${n}`, 'club', x.q, n); }
-  for (const t of D.T) if (t.titulo === 'principal') mas(`tit-${t.id}`, `Jugó la ${t.n} ${t.anio} que ganamos`.replace('la Torneo', 'el Torneo'), 'titulo', new Set(t.ps.flatMap((p) => p.ap.filter((a) => a[1] !== 2 && typeof a[0] === 'number').map((a) => D.J[a[0]]))), `Campeón ${t.n.replace(/^(Copa|Torneo) /, '')} ${t.anio}`);
+  for (const t of D.T) if (t.titulo === 'principal') mas(`tit-${t.id}`, `Jugó ${elTorneo(t.n)} ${t.anio} que ganamos`, 'titulo', new Set(t.ps.flatMap((p) => p.ap.filter((a) => a[1] !== 2 && typeof a[0] === 'number').map((a) => D.J[a[0]]))), `Campeón ${t.n.replace(/^(Copa|Torneo) /, '')} ${t.anio}`);
   for (const p of ['Arquero', 'Defensor', 'Mediocampista', 'Delantero']) mas(`pu-${p}`, p, 'puesto', (j) => j.puesto === p);
   for (const d of [1980, 1990, 2000, 2010, 2020]) mas(`dec-${d}`, d < 2000 ? `Jugó en Lanús en los ${d - 1900}` : d === 2020 ? 'Jugó en Lanús de 2020 para acá' : `Jugó en Lanús entre ${d} y ${d + 9}`, 'decada', (j) => j.anios.some((a) => a >= d && a < d + 10), d < 2000 ? `Acá en los ${d - 1900}` : d === 2020 ? 'Acá desde 2020' : `Acá entre ${d} y ${d + 9}`);
   for (const [n, k] of [[100, 'pj'], [200, 'pj'], [20, 'g'], [40, 'g']]) mas(`${k}-${n}`, `${n} ${k === 'pj' ? 'partidos' : 'goles'} o más en Lanús`, 'marca', (j) => j.t[C[k]] >= n, `${n} ${k === 'pj' ? 'partidos' : 'goles'} o más`);
