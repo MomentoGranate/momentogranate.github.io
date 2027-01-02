@@ -39,7 +39,7 @@ export function libro() {
     ['ANT', 'Los primeros', 'Hasta 1939', dec((d) => d < 1940)],
   ].map(([c, n, s, l]) => ({ c, n, s, l })).filter((q) => q.l.length);
   const pags = [], por = new Map();
-  for (const q of caps) { q.desde = pags.length; for (let i = 0; i < q.l.length; i += POR_PAGINA) { const p = { id: `${q.c}${i / POR_PAGINA}`, cap: q, n: pags.length + 1, l: q.l.slice(i, i + POR_PAGINA) }; for (const x of p.l) { x.cap = q; x.cod = `${q.c}-${q.l.indexOf(x) + 1}`; x.pag = pags.length; por.set(x.id, x); } pags.push(p); } q.hasta = pags.length; }
+  for (const q of caps) { q.desde = pags.length; for (let i = 0; i < q.l.length; i += POR_PAGINA) { const p = { id: `${q.c}${i / POR_PAGINA}`, cap: q, n: pags.length + 1, l: q.l.slice(i, i + POR_PAGINA) }; for (const x of p.l) { x.cap = q; x.num = q.l.indexOf(x) + 1; x.pag = pags.length; por.set(x.id, x); } pags.push(p); } q.hasta = pags.length; }
   const deJ = (l) => l.map((j) => por.get(j.id)).filter(Boolean), mas = (f, n, va = () => true) => deJ(J.filter(va).sort((a, b) => f(b) - f(a)).slice(0, n)), todas = [...por.values()];
   const cols = [['leyendas', 'Las doradas', 'Las copas y los que pasaron los 300 partidos o los 90 goles', todas.filter((x) => x.r === 2)], ['goles', 'Los once goleadores', 'Los que más gritaron en Lanús', mas((j) => j.t[C.g], 11)], ['guantes', 'Los guantes', 'Los nueve arqueros con más vallas invictas', mas((j) => j.t[C.vi], 9, (j) => j.arquero)], ['eternos', 'Los eternos', 'Los once con más partidos', mas((j) => j.t[C.pj], 11)], ...T.sort((a, b) => b.anio - a.anio).map((t) => [t.id, `${t.n} ${t.anio}`, 'Los campeones', deJ(J.filter(ganó(t)).sort((a, b) => b.t[C.pj] - a.t[C.pj]))])].map(([id, n, s, l]) => ({ id, n, s, l })).filter((q) => q.l.length);
   A = { caps, pags, por, todas, cols }; return A;
@@ -90,4 +90,4 @@ export function leeRegalo(c) { let q; try { q = decodeURIComponent(c).split('~')
 export function recibir(c) { const r = leeRegalo(c); if (!r || r.usado) return null; const { f, m } = mio(), nueva = !f[r.x.id]; f[r.x.id] = (f[r.x.id] ?? 0) + 1; if (nueva) m.sin.push(r.x.id); m.reg.push(r.t); grabaFigus(f); recuerda(m); return { x: r.x, nueva }; }
 // "Me faltan" y "Repetidas", por capítulo y con los números, para pasar por WhatsApp
 export function listas() { const { f } = mio(), por = (va) => libro().caps.map((q) => [q, q.l.filter(va)]).filter(([, l]) => l.length); return { faltan: por((x) => !f[x.id]), repes: por((x) => f[x.id] > 1) }; }
-export const numeros = ([q, l]) => `${q.c}: ${l.map((x) => x.cod.split('-').pop()).join(', ')}`;
+export const numeros = ([q, l]) => `${q.n}: ${l.map((x) => x.num).join(', ')}`;
