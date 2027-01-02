@@ -114,7 +114,7 @@ function repositorio(dir) {
 }
 async function prender(dir) {
   if (!CLAVE) { console.log('En vivo: falta la clave (BSD_CLAVE). Sigue solo con las noticias.'); return; }
-  const E = vacio(), R = repositorio(dir), tope = Date.now() + (+process.env.DURA || 19800) * 1000; E.partidos = R.partidos; const K = claves(process.env.AVISOS_CLAVE), av = R.av; delete process.env.AVISOS_CLAVE; let antes = '', ultimo = 0;
+  const E = vacio(), R = repositorio(dir), tope = Date.now() + (+process.env.DURA || 19800) * 1000; E.partidos = R.partidos; let K = null; const av = R.av; try { K = claves(process.env.AVISOS_CLAVE); console.log(K ? `Avisos: clave lista (${K.pub.slice(0, 8)})` : 'Avisos: sin clave'); } catch { console.log('Avisos: la clave no sirve'); } delete process.env.AVISOS_CLAVE; let antes = '', ultimo = 0;
   while (Date.now() < tope) {
     let espera = MIN;
     try {
