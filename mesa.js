@@ -5,6 +5,7 @@ import { sec } from './vistas.js';
 import { hoyISO, compartirBoton } from './extras.js';
 import { aviso } from './anuncios.js';
 import { invitaAlbum } from './invita.js';
+import { HAY_CUENTAS } from './claves.js';
 import { SITIO_WEB } from './enlaces.js';
 import { arte, insignia } from './arte.js';
 import { perfil, nivelDe, premiar, anunciar, son, botonSonido, barraXP, medallas, subir, LOGROS, figus } from './premios.js';
@@ -101,14 +102,16 @@ export function juegosDeHoy() {
 }
 // Solo la primera vez: hasta que se cierra o se termina un juego.
 const bienvenida = (p, n) => { if (p.xp > 0 || n > 0 || leer('mg-j-bienvenida', 0)) return null; const c = el('aside', { class: 'arranque' }, el('h2', { class: 'tit' }, 'Cómo funciona'), el('ol', {}, [['balon', 'Jugás', 'Cada juego te da puntos y subís de nivel.'], ['sobre', 'Ganás un sobre', 'Arrancás con tres y sumás uno por cada juego del día.'], ['album', 'Llenás el álbum', 'Con las figuritas de los jugadores de Lanús.']].map(([d, t, s]) => el('li', {}, insignia(d), el('div', {}, el('b', {}, t), s)))), el('button', { type: 'button', class: 'boton claro', onclick: () => { guardar('mg-j-bienvenida', 1); c.remove(); } }, 'Entendido')); return c; };
+// La cuenta, en una franja: antes de entrar invita; después lleva al ranking.
+const invitaCuenta = () => { const yo = leer('mg-sesion', null)?.yo; return el('a', { href: yo ? '#ranking' : '#cuenta', class: 'invita-cta' }, insignia('corona'), el('span', {}, el('b', { class: 'tit' }, yo ? yo.apodo : 'Entrá al ranking'), el('span', {}, yo ? 'Mirá cómo venís en Tu carrera y con tu grupo.' : 'Con Google: ranking de Tu carrera, grupos con amigos y el álbum a salvo.'))); };
 export function sala(raiz) {
   const p = perfil(), nv = nivelDe(p.xp), l = deHoy(), n = l.filter((x) => x.e === 'Jugado').length, van = Object.keys(p.logros).length, sig = l.find((x) => x.e === 'Empezado') ?? l.find((x) => !x.e);
   const suelta = ([h, t, s, k], i) => el('a', { href: h, class: `carta-j pj-${k ?? h.slice(1)} ${k ? 'de-a-dos' : ''}`, onclick: k ? () => { const g = leer(`mg-j-${k}`, {}); guardar(`mg-j-${k}`, { ...g, modo: 'dos' }); } : () => {} }, arte(k ?? h.slice(1)), el('div', { class: 'carta-pie' }, el('b', { class: 'tit' }, t), el('span', {}, s)), h === '#album' && p.sobres > 0 && el('small', {}, plural(p.sobres, 'sobre', 'sobres')));
   poner(raiz, el('div', { class: 'perfil-j' }, el('div', { class: 'galon' }, el('b', {}, nv.i + 1)), el('div', { class: 'perfil-t' }, el('h1', { class: 'tit' }, nv.n), barraXP(nv.parte, nv.parte), el('p', {}, nv.b ? `${miles(p.xp)} puntos. Faltan ${miles(nv.falta)} para ${nivelDe(nv.b).n}.` : `${miles(p.xp)} puntos. Llegaste a lo más alto.`)), el('div', { class: 'perfil-n' }, el('a', { href: '#album' }, insignia('sobre'), el('b', {}, p.sobres), p.sobres === 1 ? 'sobre' : 'sobres'), el('a', { href: '#album' }, insignia('album'), el('b', {}, Object.keys(figus()).length), 'figuritas'), el('button', { type: 'button', onclick: () => document.querySelector('.medallas')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, insignia('copa'), el('b', {}, van), 'logros'))),
     bienvenida(p, n),
     el('div', { class: 'jornada' }, el('p', {}, n === l.length ? `Completaste los ${CUANTOS} de hoy. Mañana hay otros.` : n ? `Hoy jugaste ${n} de ${l.length}` : `${CUANTOS_M} por día, los mismos para todos`), el('div', { class: 'diez-d', 'aria-hidden': 'true' }, l.map((x) => el('i', { class: x.e === 'Jugado' ? 'si' : '' })))),
-    el('div', { class: 'naipes' }, sig && carta(sig, 'primera'), l.filter((x) => x !== sig).map((x) => carta(x))), invitaAlbum(), aviso(),
+    el('div', { class: 'naipes' }, sig && carta(sig, 'primera'), l.filter((x) => x !== sig).map((x) => carta(x))), HAY_CUENTAS && invitaCuenta(), invitaAlbum(), aviso(),
     sec('Con amigos', el('div', { class: 'naipes chicos' }, GRUPO.map(suelta))), sec('Sin límite', el('div', { class: 'naipes chicos' }, SIEMPRE.map(suelta))),
     sec(`Logros: ${van} de ${LOGROS.length}`, medallas(p.logros)),
-    el('p', { class: 'chica' }, `Cada juego del día suma puntos y un sobre de figuritas. Si completás los ${CUANTOS}, el último te da tres. En las partidas libres, un sobre cada tres. Todo queda en este dispositivo.`));
+    el('p', { class: 'chica' }, `Cada juego del día suma puntos y un sobre de figuritas. Si completás los ${CUANTOS}, el último te da tres. En las partidas libres, un sobre cada tres. ${leer('mg-sesion', null)?.yo ? 'Se guarda en tu cuenta.' : 'Todo queda en este dispositivo.'}`));
 }

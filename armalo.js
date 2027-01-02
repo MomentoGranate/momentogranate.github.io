@@ -34,7 +34,7 @@ const AJUSTE = {
 };
 // Media puesta a mano, año por año, según edad, lesiones, titularidad y títulos de cada temporada.
 const FIJA = {
-  'lautaro-acosta': { 2006: 72, 2007: 82, 2008: 80, 2013: 87, 2014: 87, 2015: 86, 2016: 95, 2017: 93, 2018: 86, 2019: 87, 2020: 84, 2021: 83, 2022: 83, 2023: 77, 2024: 73, 2025: 70 },
+  'lautaro-acosta': { 2006: 72, 2007: 82, 2008: 80, 2013: 87, 2014: 87, 2015: 92, 2016: 95, 2017: 95, 2018: 92, 2019: 87, 2020: 84, 2021: 83, 2022: 83, 2023: 77, 2024: 73, 2025: 70 },
   'ariel-miguel-ibagaza': { 1994: 66, 1995: 87, 1996: 95, 1997: 96 }, 'hugo-alberto-morales': { 1995: 84, 1996: 95, 1997: 90, 1998: 86, 1999: 84, 2003: 72 },
 };
 const FUERTES = /^(Argentina|Uruguay|Brasil|Italia|Francia|Colombia|Paraguay|Chile)$/;

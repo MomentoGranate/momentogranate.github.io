@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: https://i.ytimg.com https://*.goatcounter.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' blob: https://i.ytimg.com https://*.goatcounter.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://accounts.google.com/gsi/; frame-src https://www.youtube-nocookie.com https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#7A1F2B">
 <title>Lanús y Newell's Old Boys: el historial | Momento Granate</title>
@@ -37,6 +37,7 @@
 <footer id="pie"></footer>
 <div id="cartel" role="status" aria-live="polite" hidden></div>
 <link rel="modulepreload" fetchpriority="low" href="app.js">
+<link rel="modulepreload" fetchpriority="low" href="claves.js">
 <link rel="modulepreload" fetchpriority="low" href="util.js">
 <link rel="modulepreload" fetchpriority="low" href="caras.js">
 <link rel="modulepreload" fetchpriority="low" href="anuncios.js">
@@ -65,7 +66,6 @@
 <link rel="modulepreload" fetchpriority="low" href="equipotipo.js">
 <link rel="modulepreload" fetchpriority="low" href="diapartido.js">
 <link rel="modulepreload" fetchpriority="low" href="envivo.js">
-<link rel="modulepreload" fetchpriority="low" href="claves.js">
 <link rel="modulepreload" fetchpriority="low" href="goles.js">
 <link rel="modulepreload" fetchpriority="low" href="museo.js">
 <link rel="modulepreload" fetchpriority="low" href="portadas.js">

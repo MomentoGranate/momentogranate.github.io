@@ -1,4 +1,5 @@
 // El marco de la página: encabezado con menú, buscador, pie y animaciones. Las pantallas las arma vistas.js.
+import { HAY_CUENTAS } from './claves.js';
 import { el, poner, icono, quieto, norm, dia, esEquipo, historiasVisibles } from './util.js';
 import { D } from './datos.js';
 import { resultadosDe } from './vistas.js';
@@ -7,7 +8,7 @@ import { escribir } from './enlaces.js';
 
 // Menú del sitio: [enlace, nombre, subsecciones].
 const SITIO = [
-  ['#juegos', 'Juegos', [['#formacion', 'Tu formación'], ['#album', 'El álbum'], ['#juegos', 'Todos los juegos'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#cadena', 'La cadena'], ['#tanda', 'Copa Argentina'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano']]],
+  ['#juegos', 'Juegos', [['#formacion', 'Tu formación'], ['#album', 'El álbum'], ['#juegos', 'Todos los juegos'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ...(HAY_CUENTAS ? [['#ranking', 'Ranking y grupos'], ['#cuenta', 'Tu cuenta']] : []), ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#cadena', 'La cadena'], ['#tanda', 'Copa Argentina'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano']]],
   ['#proximo', 'Temporada', [['#proximo', 'Calendario'], ['#mi2027', 'Mi 2027'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Jugadores', [['#plantel', 'Plantel'], ['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#mercado', 'Mercado de pases'], ['#exlanus', 'Los ex hoy'], ['#glorias', 'Glorias']]],
   ['#partidos', 'Partidos', [['#partidos', 'Todos los partidos'], ['#goles', 'Goles en video'], ['#videoteca', 'La videoteca'], ['#rivales', 'Rivales'], ['#tecnicos', 'Técnicos'], ['#arbitros', 'Árbitros'], ['#estadios', 'Estadios']]],
