@@ -1417,7 +1417,7 @@ Tu compañero de pensión se va del club y quedás solo.
 - Pido otra habitación | La nueva tiene ventana. {c3 f2}
 - Me concentro en el fútbol | 50 | Mejoraste un montón. {n4 c-2} | La cena, solo, pesa. {c-7 n1}
 # casa 19-41 x2
-Domingo sin fútbol. Te invitan a tres cosas a la vez.
+Domingo sin fútbol. Te invitan a todo a la vez.
 - Asado en lo de mis viejos | Siesta incluida. {c8 f1}
 - Cancha: a ver a los suplentes | Te vieron todos. Hasta el técnico. {d5 h5}
 - Nada: sillón | Se te durmieron las piernas. Bien. {f4 c2}

@@ -1,4 +1,5 @@
 // La cuenta de hincha por dentro: la sesión, lo que se lee y se escribe en la base de Firebase y el progreso guardado. Las pantallas están en app/hincha.js.
+import { suceso } from './visitas.js';
 import { CUENTAS } from './claves.js';
 import { leer, guardar } from './mesa.js';
 
@@ -23,7 +24,7 @@ const cierra = () => { borra('mg-sesion'); pase = null; vence = 0; };
 export async function entrar(credencial) {
   const d = await manda(`${AUT}:signInWithIdp?key=${CUENTAS.clave}`, { postBody: `id_token=${credencial}&providerId=google.com`, requestUri: location.origin, returnIdpCredential: false, returnSecureToken: true });
   pase = d.idToken; vence = Date.now() + (d.expiresIn - 120) * 1000; guardar('mg-sesion', { uid: d.localId, r: d.refreshToken, nombre: d.displayName ?? '', mail: d.email ?? '', yo: null });
-  const u = await doc(`usuarios/${d.localId}`); if (!u) return false;
+  const u = await doc(`usuarios/${d.localId}`); suceso(u ? 'cuenta-vuelve' : 'cuenta-nueva', u ? 'Volvieron a entrar con su cuenta' : 'Entraron por primera vez'); if (!u) return false;
   recuerda(u.d); return true;
 }
 const recuerda = (yo) => guardar('mg-sesion', { ...sesion(), yo });
@@ -41,8 +42,10 @@ const consulta = async (padre, col, orden, n) => (await manda(`${FS}${padre ? `/
 const masDe = async (padre, col, pts) => Number((await manda(`${FS}${padre ? `/${padre}` : ''}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: 'pts' }, op: 'GREATER_THAN', value: pone(pts) } }, limit: 1000 }, aggregations: [{ alias: 'n', count: {} }] } }, 'POST', await token()))[0]?.result?.aggregateFields?.n?.integerValue ?? 0);
 
 // ---------- El hincha ----------
+// Lo que ven los demás: el apodo y el barrio. De los menores de 13, solo el apodo.
+const aLaVista = (y) => ({ apodo: y.apodo, zona: y.nace && new Date().getFullYear() - y.nace < 13 ? '' : y.zona ?? '' });
 export async function guardarDatos(d) {
-  const s = sesion(), yo = { ...d, nombre: s.nombre, mail: s.mail }, r = s.yo && await doc(`ranking/${s.uid}`); await commit([...(r ? [{ ruta: `ranking/${s.uid}`, d: { ...Object.fromEntries(Object.entries(r.d).filter(([k]) => k !== 'creado')), apodo: d.apodo, pais: d.pais }, hora: 'creado' }] : []), { ruta: `usuarios/${s.uid}`, d: yo, solo: true, hora: 'cambiado' }, ...(s.yo?.grupos ?? []).map((g) => ({ ruta: `grupos/${g}/miembros/${s.uid}`, d: { apodo: d.apodo, pais: d.pais }, solo: true }))]);
+  const s = sesion(), yo = { ...d, nombre: s.nombre, mail: s.mail }, r = s.yo && await doc(`ranking/${s.uid}`); await commit([...(r ? [{ ruta: `ranking/${s.uid}`, d: { ...Object.fromEntries(Object.entries(r.d).filter(([k]) => k !== 'creado' && k !== 'pais')), ...aLaVista(d) }, hora: 'creado' }] : []), { ruta: `usuarios/${s.uid}`, d: yo, solo: true, hora: 'cambiado' }, ...(s.yo?.grupos ?? []).map((g) => ({ ruta: `grupos/${g}/miembros/${s.uid}`, d: aLaVista(d) }))]);
   recuerda({ ...s.yo, ...yo }); guardada = null;
 }
 export const refresca = async () => { const u = await doc(`usuarios/${sesion().uid}`); if (u) recuerda(u.d); return u?.d; };
@@ -57,7 +60,7 @@ let enviando = null;
 export const enviar = () => (enviando ??= envia().finally(() => { enviando = null; }));
 async function envia() {
   const s = sesion(), x = leer('mg-rank-pend', null); if (!s?.yo || !x) return; const h = await doc(`ranking/${s.uid}`);
-  if (!h || h.d.pts < x.pts) { try { await commit([{ ruta: `ranking/${s.uid}`, d: { ...x, apodo: s.yo.apodo, pais: s.yo.pais }, hora: 'creado' }]); } catch (e) { if (e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401) throw e; console.error(e); } guardada = null; } // lo que la base rechaza no se vuelve a mandar
+  if (!h || h.d.pts < x.pts) { try { await commit([{ ruta: `ranking/${s.uid}`, d: { ...x, ...aLaVista(s.yo) }, hora: 'creado' }]); } catch (e) { if (e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401) throw e; console.error(e); } guardada = null; } // lo que la base rechaza no se vuelve a mandar
   if (leer('mg-rank-pend', null)?.pts === x.pts) borra('mg-rank-pend');
 }
 export const sacar = (uid) => { guardada = null; return commit([{ ruta: `ranking/${uid}`, borra: true }]); };
@@ -66,11 +69,11 @@ export const sacar = (uid) => { guardada = null; return commit([{ ruta: `ranking
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', TOPE_G = 50;
 const codigo = () => [...crypto.getRandomValues(new Uint8Array(10))].map((n) => LETRAS[n % LETRAS.length]).join('');
 const sumaGrupo = (g) => { const y = sesion().yo; recuerda({ ...y, grupos: [...new Set([...(y.grupos ?? []), g])] }); };
-export async function crearGrupo(nombre) { const s = sesion(), g = codigo(); await commit([{ ruta: `grupos/${g}`, d: { nombre, dueno: s.uid }, hora: 'creado', nuevo: true }, { ruta: `grupos/${g}/miembros/${s.uid}`, d: { apodo: s.yo.apodo, pais: s.yo.pais }, nuevo: true }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['grupos', g] }]); sumaGrupo(g); return g; }
+export async function crearGrupo(nombre) { const s = sesion(), g = codigo(); await commit([{ ruta: `grupos/${g}`, d: { nombre, dueno: s.uid }, hora: 'creado', nuevo: true }, { ruta: `grupos/${g}/miembros/${s.uid}`, d: aLaVista(s.yo), nuevo: true }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['grupos', g] }]); sumaGrupo(g); return g; }
 export const grupo = async (g) => (/^[A-Z2-9]{10}$/.test(g) ? doc(`grupos/${g}`) : null);
 export const grupos = async () => (await varios((sesion().yo.grupos ?? []).map((g) => `grupos/${g}`))).filter(Boolean);
 export const miembros = (g) => consulta(`grupos/${g}`, 'miembros', null, TOPE_G);
-export async function unirse(g) { const s = sesion(); if ((await miembros(g)).length >= TOPE_G) throw Object.assign(new Error('Grupo lleno'), { codigo: 'LLENO' }); await commit([{ ruta: `grupos/${g}/miembros/${s.uid}`, d: { apodo: s.yo.apodo, pais: s.yo.pais } }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['grupos', g] }]); sumaGrupo(g); }
+export async function unirse(g) { const s = sesion(); if ((await miembros(g)).length >= TOPE_G) throw Object.assign(new Error('Grupo lleno'), { codigo: 'LLENO' }); await commit([{ ruta: `grupos/${g}/miembros/${s.uid}`, d: aLaVista(s.yo) }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['grupos', g] }]); sumaGrupo(g); }
 export async function dejar(g, uid = sesion().uid) { const s = sesion(), mio = uid === s.uid, quedan = (s.yo.grupos ?? []).filter((x) => x !== g); await commit([{ ruta: `grupos/${g}/miembros/${uid}`, borra: true }, mio && { ruta: `usuarios/${s.uid}`, solo: true, d: { grupos: quedan } }].filter(Boolean)); if (mio) recuerda({ ...s.yo, grupos: quedan }); }
 export async function tablaGrupo(g) { const l = await miembros(g), r = await varios(l.map((m) => `ranking/${m.id}`)), por = new Map(r.filter(Boolean).map((x) => [x.id, x.d])); return l.map((m) => ({ id: m.id, d: { pts: null, ...por.get(m.id), ...m.d } })).sort((a, b) => (b.d.pts ?? -1) - (a.d.pts ?? -1)); }
 

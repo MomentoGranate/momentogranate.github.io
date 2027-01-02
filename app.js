@@ -2,7 +2,7 @@ import { HAY_CUENTAS } from './claves.js';
 import { el, poner, esEquipo, fijarEquipo, historiasVisibles } from './util.js';
 import { aviso } from './anuncios.js';
 import { entrada } from './enlaces.js';
-import { contar } from './visitas.js';
+import { contar, escuchar } from './visitas.js';
 import { pregunta } from './pregunta.js';
 import { temporadas } from './temporadas.js';
 import { lugar } from './puestos.js';
@@ -171,6 +171,7 @@ sw?.addEventListener('controllerchange', versionNueva);
 const buscarVersion = () => registro?.update().catch(() => {}); // sin señal: sigue con la guardada
 setInterval(() => { if (document.visibilityState === 'visible') buscarVersion(); }, 600000);
 
+escuchar();
 const guardarApp = () => sw?.register('sw.js', { updateViaCache: 'none' }).then((x) => { registro = x; }).catch(console.error);
 async function arrancar() {
   if (habia) guardarApp(); // en la primera visita se guarda después de mostrar, para que no compita con los datos

@@ -1,4 +1,5 @@
 // Base común de los juegos: el azar que se repite para todos, lo guardado en el dispositivo, el marco de cada juego, el final y la sala.
+import { suceso } from './visitas.js';
 import { el, poner, norm, papelitos, apellido, mini, plural, miles } from './util.js';
 import { D, C, primeros } from './datos.js';
 import { sec } from './vistas.js';
@@ -57,7 +58,7 @@ export function mesa(raiz, { clave, titulo, sub, reglas, crear, pintar, niveles,
   const ver = () => {
     const modo = g.modo, libre = modo !== 'hoy'; if (!libre && g.hoy?.dia !== hoyISO()) g.hoy = null;
     const m = { clave, libre, modo, ver, guardar: graba, racha: g.racha, get recien() { return recien; }, visto: () => { recien = false; }, nueva: () => { g[modo] = nuevo(modo); graba(); ver(); document.querySelector('.portada-j')?.scrollIntoView({ block: 'start' }); },
-      cerrar: (bien, x = {}) => { const e = g[modo]; if (e.fin) return; e.fin = bien ? 'si' : 'no'; if (!libre) { g.racha = g.ult === hoyISO() ? g.racha : g.ult === ayer() ? g.racha + 1 : 1; g.ult = hoyISO(); } e.pr = premiar({ k: clave, libre, bien, racha: g.racha, hoy: hoyISO(), ...x }); recien = true; graba(); son(bien ? 'gana' : 'pierde'); if (bien) papelitos(); } };
+      cerrar: (bien, x = {}) => { const e = g[modo]; if (e.fin) return; e.fin = bien ? 'si' : 'no'; if (!libre) { g.racha = g.ult === hoyISO() ? g.racha : g.ult === ayer() ? g.racha + 1 : 1; g.ult = hoyISO(); } e.pr = premiar({ k: clave, libre, bien, racha: g.racha, hoy: hoyISO(), ...x }); recien = true; graba(); suceso(`juego-${clave}-${libre ? 'libre' : 'hoy'}`, `Terminaron ${titulo}${libre ? ' (libre)' : ''}`); son(bien ? 'gana' : 'pierde'); if (bien) papelitos(); } };
     const mesaDe = el('div', { class: 'tablero' });
     const dibujar = () => { g[modo] ??= nuevo(modo); m.racha = g.racha; pintar(mesaDe, g[modo], m); };
     try { dibujar(); } catch (err) { console.error(err); g[modo] = null; poner(mesaDe); dibujar(); } // una partida guardada que ya no sirve (cambió la base): se reparte de nuevo
@@ -81,6 +82,7 @@ export function final(m, { titulo, numero, texto, cuadros = [], nombre, h, extra
     cuadros.length > 0 && el('div', { class: 'cuadros', 'aria-hidden': 'true' }, cuadros.map((f) => el('div', {}, [...f].map((c, i) => el('i', { class: `q-${c}`, estilo: { '--i': i } }))))), extra, pr && premio(pr, nuevo),
     !m.libre && el('p', {}, m.racha > 1 ? `Llevás ${m.racha} días seguidos jugando. ` : '', 'Mañana hay otro.'),
     el('div', { class: 'acciones' }, m.libre && el('button', { type: 'button', class: 'boton', onclick: m.nueva }, 'Jugar otra vez'), compartirBoton('Compartir', imagen, nombre, { texto: `${reto}: ${numero}. ${SITIO_WEB}/#${h}` }), copiar),
+    aviso(`juego-${m.clave}`),
     sigue && el('a', { class: 'sigue-j', href: `#${sigue[0]}` }, arte(sigue[0]), el('span', {}, 'Seguí con', el('b', { class: 'tit' }, sigue[1]))));
 }
 function premio(pr, nuevo) {

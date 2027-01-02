@@ -1,6 +1,7 @@
 // Compartir: la ventana que muestra la imagen antes de mandarla, en posteo o historia, y el dibujo de los zócalos.
 // Los dibujos están en app/moldes.js y los datos de cada imagen, en app/placas.js: los dos se bajan recién al abrir la ventana.
 import { el, poner, botones } from './util.js';
+import { suceso } from './visitas.js';
 const cargar = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const partir = (x, texto, ancho) => { const l = ['']; for (const p of texto.split(' ')) { const q = l.at(-1) ? l.at(-1) + ' ' + p : p; if (x.measureText(q).width > ancho && l.at(-1)) l.push(p); else l[l.length - 1] = q; } return l; };
 
@@ -18,8 +19,8 @@ export function ventana({ titulo = 'Así queda', nombre, hacer, formatos = ['his
       const c = await hacer(f), b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.93)); if (esta !== vez) return;
       const archivo = new File([b], `${nombre}.jpg`, { type: 'image/jpeg' }), puede = matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [archivo] }); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b);
       poner(marco, el('img', { src: url, alt }));
-      const bajar = () => { const a = el('a', { href: url, download: archivo.name }); document.body.append(a); a.click(); a.remove(); };
-      poner(acc, puede && el('button', { type: 'button', class: 'boton', onclick: async () => { try { await navigator.share(texto ? { files: [archivo], text: texto } : { files: [archivo] }); } catch (x) { if (x.name !== 'AbortError') bajar(); } } }, 'Compartir'), el('button', { type: 'button', class: `boton ${puede ? 'claro' : ''}`, onclick: bajar }, 'Guardar la imagen'));
+      const bajar = () => { suceso(`comparte-guarda-${f}`, `Guardaron una imagen (${f})`); const a = el('a', { href: url, download: archivo.name }); document.body.append(a); a.click(); a.remove(); };
+      poner(acc, puede && el('button', { type: 'button', class: 'boton', onclick: async () => { try { await navigator.share(texto ? { files: [archivo], text: texto } : { files: [archivo] }); suceso(`comparte-imagen-${nombre}`, `Compartieron la imagen ${nombre}`); } catch (x) { if (x.name !== 'AbortError') bajar(); } } }, 'Compartir'), el('button', { type: 'button', class: `boton ${puede ? 'claro' : ''}`, onclick: bajar }, 'Guardar la imagen'));
     } catch (x) { console.error(x); if (esta === vez) poner(marco, el('p', { class: 'nada' }, 'No se pudo armar la imagen. Revisá la señal y probá de nuevo.')); }
   };
   poner(vista, el('div', { class: 'fo-hoja-c' }, el('h2', { class: 'tit' }, titulo), el('button', { type: 'button', class: 'ver', onclick: cerrar }, 'Cerrar')), elige, marco, acc);

@@ -18,7 +18,10 @@ let A, de;
 export function libro() {
   if (de === D) return A; de = D;
   const J = D.J.filter((j) => j.foto && j.t[C.pj]), T = D.T.filter((t) => t.titulo === 'principal'), ganó = (t) => (j) => j.of.some((f) => D.T[f[0]] === t && f[C.pj + 1]);
-  const oro = (j) => j.t[C.pj] >= 300 || j.t[C.g] >= 90, bri = (j) => j.t[C.pj] >= 200 || j.t[C.g] >= 45 || (j.t[C.pj] >= 110 && T.some((t) => ganó(t)(j)));
+  // Los de mucho nombre aunque hayan jugado poco en Lanús: selección mayor o un valor de mercado alto
+  const val = new Map(); for (const m of D.mercado) if (m[2] !== null && m[14]) val.set(m[2], Math.max(val.get(m[2]) ?? 0, m[14]));
+  const fama = (j) => { const s = j.fuera.filter((f) => f[0] === 1).reduce((n, f) => n + (+f[3] || 0), 0), n = j.t[C.pj]; return (s >= 20 && n >= 10) || (s >= 10 && n >= 50) || ((val.get(j.i) ?? 0) >= 3e6 && n >= 25); };
+  const oro = (j) => j.t[C.pj] >= 300 || j.t[C.g] >= 90, bri = (j) => j.t[C.pj] >= 200 || j.t[C.g] >= 45 || (j.t[C.pj] >= 110 && T.some((t) => ganó(t)(j))) || fama(j);
   const de1 = (j) => ({ id: j.id, k: 'j', x: j, n: j.n, r: oro(j) ? 2 : bri(j) ? 1 : 0 }), act = (j) => j.pl?.sit === 'plantel', linea = { Arquero: 0, Defensor: 1, Mediocampista: 2, Delantero: 3 };
   const porDebut = (a, b) => a.anios[0] - b.anios[0] || (a.id < b.id ? -1 : 1), dec = (va) => J.filter((j) => !act(j) && va(decada(j))).sort(porDebut).map(de1);
   const caps = [

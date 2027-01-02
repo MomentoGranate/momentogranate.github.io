@@ -1,7 +1,7 @@
 // El álbum de figuritas: las pantallas. Las cuentas están en figus.js.
 import { el, poner, miles, plural, dec, papelitos, quieto, apellido } from './util.js';
 import { D, C, P, primeros, balance, etapa } from './datos.js';
-import { enlace, estado } from './vistas.js';
+import { estado } from './vistas.js';
 import { hoyISO, compartirBoton } from './extras.js';
 import { portadaJuego } from './mesa.js';
 import { perfil, graba, son, botonSonido, logro, barraXP } from './premios.js';
@@ -47,8 +47,8 @@ export function figurita(x, { tapada, ya, toca } = {}) {
   const q = datos(x), esc = escudoDe(x);
   const ap = x.grande ?? apellido(x.n, primeros()), nom = x.grande ? x.chica : x.n.slice(0, Math.max(0, x.n.lastIndexOf(ap))).trim() || (x.k === 'dt' ? 'Técnico' : x.x.pos);
   const c = el('button', { type: 'button', class: `ab-f k-${x.k} r-${x.r} ${x.x?.foto === 2 ? 'recorte' : ''} ${tapada ? 'tapada' : ''}`, 'aria-label': tapada ? 'Figurita boca abajo' : x.n, onclick: () => (toca ? toca(c) : vuelta()) },
-    el('span', { class: 'ab-a' }, el('span', { class: 'ab-foto' }, foto(x, ya)), el('span', { class: 'ab-placa' }, esc && el('span', { class: 'ab-esc' }, el('img', { src: esc, alt: '', loading: ya ? 'eager' : 'lazy' })), el('small', {}, nom), el('b', { class: String(ap).length > 10 ? 'largo-n' : '' }, ap), el('span', { class: 'ab-l' }, q.c.length ? q.c.slice(0, 2).map(([n, t]) => el('span', {}, el('b', {}, miles(n)), ` ${t}`)) : q.l))),
-    el('span', { class: 'ab-b' }, tapada ? el('img', { src: 'logo-chico.webp', alt: '' }) : [el('img', { class: 'ab-marca', src: esc ?? 'medios/lanus/actual.webp', alt: '', loading: 'lazy' }), el('b', {}, x.n), el('span', { class: `ab-datos ${q.f.reduce((s, [, v]) => s + String(v).length, 0) > 95 ? 'muchos' : ''}` }, q.f.map(([k, v]) => el('span', {}, el('small', {}, k), el('b', {}, v))))]));
+    el('span', { class: 'ab-a' }, el('span', { class: 'ab-foto' }, foto(x, ya), el('img', { class: 'ab-mg', src: 'logo-chico.webp', alt: '' })), el('span', { class: 'ab-placa' }, esc && el('span', { class: 'ab-esc' }, el('img', { src: esc, alt: '', loading: ya ? 'eager' : 'lazy' })), el('small', {}, nom), el('b', { class: String(ap).length > 10 ? 'largo-n' : '' }, ap), el('span', { class: 'ab-l' }, q.c.length ? q.c.slice(0, 2).map(([n, t]) => el('span', {}, el('b', {}, miles(n)), ` ${t}`)) : q.l))),
+    el('span', { class: 'ab-b' }, tapada ? el('img', { src: 'logo-chico.webp', alt: '' }) : [el('img', { class: 'ab-marca', src: 'logo-chico.webp', alt: '' }), el('b', {}, x.n), el('span', { class: `ab-datos ${q.f.reduce((s, [, v]) => s + String(v).length, 0) > 95 ? 'muchos' : ''}` }, q.f.map(([k, v]) => el('span', {}, el('small', {}, k), el('b', {}, v))))]));
   const vuelta = () => { son('toque'); c.classList.toggle('vuelta'); }; c.vuelta = vuelta;
   c.destapa = () => { if (!c.classList.contains('tapada')) return; c.classList.remove('tapada'); c.setAttribute('aria-label', x.n); son(x.r ? 'brilla' : 'da'); }; return c;
 }
@@ -61,11 +61,12 @@ export function album(raiz, id) {
   const arriba = () => document.querySelector('.j-album')?.scrollIntoView({ block: 'start' }), ve = (v, pag = null) => { e.v = v; e.pag = pag; sobre = null; pintar(); };
 
   // ---------- Abrir un sobre ----------
-  const rasga = (dorado) => { const l = abrir(dorado); if (!l) return; sobre = { l, i: 0, paso: 'cerrado', dorado }; pintar(); arriba(); mira(); };
+  const rasga = (dorado) => { const l = abrir(dorado); if (!l) return; suceso('album-sobre', 'Abrieron un sobre'); sobre = { l, i: 0, paso: 'cerrado', dorado }; pintar(); arriba(); mira(); };
+  const sobreDe = (dorado) => [el('span', { class: 'ab-tira' }), el('span', { class: 'ab-cuerpo' }, el('img', { src: 'logo-chico.webp', alt: '' }), el('b', {}, dorado ? 'Sobre dorado' : 'El álbum granate'), el('small', {}, '5 figuritas'))];
   const escena = () => {
     const c = el('div', { class: `ab-escena ${sobre.dorado ? 'dorado' : ''}` }), nuevas = sobre.l.filter(([, n]) => n).length;
     if (sobre.paso === 'cerrado') {
-      let x0 = null, listo = false; const s = el('button', { type: 'button', class: 'ab-sobre', 'aria-label': 'Rasgar el sobre' }, el('span', { class: 'ab-tira' }), el('span', { class: 'ab-cuerpo' }, el('img', { src: 'logo-chico.webp', alt: '' }), el('b', {}, sobre.dorado ? 'Sobre dorado' : 'El álbum granate'), el('small', {}, '5 figuritas')));
+      let x0 = null, listo = false; const s = el('button', { type: 'button', class: 'ab-sobre', 'aria-label': 'Rasgar el sobre' }, sobreDe(sobre.dorado));
       const rompe = () => { if (listo) return; listo = true; son('sobre'); s.classList.add('roto'); setTimeout(() => { sobre.paso = 'una'; pintar(); }, quieto() ? 0 : 620); };
       s.addEventListener('pointerdown', (ev) => { x0 = ev.clientX; try { s.setPointerCapture(ev.pointerId); } catch { /* puntero simulado */ } }); s.addEventListener('pointermove', (ev) => { if (x0 === null || listo) return; const k = Math.min(1, Math.abs(ev.clientX - x0) / 130); s.style.setProperty('--r', k); if (k === 1) rompe(); }); s.addEventListener('pointerup', () => { x0 = null; if (!listo) s.style.setProperty('--r', 0); }); s.addEventListener('click', rompe);
       poner(c, s, el('p', { class: 'consigna' }, 'Deslizá por el borde de arriba para rasgarlo')); return c;
@@ -75,8 +76,8 @@ export function album(raiz, id) {
       const f = figurita(x, { tapada: true, ya: true, toca: (b) => { if (!b.classList.contains('tapada')) return sigue(); b.destapa(); c.classList.add(`sale-${x.r}`); if (x.r && nueva) papelitos(); poner(dice, el('b', { class: nueva ? 'nueva' : '' }, nueva ? 'Nueva' : 'Repetida'), x.r > 0 && `, ${TIPO[x.r].toLowerCase()}`, '. Tocá para seguir'); } });
       poner(c, el('ol', { class: 'ab-puntos', 'aria-label': `Figurita ${sobre.i + 1} de 5` }, sobre.l.map((_, i) => el('li', { class: i < sobre.i ? 'si' : i === sobre.i ? 'va' : '' }))), el('div', { class: 'ab-una' }, f), dice, boton('Ver las cinco', () => { sobre.paso = 'todas'; son('linea'); pintar(); }, 'ab-claro')); return c;
     }
-    const { m } = mio(), S = perfil().sobres; poner(c, el('div', { class: 'ab-cinco' }, sobre.l.map(([x, nueva], i) => el('div', { estilo: { '--i': i } }, figurita(x, { ya: true }), el('small', { class: nueva ? 'nueva' : '' }, nueva ? 'Nueva' : 'Repetida')))),
-      el('p', { class: 'consigna' }, nuevas ? `${plural(nuevas, 'nueva', 'nuevas')} para pegar` : 'Todas repetidas. Te sirven para cambiar'),
+    const { m } = mio(), S = perfil().sobres; poner(c, el('div', { class: 'ab-cinco' }, sobre.l.map(([x, nueva], i) => el('div', { estilo: { '--i': i } }, figurita(x, { ya: true, toca: () => { son('toque'); detalle(x, sobre.l.map(([y]) => y)); } }), el('small', { class: nueva ? 'nueva' : '' }, nueva ? 'Nueva' : 'Repetida')))),
+      el('p', { class: 'consigna' }, nuevas ? `${plural(nuevas, 'nueva', 'nuevas')} para pegar. Tocá una para verla de cerca` : 'Todas repetidas: te sirven para cambiar. Tocá una para verla de cerca'),
       el('div', { class: 'acciones centrado' }, m.sin.length > 0 && boton('Ir a pegarlas', aPegar, 'boton blanco'), S === 0 && faltanAvisos().length > 0 && boton('Otro sobre por ver un aviso', mirar, 'ab-claro'), S > 0 && boton(`Abrir otro (${S})`, () => rasga(false), m.sin.length ? 'ab-claro' : 'boton blanco'), m.dor > 0 && boton(`Abrir un dorado (${m.dor})`, () => rasga(true), 'ab-claro'), boton('Volver al álbum', () => ve('album'), 'ab-claro'))); return c;
   };
 
@@ -86,11 +87,13 @@ export function album(raiz, id) {
   const pegaTodas = () => { const { m } = mio(); avisa(pegar(m.sin)); son('linea'); mira(); pintar(); };
 
   // ---------- Una figurita de cerca ----------
-  function detalle(x) {
+  // entre: las que se pueden pasar de a una sin cerrar (las cinco del sobre)
+  function detalle(x, entre) {
     const { f, m } = mio(), n = f[x.id] ?? 0, rep = repetidas(f), d = el('dialog', { class: 'ab-ficha', 'aria-label': x.n }), cierra = () => d.close(), dice = el('p', { class: 'chica', role: 'status' }); d.addEventListener('close', () => d.remove()); d.addEventListener('click', (ev) => { if (ev.target === d) cierra(); });
     const ficha = x.k === 'j' ? `#j/${x.id}` : x.k === 'dt' ? `#dt/${x.x.id}` : x.k === 'copa' ? `#t/${x.x.id}` : x.k === 'cam' ? '#camisetas' : null;
-    poner(d, boton('Cerrar', cierra, 'ab-cierra'), n ? figurita(x, { ya: true }) : el('div', { class: `ab-falta r-${x.r}` }, el('b', {}, x.num), el('span', {}, 'Te falta')), el('h2', { class: 'tit' }, x.n), el('p', { class: 'chica' }, `${x.cap.n}, número ${x.num}${TIPO[x.r] ? `. ${TIPO[x.r]}` : ''}${n > 1 ? `. Tenés ${n}` : ''}`),
-      el('div', { class: 'acciones centrado' }, n > 1 && boton('Regalar una repetida', (ev) => regala(x, ev.target, dice)), n > 0 && x.k === 'j' && compartirBoton('Compartir', placa('jugador', x.x), x.id), !n && boton(rep >= PEDIDO ? `Conseguirla por ${PEDIDO} repetidas` : `Con ${PEDIDO} repetidas la conseguís (tenés ${rep})`, () => { if (!pedir(x.id)) return; cierra(); son('gana'); mira(); aPegar(); }, 'boton', { disabled: rep < PEDIDO }), ficha && el('a', { class: 'boton claro', href: ficha, onclick: cierra }, x.k === 'cam' ? 'Ver las camisetas' : 'Ver su ficha')), dice);
+    const va = (k) => { son('toque'); d.addEventListener('close', () => detalle(entre[(entre.indexOf(x) + k + entre.length) % entre.length], entre), { once: true }); cierra(); }, f1 = n ? figurita(x, { ya: true, toca: (b) => { b.vuelta(); gira.textContent = b.classList.contains('vuelta') ? 'Ver el frente' : 'Darla vuelta'; } }) : null, gira = n ? boton('Darla vuelta', () => f1.click(), 'ab-claro') : null;
+    poner(d, boton('Cerrar', cierra, 'ab-cierra'), n ? el('div', { class: 'ab-cerca' }, entre && boton('‹', () => va(-1), 'ab-pasa-f', { 'aria-label': 'La anterior' }), f1, entre && boton('›', () => va(1), 'ab-pasa-f', { 'aria-label': 'La siguiente' })) : el('div', { class: `ab-falta r-${x.r}` }, el('b', {}, x.num), el('span', {}, 'Te falta')), el('h2', { class: 'tit' }, x.n), el('p', { class: 'chica' }, `${x.cap.n}, número ${x.num}${TIPO[x.r] ? `. ${TIPO[x.r]}` : ''}${n > 1 ? `. Tenés ${n}` : ''}`),
+      el('div', { class: 'acciones centrado' }, ficha && el('a', { class: 'boton blanco', href: ficha, onclick: cierra }, x.k === 'cam' ? 'Ver las camisetas' : 'Ver su ficha'), gira, n > 1 && boton('Regalar una repetida', (ev) => regala(x, ev.target, dice), 'ab-claro'), n > 0 && x.k === 'j' && compartirBoton('Compartir', placa('jugador', x.x), x.id), !n && boton(rep >= PEDIDO ? `Conseguirla por ${PEDIDO} repetidas` : `Con ${PEDIDO} repetidas la conseguís (tenés ${rep})`, () => { if (!pedir(x.id)) return; cierra(); son('gana'); mira(); aPegar(); }, 'boton', { disabled: rep < PEDIDO })), dice);
     document.body.append(d); d.showModal();
   }
   // El regalo sale del álbum recién cuando se arma el enlace; si no se llega a mandar, el mismo botón lo vuelve a intentar.
@@ -128,13 +131,17 @@ export function album(raiz, id) {
   };
   const tapa = () => {
     const { f, m, pegada } = mio(), n = L.todas.filter(pegada).length, S = perfil().sobres, quedan = faltanAvisos().length, pc = n === L.todas.length ? 100 : Math.min(99, Math.floor((1000 * n) / L.todas.length) / 10), llenas = L.pags.filter((q) => q.l.every(pegada)).length;
-    return [el('div', { class: 'ab-mesa' },
+    // El mostrador: el sobre en grande, listo para tocar. Si no quedan, cómo conseguir más.
+    const dorado = m.dor > 0, hay = dorado || S > 0, tocar = () => rasga(dorado);
+    const mostrador = el('section', { class: `ab-mostrador ${dorado ? 'dorado' : ''} ${hay ? '' : 'sin'}`, 'aria-label': 'Tus sobres' },
+      el('button', { type: 'button', class: 'ab-pila', disabled: !hay, 'aria-label': dorado ? 'Abrir un sobre dorado' : 'Abrir un sobre', onclick: tocar }, Array.from({ length: Math.min(2, Math.max(0, S + m.dor - 1)) }, () => el('span', { class: 'ab-sobre detras', 'aria-hidden': 'true' }, el('span', { class: 'ab-cuerpo' }))), el('span', { class: 'ab-sobre' }, sobreDe(dorado))),
+      el('div', { class: 'ab-most-t' }, el('h2', { class: 'tit' }, hay ? `Tenés ${[dorado && plural(m.dor, 'sobre dorado', 'sobres dorados'), S > 0 && plural(S, 'sobre', 'sobres')].filter(Boolean).join(' y ')}` : 'No te quedan sobres'), el('p', {}, dorado ? 'El dorado trae siempre una brillante o una dorada.' : hay ? 'Cinco figuritas en cada uno.' : 'Cada juego del día te da uno.'),
+        el('div', { class: 'acciones' }, hay ? boton(dorado ? 'Abrir el dorado' : 'Abrir un sobre', tocar, 'boton oro-b') : el('a', { href: '#juegos', class: 'boton oro-b' }, 'Jugar por un sobre'), dorado && S > 0 && boton('Abrir uno común', () => rasga(false), 'ab-claro')),
+        quedan > 0 && el('button', { type: 'button', class: 'ab-gratis', onclick: mirar }, el('span', { class: 'ab-gratis-l', 'aria-hidden': 'true' }, faltanAvisos().map((a) => el('img', { src: `av-${a.id}.webp`, alt: '', estilo: { background: a.c } }))), el('span', {}, el('b', {}, quedan === 1 ? 'Un sobre más, gratis' : `${quedan} sobres más, gratis`), 'Mirás un aviso de ocho segundos y es tuyo'))));
+    return [mostrador, el('div', { class: 'ab-mesa' },
       el('div', { class: 'ab-cerrado' }, el('button', { type: 'button', class: 'ab-tapa', onclick: async (ev) => { const b = ev.currentTarget; if (b.disabled) return; b.disabled = true; son('pagina'); const u = Math.min(m.ult, L.pags.length - 1); await abreTapa(b, hoja(L.pags[u])); if (!caja.isConnected || e.v !== 'album' || sobre) return; ve('album', u); arriba(); } }, el('span', { class: 'ab-orla', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(() => el('i'))), el('img', { src: 'medios/lanus/actual.webp', alt: '' }), el('b', {}, 'Álbum', el('br'), 'granate'), el('span', { class: 'ab-lema' }, 'Jugadores, técnicos, camisetas y copas'), el('span', { class: 'ab-pc' }, `${dec(pc < 10 ? pc : Math.floor(pc), pc > 0 && pc < 10 ? 1 : 0)}%`), el('span', {}, `${miles(n)} de ${miles(L.todas.length)} pegadas`), el('span', { class: 'ab-abrir' }, 'Abrir el álbum'))),
       el('div', { class: 'ab-lado' },
         m.sin.length > 0 && el('div', { class: 'ab-tarea' }, el('p', {}, el('b', {}, m.sin.length), m.sin.length === 1 ? 'figurita para pegar' : 'figuritas para pegar'), boton('Ir a pegar', aPegar)),
-        el('div', { class: 'ab-tarea' }, el('p', {}, el('b', {}, S), S === 1 ? 'sobre' : 'sobres'), S ? boton('Abrir uno', () => rasga(false)) : enlace('#juegos', 'Ganá sobres jugando', 'boton')),
-        quedan > 0 && el('div', { class: 'ab-tarea' }, el('p', {}, el('b', {}, quedan), quedan === 1 ? 'sobre más por ver un aviso' : 'sobres más por ver un aviso'), boton('Ver uno', mirar, 'boton claro')),
-        m.dor > 0 && el('div', { class: 'ab-tarea oro' }, el('p', {}, el('b', {}, m.dor), m.dor === 1 ? 'sobre dorado' : 'sobres dorados'), boton('Abrir', () => rasga(true))),
         el('p', { class: 'chica' }, `Cada juego del día te da un sobre. Cada dos páginas llenas, otro. Un capítulo o una colección completa, un sobre dorado.${llenas ? ` Ya llenaste ${plural(llenas, 'página', 'páginas')}.` : ''}`),
         n > 0 && compartirBoton('Compartir mi álbum', placa('figuritas', { pc: `${dec(pc < 10 ? pc : Math.floor(pc), pc < 10 ? 1 : 0)}%`, sub: `${miles(n)} de ${miles(L.todas.length)} figuritas`, l: L.todas.filter((x) => pegada(x) && x.k === 'j').sort((a, b) => b.r - a.r || b.x.t[C.pj] - a.x.t[C.pj]).slice(0, 9) }), 'mi-album-granate', {}))),
       el('ul', { class: 'ab-clases' }, ['Comunes', 'Brillantes', 'Doradas'].map((t, r) => { const l = L.todas.filter((x) => x.r === r); return el('li', { class: `r-${r}` }, el('i', { class: 'ab-a' }), el('span', {}, el('b', {}, t), el('small', {}, `${miles(l.filter(pegada).length)} de ${miles(l.length)}`))); })),
