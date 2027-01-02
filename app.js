@@ -168,15 +168,19 @@ async function actualizar(tengo) {
 
 // ---------- Versión nueva de la app ----------
 // Se abre siempre con lo guardado y la nueva baja por detrás. Cuando está lista: si todavía no se tocó nada, se recarga sola;
-// si se está usando, avisa con un botón y se pone al día al pasar a otra pantalla. Nunca interrumpe la planilla ni el modo transmisión.
+// si recién se refrescó, también, aunque se haya tocado: el que refresca quiere ver lo último. Si se está usando, avisa con un botón y se pone al día al pasar a otra pantalla. Nunca interrumpe la planilla ni el modo transmisión.
 const sw = navigator.serviceWorker; let habia = !!sw?.controller, nueva = false, tocado = false, registro;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { tocado = true; }, { passive: true });
 // Mirando la transmisión o con una ventana abierta no se redibuja: se cortaría.
 const ocupado = () => !!document.querySelector('.tv iframe, dialog[open]') || /^#(vivo|taller|zocalos)/.test(location.hash) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+const refresco = performance.getEntriesByType('navigation')[0]?.type === 'reload', recien = () => refresco && performance.now() < 45000;
+// Vuelve a abrir en la misma pantalla y a la misma altura.
+const ALTURA = 'mg-altura', recargar = () => { try { sessionStorage.setItem(ALTURA, JSON.stringify([location.hash, scrollY])); } catch { /* sin permiso */ } location.reload(); };
+const mismaAltura = () => { try { const [h, y] = JSON.parse(sessionStorage.getItem(ALTURA)) ?? []; sessionStorage.removeItem(ALTURA); if (h === location.hash && y) scrollTo(0, y); } catch { /* arranca desde arriba */ } };
 function versionNueva() {
   if (!habia) { habia = true; return; } // primera visita: ya es la última
-  if (!tocado && !ocupado()) return location.reload();
-  nueva = true; const c = $('#cartel'); poner(c, el('span', {}, 'Hay una versión nueva de la app.'), el('button', { type: 'button', onclick: () => location.reload() }, 'Actualizar')); c.hidden = false;
+  if ((!tocado || recien()) && !ocupado()) return recargar();
+  nueva = true; const c = $('#cartel'); poner(c, el('span', {}, 'Hay una versión nueva de la app.'), el('button', { type: 'button', onclick: recargar }, 'Actualizar')); c.hidden = false;
 }
 sw?.addEventListener('controllerchange', versionNueva);
 const buscarVersion = () => registro?.update().catch(() => {}); // sin señal: sigue con la guardada
@@ -187,7 +191,7 @@ const guardarApp = () => sw?.register('sw.js', { updateViaCache: 'none' }).then(
 async function arrancar() {
   if (habia) guardarApp(); // en la primera visita se guarda después de mostrar, para que no compita con los datos
   const t = await local().catch(() => null), d = t && entero(sirve(t.a), leerParte(t.b));
-  if (d) { preparar(alDia(d)); ruta(); donde = location.hash; numerosVivos(); }
+  if (d) { preparar(alDia(d)); ruta(); mismaAltura(); donde = location.hash; numerosVivos(); }
   await actualizar(t); arrancarVivo(reunir, () => { if (!ocupado() && /^#?(inicio|previa|proximo|$)/.test(location.hash)) { const y = scrollY; ruta(); scrollTo(0, y); } });
   donde = location.hash;
   if (!habia) setTimeout(guardarApp, D ? 2500 : 0);
