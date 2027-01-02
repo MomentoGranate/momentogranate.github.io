@@ -16,6 +16,8 @@ ul, ol { list-style: none; }
 [hidden], body:not(.activa) #cabecera, body:not(.activa) #pie { display: none !important; }
 
 #cabecera :focus-visible { outline-color: #fff; outline-offset: -2px; }
+#vista:focus { outline: none; } .salto { position: absolute; left: 12px; top: -80px; z-index: 5; min-height: 44px; padding: 0 16px; background: #fff; color: var(--granate); font-weight: 700; border-radius: 4px; } .salto:focus { top: 8px; }
+a.sub, .video .nom a { display: inline-block; padding-block: 5px; }
 
 .hoja { max-width: 1200px; margin: 0 auto; padding: 0 16px 72px; }
 .cab { padding: 22px 0 14px; }
@@ -128,7 +130,7 @@ h3 { font-size: 16px; margin-bottom: 8px; }
 .cuadro .anio th { background: var(--rosa); font-weight: 750; font-size: 17px; }
 .cuadro tbody td { border-top: 1px solid var(--linea); }
 .cuadro .total th { background: var(--granate); color: #fff; font-size: 17px; }
-.cuadro td.cero, .cuadro .anio .cero { color: #8F777B; font-weight: 400; }
+.cuadro td.cero, .cuadro .anio .cero { color: #806A6E; font-weight: 400; }
 .ancha { display: none; }
 .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px 18px; margin: 16px 0; }
 .datos dt { font-size: 14px; color: var(--suave); }
@@ -512,6 +514,7 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 .cab .epoca { position: static; justify-content: flex-start; background: none; margin-top: 20px; gap: 8px; view-transition-name: none; } .cab .epoca button { min-height: 44px; padding: 0 14px; border: 0; box-shadow: inset 0 0 0 2px #ffffff5c; color: #fff; } .cab .epoca button[aria-pressed=true] { background: #fff; color: var(--granate); box-shadow: none; }
 .cab:has(+ .subnav) { margin-bottom: 0; } .cab + .subnav { margin: 0 calc(-1 * var(--lado)) 20px; }
 @media (max-width: 420px) { .cab .epoca { gap: 6px; } .cab .epoca button { padding: 0 10px; font-size: 14.5px; } }
+@media (max-width: 350px) { .cab .epoca button { padding: 0 6px; font-size: 12.5px; } }
 .ventana-busca .sec { margin-top: 24px; } .ventana-busca h2.tit { font-size: 22px; margin-bottom: 8px; } .cab + .subnav + .oscuras { margin-top: -20px; }
 .sin.afiche, .mg.afiche { padding-inline: var(--lado); } .subnav div { padding-left: calc(var(--lado) - 12px); } .proximo { max-width: 900px; margin-inline: auto; }
 @media (min-width: 900px) { .afiche .dorsalote, .afiche > .letrota { left: calc(var(--lado) - 12px); } .gigante.afiche > .letrota { left: 0; } .afiche .aniote { right: var(--lado); } .escudote { right: var(--lado); width: 270px; height: 270px; } .afiche:has(.escudote) { min-height: 300px; } .afiche:has(.escudote) .texto { padding-right: 320px; } }
@@ -543,7 +546,7 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 .tanteo { display: grid; justify-items: center; gap: 4px; min-width: 66px; padding: 9px 8px 7px; border-radius: 6px; color: #fff; text-align: center; } .tanteo.G { background: var(--gano); } .tanteo.E { background: #756A6C; } .tanteo.P { background: var(--perdio); } .tanteo b { font: 700 27px/1 var(--titulo); white-space: nowrap; } .tanteo b.nota { font-size: 14px; white-space: normal; max-width: 60px; } .tanteo small { font-size: 12px; line-height: 1; }
 .suma-j { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 14px 0 8px; } .suma-j .hechos { margin: 0; font-size: 16px; font-weight: 600; } .suma-j .hechos .dib { width: 20px; height: 20px; }
 .gep + .jugados { margin-top: 14px; } .larga .contra .cuando-j { font-size: 12.5px; width: 36px; }
-.racha { display: flex; overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; } .racha > * { flex: 1 0 74px; } .racha b.G { color: var(--gano); } .racha b.E { color: var(--suave); } .racha b.P { color: var(--perdio); } .puntaje { font-weight: 700; font-size: 14px; background: var(--rosa); color: var(--granate); border-radius: 4px; padding: 2px 7px; }
+.racha { display: flex; overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; } .racha > * { flex: 1 0 74px; } .racha b.G { color: var(--gano); } .racha b.E { color: var(--suave); } .racha b.P { color: var(--perdio); } .puntaje { font-weight: 700; font-size: 14px; background: var(--rosa); color: #6B1522; border-radius: 4px; padding: 2px 7px; }
 @media (min-width: 900px) { .jugado { grid-template-columns: 58px 44px minmax(0, 1fr) auto; gap: 16px; padding-inline: 16px; } .jugado .mini { width: 44px; height: 44px; } .cuando-j { font-size: 15.5px; } .tanteo { min-width: 84px; } .tanteo b { font-size: 32px; } }
 .jugado { grid-template-areas: "f e t r" "f e h r"; row-gap: 0; } .jugado > .cuando-j { grid-area: f; } .jugado > .mini { grid-area: e; } .jugado > div { grid-area: t; } .jugado > .hizo { grid-area: h; justify-self: start; } .jugado > .tanteo { grid-area: r; }
 @media (min-width: 900px) { .jugado { grid-template-columns: 58px 44px minmax(0, 1fr) auto auto; grid-template-areas: "f e t h r"; column-gap: 18px; } .jugado > .hizo { padding: 0; } .jugado .hizo .dib { width: 26px; height: 26px; } .jugado .hizo i { width: 16px; height: 21px; } }

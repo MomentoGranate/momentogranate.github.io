@@ -51,7 +51,7 @@ export function pregunta(raiz) {
   traer().then((l) => {
     const hoy = l.find((x) => x.f === hoyISO()), ayer = l.find((x) => x.f === mueve(hoyISO(), -1));
     poner(caja, hoy ? tarjeta(hoy) : el('p', { class: 'nada' }, l.length ? 'Hoy no hay pregunta. Mañana volvemos.' : 'No se pudo cargar la pregunta de hoy. Probá de nuevo en un rato.'),
-      ayer && sec('La de ayer', el('div', { class: 'pd-ayer' }, el('p', {}, ayer.t), el('p', {}, el('b', {}, ayer.op[ayer.ok]), `. ${ayer.x}`), el('a', { href: ayer.h, class: 'ver' }, 'Ver más'))),
+      ayer && sec('La de ayer', el('div', { class: 'pd-ayer' }, el('p', {}, ayer.t), el('p', {}, ayer.x.startsWith(ayer.op[ayer.ok]) ? [el('b', {}, ayer.op[ayer.ok]), ayer.x.slice(ayer.op[ayer.ok].length)] : [el('b', {}, ayer.op[ayer.ok]), `. ${ayer.x}`]), el('a', { href: ayer.h, class: 'ver' }, 'Ver más'))),
       esEquipo() && l.length > 0 && paraPublicar(l), el('a', { href: '#juegos', class: 'ver' }, 'Los juegos de hoy'));
   });
   return 'La pregunta del día';

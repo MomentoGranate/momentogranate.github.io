@@ -4,7 +4,7 @@ import { D, C, P, agrupar, golesDe } from './datos.js';
 
 let pedido = null, crudo = null, armado = null, deQuien = null;
 export const LANUS = { id: 'actual', k: 'lanus', n: 'Lanús', foto: 1, h: '#titulos', b: 'lanus' };
-export const ALCANCE = 'Fuera de Lanús cuenta liga y copas internacionales: la Primera argentina desde 2008 (sin Copa Argentina y con el Clausura 2025 incompleto), y Europa desde 2012. Llega hasta mayo de 2026. Los jugadores, en Argentina, solo desde 2025. Fuentes: transfermarkt-datasets y football-data (bases públicas) y Wikipedia para los ciclos de cada técnico.';
+export const ALCANCE = 'Fuera de Lanús cuenta liga y copas internacionales hasta mayo de 2026: Argentina desde 2008 (los jugadores, desde 2025) y Europa desde 2012. No están la Copa Argentina ni parte del Clausura 2025. Las fuentes están en Nosotros > Fuentes y privacidad.';
 
 export const traerOtros = () => (pedido ??= (async () => {
   const c = await caches.open('mg-datos').catch(() => null); let t;

@@ -8,7 +8,7 @@ const md = (f) => f.slice(5), mas = (f, n) => new Date(Date.parse(f) + n * 864e5
 const cruce = (x) => (x.c === 'V' ? `${x.n} vs. Lanús` : `Lanús vs. ${x.n}`), res = (p) => `${equipos(p)[0]} ${marcador(p)} ${equipos(p)[1]}`;
 export function eventos(desde, dias) {
   const r = [], hasta = mas(desde, dias), pon = (f, tipo, t, h, s) => { if (f >= desde && f <= hasta) r.push({ f, tipo, t, h, s }); }, anios = [...new Set([desde.slice(0, 4), hasta.slice(0, 4)])];
-  for (const x of fixture()) if (x.f) pon(x.f, 'partido', cruce(x), `#previa/${x.k}`, `${x.t}, ${x.i}. Es el domingo de la fecha: el día y la hora están a confirmar`);
+  for (const x of fixture()) if (x.f) pon(x.f, 'partido', cruce(x), `#previa/${x.k}`, `${x.t}, ${x.i}${x.h ? `, ${x.h} h` : '. Día y hora a confirmar'}`);
   for (const [d, h, copa, et, det] of D.cal27) pon(d, 'torneo', `${copa}: ${et}`, '#torneos27', [h && `Hasta el ${dia(h)}`, det].filter(Boolean).join('. '));
   const act = new Set(D.plantel.filter((p) => !['vendido', 'libre'].includes(p.sit)).map((p) => p.j));
   for (const a of anios) {

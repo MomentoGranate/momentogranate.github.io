@@ -30,7 +30,7 @@ const conCuenta = (n) => Object.assign((r, id) => (HAY_CUENTAS ? cargados.hincha
 const equipo = tarde('equipo', 'equipo'), fuentes = tarde('fuentes', 'fuentes'), avisos = Object.assign((r) => (HAY_AVISOS ? cargados.avisos.avisos(r) : false), { archivo: 'avisos' }), exLanus = tarde('exlanus', 'exLanus'), mercado = tarde('mercado', 'mercado'), taller = tarde('taller', 'taller'), zocalos = tarde('zocalos', 'zocalos'), trivia = tarde('juegos', 'trivia'), once = tarde('juegos', 'once'), desafio = tarde('juegos', 'desafio'), grilla = tarde('saber', 'grilla'), masomenos = tarde('saber', 'masomenos'), conexiones = tarde('saber', 'conexiones'), impostor = tarde('impostor', 'impostor'), formacion = tarde('formacion', 'formacion'), album = tarde('album', 'album'), armalo = tarde('armalo', 'armalo'), oncetapado = tarde('masjuegos', 'oncetapado'), quiensoy = tarde('masjuegos', 'quiensoy'), bingo = tarde('masjuegos', 'bingo'), micarrera = tarde('micarrera', 'micarrera'), vida = tarde('vida', 'vida'), historias = tarde('historias', 'historias'), cadena = tarde('cadena', 'cadena'), videoteca = tarde('videoteca', 'videoteca'), tanda = tarde('tanda', 'tandaJuego'), mi2027 = tarde('mi2027', 'mi2027');
 
 const $ = (s) => document.querySelector(s);
-const vista = $('#vista');
+const vista = $('#vista'); vista.tabIndex = -1; // para poder llevar ahí el foco
 
 // ---------- Datos: se guardan en el dispositivo para abrir sin señal ----------
 // Vienen en dos partes (ver partes.js). La primera vez se arranca con la primera; después, siempre con todo lo guardado.
@@ -51,7 +51,7 @@ const entero = (d, r) => (!d?.parte ? d : r?.sello === d.sello ? unir(d, r) : nu
 // Cada categoría: enlace, nombre, descripción y, si junta varias pantallas, las pestañas [enlace, nombre].
 const GRUPOS = [['Hoy', [
   ['#inicio', 'Inicio', 'Buscador, próximo partido y dato del día'],
-  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#formacion', 'Tu formación'], ['#album', 'El álbum'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera'], ...(HAY_CUENTAS ? [['#ranking', 'Ranking'], ['#cuenta', 'Tu cuenta']] : []), ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#cadena', 'La cadena'], ['#tanda', 'Copa Argentina'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano']]],
+  ['#juegos', 'Juegos', 'Para jugar y compartir', [['#juegos', 'Todos'], ['#formacion', 'Tu formación'], ['#album', 'El álbum'], ['#pregunta', 'La pregunta del día'], ['#armalo', 'Armá tu Lanús'], ['#micarrera', 'Tu carrera granate'], ...(HAY_CUENTAS ? [['#ranking', 'Ranking'], ['#cuenta', 'Tu cuenta']] : []), ['#grilla', 'La grilla'], ['#masomenos', 'Más o menos'], ['#conexiones', 'Conexiones'], ['#oncetapado', 'El once incompleto'], ['#quiensoy', '¿Quién soy?'], ['#bingo', 'Bingo granate'], ['#cadena', 'La cadena'], ['#tanda', 'Copa Argentina'], ['#impostor', 'El impostor'], ['#desafio', 'Adiviná el jugador'], ['#trivia', 'Trivia'], ['#once', 'Once ideal'], ['#duelo', 'Mano a mano']]],
   ['#proximo', 'Temporada', 'Calendario, tablas y simulador', [['#proximo', 'Calendario'], ['#mi2027', 'Mi 2027'], ['#torneos27', 'Tablas y torneos'], ['#anio', 'El año en números'], ['#duelo/tt', 'Comparar años']]],
   ['#plantel', 'Jugadores', 'El plantel, el mercado y todos los que pasaron por Lanús', [['#plantel', 'Plantel'], ['#jugadores', 'Todos los jugadores'], ['#rendimiento', 'Rendimiento'], ['#mercado', 'Mercado de pases'], ['#exlanus', 'Los ex hoy'], ['#glorias', 'Glorias']]],
   ['#noticias', 'Noticias', 'Medios partidarios y nacionales'],
@@ -127,6 +127,7 @@ function ruta() {
   poner(vista, !tira && conEpoca && selector(), !tira && sub, raiz); if (foco) { const c = vista.querySelector('#buscar'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); } animar(raiz); const act = vista.querySelector('.subnav [aria-current]'); if (act) act.parentNode.scrollLeft = act.offsetLeft - 40;
   const titulo = typeof nombre === 'string' ? nombre : nombreDe(seccion);
   document.title = clave === 'inicio' ? 'Momento Granate' : `${titulo} · Momento Granate`;
+  vista.setAttribute('aria-label', clave === 'inicio' ? 'Inicio' : titulo);
   contar(clave === 'inicio' ? 'Inicio' : titulo);
   seccionActual = seccion; marcarSitio(seccion, id !== undefined || clave === 'vivo');
 }
@@ -138,7 +139,7 @@ let clic = false;
 addEventListener('hashchange', () => {
   if (nueva && !ocupado()) return location.reload();
   const y = clic ? 0 : alturas.get(location.hash) ?? 0; if (!clic && volviendo) pasos = Math.max(0, pasos - 1);
-  clic = volviendo = false; donde = null; pasar(() => { ruta(); scrollTo(0, y); donde = location.hash; });
+  clic = volviendo = false; donde = null; pasar(() => { ruta(); scrollTo(0, y); donde = location.hash; if (document.activeElement === document.body) vista.focus({ preventScroll: true }); }); // el teclado y los lectores siguen desde la pantalla nueva
 });
 history.scrollRestoration = 'manual';
 

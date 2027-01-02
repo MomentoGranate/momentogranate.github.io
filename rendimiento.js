@@ -29,7 +29,7 @@ const dorsal = (j, va, hoy) => { if (hoy && j.pl?.num) return j.pl.num; const m 
 const porPos = (l, va) => porPuesto([...l].sort((a, b) => b.s[C.pj] - a.s[C.pj]), va).flatMap((g) => g[1]);
 // l: [{ j, s }]. va: qué torneos mirar para saber de qué jugó cada uno.
 const tabla = (l, cols, e, va, vaP, hoy, elegir) => tablaAncha({ cols, filas: porPos(l, va), e, natural: 'Ordenar por posición', nombre: (x) => el(elegir ? 'button' : 'a', elegir ? { type: 'button', class: 'elige', onclick: () => elegir(x.j) } : { href: `#j/${x.j.id}` }, el('span', { class: 'nro dorsal' }, (x.d ??= dorsal(x.j, vaP, hoy))), mini(x.j), el('span', {}, x.j.n)) });
-const siglas = (cols) => el('p', { class: 'chica' }, cols.map((x) => `${x.t}: ${x.n.toLowerCase()}`).join('. '), '. A la izquierda, el dorsal que más usó.');
+const siglas = (cols) => el('p', { class: 'chica' }, cols.map((x) => `${x.t}: ${x.n[0].toLowerCase()}${x.n.slice(1)}`).join('. '), '. A la izquierda, el dorsal que más usó.');
 
 // El plantel actual con todo lo que jugó en Lanús. Al elegir a uno se ven sus partidos, uno por uno.
 function delPlantel() {

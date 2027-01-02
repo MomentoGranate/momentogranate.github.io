@@ -59,7 +59,7 @@ export function ranking(raiz) {
   const s = Q.sesion()?.yo, lugar = el('div', {}, nada('Cargando…')), saca = esEquipo() && s && ((x) => boton('Sacar', async (e) => { const b = e.currentTarget; if (b.dataset.seguro !== 'si') { b.dataset.seguro = 'si'; b.textContent = '¿Seguro?'; return; } try { await Q.sacar(x.id); b.closest('li').remove(); } catch { b.textContent = 'No se pudo'; } }, 'ver'));
   poner(raiz, cab('Ranking', 'Tu carrera granate'), el('div', { class: 'hincha' }, sec('Las mejores carreras', el('p', { class: 'sub' }, 'La mejor de cada hincha. Jugá las veces que quieras: si la superás, subís.'), lugar), !s && el('div', { class: 'llamado-r' }, el('p', {}, el('b', {}, 'Para aparecer acá hay que tener cuenta.')), el('a', { href: '#cuenta', class: 'boton' }, 'Entrar con Google')), s && misGrupos()));
   (async () => { if (s) await Q.enviar().catch(() => {}); const l = await Q.tabla(), yo = s && !l.some((x) => x.id === Q.sesion()?.uid) ? await Q.puesto().catch(() => null) : null;
-    poner(lugar, l.length ? filas(l, saca) : nada('Todavía no hay nadie. Podés ser el primero.'), yo && el('p', { class: 'tu-puesto' }, 'Estás ', el('b', {}, `${miles(yo.n)}°`), ` con ${plural(yo.d.pts, 'punto', 'puntos')}.`), el('a', { href: '#micarrera', class: 'boton' }, 'Jugar Tu carrera')); })().catch((e) => poner(lugar, nada(ERROR(e))));
+    poner(lugar, l.length ? filas(l, saca) : nada('Todavía no hay nadie. Podés ser el primero.'), yo && el('p', { class: 'tu-puesto' }, 'Estás ', el('b', {}, `${miles(yo.n)}°`), ` con ${plural(yo.d.pts, 'punto', 'puntos')}.`), el('a', { href: '#micarrera', class: 'boton' }, 'Jugar Tu carrera granate')); })().catch((e) => poner(lugar, nada(ERROR(e))));
   return 'Ranking';
 }
 

@@ -13,7 +13,8 @@ export const el = (tag, props = {}, ...hijos) => {
 };
 export const poner = (caja, ...hijos) => caja.replaceChildren(...hijos.flat(3).filter((h) => h !== null && h !== undefined && h !== false && h !== ''));
 export const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export const miles = (n) => n.toLocaleString('es-AR');
+const NUM = new Intl.NumberFormat('es-AR');
+export const miles = (n) => NUM.format(n);
 export const dec = (n, d = 2) => n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
 export const dia = (f) => (f ? f.split('-').reverse().join('/') : 'Sin fecha');
 export const plural = (n, a, b) => `${miles(n)} ${n === 1 ? a : b}`;
@@ -52,6 +53,8 @@ export const ruta = (x, chica) => `medios/${x.k}/${x.id}${chica ? '-m' : ''}.web
 // Cuadradito para las listas: foto de la persona o escudo del club. Sin imagen, las iniciales.
 export const mini = (x) => el('span', { class: `mini ${x.k === 'r' || x.k === 'c' ? 'esc' : ''}`, 'aria-hidden': 'true' }, x.foto ? el('img', { src: ruta(x, true), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.replaceWith(NS_INI(x.n)) }) : NS_INI(x.n));
 export const imagen = (x, clase = '', alt = '') => (x.foto ? el('img', { src: ruta(x), class: x.foto === 1 && CARAS[`${x.k}/${x.id}`] ? `${clase} a-la-cara ${CARAS[`${x.k}/${x.id}`] >= 46 ? 'de-cerca' : ''} ${x.k === 'j' && SOLO_CARA.has(x.id) ? 'solo-cara' : ''}`.trim() : x.foto === 1 && x.k === 'j' && CON_ROPA.has(x.id) ? `${clase} con-ropa`.trim() : clase, estilo: x.foto === 1 && CARAS[`${x.k}/${x.id}`] ? { '--cara': CARAS[`${x.k}/${x.id}`] / 100 } : null, alt, decoding: 'async', onerror: (e) => e.target.remove() }) : null);
+// Las fotos que todavía no se ven se bajan recién cuando hacen falta.
+export const perezosa = (e) => { for (const i of e.querySelectorAll('img')) i.loading = 'lazy'; return e; };
 export const escudoLanus = (clase) => el('img', { src: 'medios/lanus/actual.webp', class: clase, alt: '', onerror: (e) => e.target.remove() });
 export const azar = (l) => l[Math.floor(Math.random() * l.length)];
 export const mezclar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

@@ -9,7 +9,7 @@ let mapa = null, de = null;
 const indice = () => { if (de !== D) { de = D; mapa = new Map(P.map((p) => [p.id, p])); for (const r of D.resumenes) r.p = mapa.get(r[3]); } return D.resumenes; };
 export const resumenesDe = (f) => { const visto = new Set(); return indice().filter((r) => r.p && f(r.p) && !visto.has(r.p) && visto.add(r.p)); };
 export const delPartido = (p) => indice().filter((r) => r.p === p);
-const apellido = (x) => (typeof x === 'number' ? ape(D.J[x].n, primeros()) : x || 'sin dato');
+const apellido = (x) => (typeof x === 'number' ? ape(D.J[x].n, primeros()) : x || 'autor sin informar');
 const autores = (p) => { const l = p.goles.filter((g) => g[0] === 0); return l.length ? l.map((g) => `${apellido(g[2])}${g[1] ? ` ${g[1]}'` : ''}${g[4] ? ' (e/c)' : ''}`).join(', ') : null; };
 export const tarjetas = (l, ancho) => el('div', { class: `videos ${ancho ? 'ancho' : ''}` }, l.map((r) => {
   const p = r.p, t = p ? `${equipos(p)[0]} ${marcador(p)} ${equipos(p)[1]}` : r[4] || r[1], m = el('div', { class: 'pantalla' });
@@ -32,4 +32,4 @@ export function losGoles() {
   };
   pintar(); return [filtrar(filtros), caja, el('p', { class: 'chica' }, 'Son videos de canales oficiales: Liga Profesional, ESPN Fans, TNT Sports, TyC Sports, Conmebol y el club. Si alguno no se deja ver acá, el enlace de abajo lo abre en YouTube.')];
 }
-export const goles = (raiz) => poner(raiz, cab('Los goles', `Resúmenes de ${miles(cuantos())} partidos de Lanús`), losGoles());
+export const goles = (raiz) => poner(raiz, cab('Goles en video', `Resúmenes de ${miles(cuantos())} partidos de Lanús`), losGoles());

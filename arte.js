@@ -1,5 +1,5 @@
 // Los dibujos de los juegos: la tapa de cada uno y las insignias. Las caras de las tapas cambian todos los días.
-import { el, imagen, mini, delDia, escudoLanus } from './util.js';
+import { el, imagen, mini, delDia, escudoLanus, ruta, perezosa } from './util.js';
 import { D, C } from './datos.js';
 import { copaDe } from './trofeos.js';
 
@@ -15,10 +15,10 @@ export const marcaDe = (r) => { const club = r.id.startsWith('club-') && `medios
 const recortes = () => D.J.filter((j) => j.foto === 2 && j.pl?.sit === 'plantel' && j.t[C.pj] > 5).sort((a, b) => a.id.localeCompare(b.id));
 const figuras = () => D.J.filter((j) => j.foto === 1 && j.t[C.pj] >= 120 && j.anios.at(-1) >= 1995).sort((a, b) => a.id.localeCompare(b.id));
 const varios = (l, n, salto) => { const i = delDia(l.length, salto); return Array.from({ length: n }, (_, k) => l[(i + k * 5) % l.length]); };
-const de = (n, c, ...h) => el(n, { class: c }, ...h), foto = (j, c) => de('span', c, imagen(j));
+const de = (n, c, ...h) => el(n, { class: c }, ...h), carita = (j) => el('img', { src: ruta(j, true), alt: '' }), foto = (j, c) => de('span', c, /^c\b/.test(c) ? carita(j) : imagen(j)); // en los círculos alcanza con la chica
 const TAPAS = {
   armalo: () => de('div', 'rodillo', [['1996', 'a'], ['2013', 'b'], ['2025', 'c']].map(([y, c]) => de('b', c, y))),
-  micarrera: () => de('div', 'prenda-t', el('img', { src: 'medios/c/titular-jugador-2027.webp', alt: '' }), de('b', '', '10')),
+  micarrera: () => de('div', 'prenda-t', el('img', { src: 'medios/c/titular-jugador-2027-m.webp', alt: '' }), de('b', '', '10')),
   grilla: () => { const l = varios(figuras(), 4, 3); return de('div', 'nueve', [0, '', 1, '', '', 2, 3, '', ''].map((x) => (x === '' ? el('i') : foto(l[x], 'c')))); },
   masomenos: () => { const [a, b] = varios(recortes(), 2, 5); return [foto(a, 'rec izq'), foto(b, 'rec der'), de('b', 'mas-t', '+'), de('b', 'menos-t', '−')]; },
   conexiones: () => { const l = varios(figuras(), 6, 11); return [de('div', 'hilos'), de('div', 'cuatro', l.map((j, i) => foto(j, `c c${i % 3}`)))]; },
@@ -28,14 +28,14 @@ const TAPAS = {
   desafio: () => de('div', 'azulejos', foto(varios(recortes(), 1, 13)[0], 'rec'), de('div', 'tapan', Array.from({ length: 20 }, (_, i) => el('i', { class: [1, 6, 7, 11, 13, 17].includes(i) ? 'fuera' : '' })))),
   trivia: () => [de('div', 'aro', de('b', '', '10')), de('div', 'ops', ['A', 'B', 'C', 'D'].map((x, i) => el('i', { class: i === 1 ? 'si' : '' }, x)))],
   impostor: () => { const l = varios(recortes(), 3, 17); return [foto(l[0], 'rec s1'), foto(l[1], 'rec s3'), foto(l[2], 'rec s2')]; },
-  once: () => { const l = varios(figuras(), 6, 19); return de('div', 'dibujo', [[50, 84], [20, 58], [50, 60], [80, 58], [34, 22], [68, 22]].map(([x, y], i) => el('span', { class: 'c', estilo: { left: `${x}%`, top: `${y}%` } }, imagen(l[i])))); },
+  once: () => { const l = varios(figuras(), 6, 19); return de('div', 'dibujo', [[50, 84], [20, 58], [50, 60], [80, 58], [34, 22], [68, 22]].map(([x, y], i) => el('span', { class: 'c', estilo: { left: `${x}%`, top: `${y}%` } }, carita(l[i])))); },
   duelo: () => { const [a, b] = varios(recortes(), 2, 23); return [foto(a, 'rec izq'), foto(b, 'rec der'), de('b', 'versus-t', 'vs.')]; },
   cadena: () => { const l = varios(figuras(), 3, 31); return de('div', 'eslabones', l.map((j) => foto(j, 'c'))); },
   tanda: () => [de('div', 'arco-t'), foto(D.J.find((j) => j.id === 'nahuel-losada') ?? varios(recortes(), 1, 41)[0], 'rec'), copaDe('la Copa Argentina')],
   mi2027: () => [de('b', 'anio-t', '27'), foto(varios(recortes(), 1, 43)[0], 'rec')],
-  vida: () => de('div', 'perchero', ['1976-1977', '1996', '2013'].map((a) => el('img', { src: `medios/c/titular-jugador-${a}.webp`, alt: '' }))),
+  vida: () => de('div', 'perchero', ['1976-1977', '1996', '2013'].map((a) => el('img', { src: `medios/c/titular-jugador-${a}-m.webp`, alt: '' }))),
   videoteca: () => [el('img', { src: 'esc-platea.webp', alt: '', class: 'fondo-t' }), de('span', 'tri')],
   historias: () => { const j = varios(figuras(), 1, 37)[0]; return [foto(j, 'rec-h'), de('div', 'rayas-t', el('i', { class: 'si' }), el('i', { class: 'si' }), el('i'), el('i'))]; },
   album: () => { const l = varios(recortes(), 3, 29); return de('div', 'abanico', l.map((j, i) => foto(j, `f${i}`))); },
 };
-export const arte = (k) => el('div', { class: `arte arte-${k}`, 'aria-hidden': 'true' }, TAPAS[k]?.() ?? escudoLanus());
+export const arte = (k) => perezosa(el('div', { class: `arte arte-${k}`, 'aria-hidden': 'true' }, TAPAS[k]?.() ?? escudoLanus()));
