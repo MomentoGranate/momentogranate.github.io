@@ -28,5 +28,5 @@ export const paraQuedarse = () => sec('Para quedarse un rato', el('div', { class
 // Los avisos al celular: se ofrecen hasta que se prenden.
 export function invitaAvisos() {
   let ya = true; try { ya = localStorage.getItem('mg-avisos') !== null; } catch { /* sin permiso para guardar */ } if (!HAY_AVISOS || ya) return null;
-  return el('a', { href: '#avisos', class: 'invita-av' }, el('span', {}, el('strong', {}, 'Que no se te pase un gol'), 'Prendé los avisos y enterate de la formación, los goles y el final.'), el('i', { class: 'boton claro' }, 'Ver los avisos'));
+  return el('a', { href: '#avisos', class: 'invita-av' }, el('span', {}, el('strong', {}, 'Que no se te pase un gol'), 'Prendé los avisos: la formación, los goles y cuando estamos en vivo.'), el('i', { class: 'boton claro' }, 'Ver los avisos'));
 }

@@ -7,7 +7,7 @@ import { suceso } from './visitas.js';
 import { AVISOS, CUENTAS } from './claves.js';
 
 const K = 'mg-avisos', FS = `${CUENTAS.base || 'https://firestore.googleapis.com'}/v1/projects/${CUENTAS.proyecto}/databases/(default)/documents`, DOCS = `projects/${CUENTAS.proyecto}/databases/(default)/documents/avisos/`;
-const TEMAS = [['p', 'El partido', 'El día que juega Lanús, cuando está la formación, el comienzo y el final.'], ['g', 'Los goles', 'Los de Lanús y los del rival, apenas pasan.']];
+const TEMAS = [['v', 'Cuando estamos en vivo', 'Los programas y las transmisiones de Momento Granate, apenas arrancan.'], ['p', 'El partido', 'El día que juega Lanús, cuando está la formación, el comienzo y el final.'], ['g', 'Los goles', 'Los de Lanús y los del rival, apenas pasan.']];
 const de64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))), url64 = (b) => b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const azar = (n) => crypto.getRandomValues(new Uint8Array(n)), hexa = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -18,7 +18,8 @@ async function cerrar(x) {
   const k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new Uint8Array([...z, ...pub])), 'AES-GCM', false, ['encrypt']);
   return url64(new Uint8Array([...pub, ...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(x))))]));
 }
-const llave = async (c) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)));
+// Firebase escribe la huella con - y _ en lugar de + y /.
+const llave = async (c) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c))).replace(/\+/g, '-').replace(/\//g, '_');
 // Cada vez que se guarda cambia la contraseña: la que se muestra es la anterior, que ya no sirve. Así nadie más puede tocar esta fila.
 async function escribir(c) {
   const g = leer(K, null), id = g?.id ?? hexa(azar(20)), clave = hexa(azar(20)), f = { c, llave: await llave(clave), ...(g?.id ? { clave: g.clave } : {}) };
@@ -45,7 +46,7 @@ export async function repasar() {
 const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALADA = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const pasos = (l) => el('ol', { class: 'av-pasos' }, l.map((t) => el('li', {}, t)));
 export function avisos(raiz) {
-  const caja = el('div', { class: 'av-caja' }), nota = el('p', { class: 'chica', role: 'status' }); let elige = leer(K, null)?.q ?? 'pg';
+  const caja = el('div', { class: 'av-caja' }), nota = el('p', { class: 'chica', role: 'status' }); let elige = leer(K, null)?.q ?? 'vpg';
   const error = (e) => { console.error(e); nota.textContent = navigator.onLine ? 'No se pudo guardar. Probá de nuevo en un rato.' : 'No hay señal. Probá cuando vuelva.'; };
   const ver = () => {
     const g = leer(K, null), puede = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -53,9 +54,9 @@ export function avisos(raiz) {
     if (Notification.permission === 'denied') return poner(caja, sec('Los avisos están bloqueados', el('p', {}, 'En algún momento se eligió no recibirlos. Se cambia desde el navegador:'), pasos(IPHONE ? ['Abrí Ajustes y buscá Momento Granate.', 'Entrá en Notificaciones y permitilas.', 'Volvé a esta pantalla.'] : ['Tocá el ícono que está a la izquierda de la dirección de la página.', 'Entrá en Permisos y permití las notificaciones.', 'Volvé a cargar la página.'])));
     const on = Boolean(g) && Notification.permission === 'granted';
     const fila = ([k, t, s]) => { const c = el('input', { type: 'checkbox', checked: elige.includes(k) }); c.addEventListener('change', async () => { const q = TEMAS.map((x) => x[0]).filter((x) => (x === k ? c.checked : elige.includes(x))).join(''); if (on && !q) { c.checked = true; nota.textContent = 'Para no recibir ninguno, usá “Apagar los avisos”.'; return; } elige = q; nota.textContent = ''; if (on) try { await prender(q); nota.textContent = 'Guardado.'; } catch (e) { error(e); } else b.disabled = !elige; }); return el('label', { class: 'av-tema' }, c, el('span', {}, el('b', {}, t), s)); };
-    const b = el('button', { type: 'button', class: on ? 'boton claro' : 'boton', disabled: !elige, onclick: async () => { b.disabled = true; b.textContent = on ? 'Apagando…' : 'Prendiendo…'; nota.textContent = ''; try { if (on) await apagar(); else if (!await prender(elige)) nota.textContent = Notification.permission === 'denied' ? '' : 'Hace falta aceptar el permiso del navegador.'; else nota.textContent = 'Listo. El próximo te llega el día del partido.'; } catch (e) { error(e); } ver(); } }, on ? 'Apagar los avisos' : 'Prender los avisos');
+    const b = el('button', { type: 'button', class: on ? 'boton claro' : 'boton', disabled: !elige, onclick: async () => { b.disabled = true; b.textContent = on ? 'Apagando…' : 'Prendiendo…'; nota.textContent = ''; try { if (on) await apagar(); else if (!await prender(elige)) nota.textContent = Notification.permission === 'denied' ? '' : 'Hace falta aceptar el permiso del navegador.'; else nota.textContent = 'Listo. Ya estás anotado en este dispositivo.'; } catch (e) { error(e); } ver(); } }, on ? 'Apagar los avisos' : 'Prender los avisos');
     poner(caja, sec(on ? 'Están prendidos en este dispositivo' : 'Elegí de qué querés enterarte', TEMAS.map(fila), el('div', { class: 'acciones' }, b, on && el('button', { type: 'button', class: 'boton claro', onclick: async () => { try { await (await obrero()).showNotification('Así te van a llegar', { body: 'Este es de prueba. ¡Vamos Lanús!', icon: 'icono-192.png', badge: 'aviso.png', tag: 'prueba' }); } catch (e) { error(e); } } }, 'Ver uno de prueba')), nota));
   };
-  poner(raiz, cab('Avisos', 'Lanús en tu celular, sin abrir la página'), caja, el('p', { class: 'chica' }, 'Unos cinco avisos por partido, más los goles. Son gratis, no pedimos tu número ni tu nombre, y los apagás cuando quieras. Los datos en vivo pueden demorar un poco y no son oficiales.')); ver();
+  poner(raiz, cab('Avisos', 'Lanús en tu celular, sin abrir la página'), caja, el('p', { class: 'chica' }, 'Son gratis, no pedimos tu número ni tu nombre, y los apagás cuando quieras. Los datos en vivo pueden demorar un poco y no son oficiales.')); ver();
   return 'Avisos';
 }

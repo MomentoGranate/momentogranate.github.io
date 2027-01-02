@@ -30,9 +30,12 @@ function pase(k, url) {
 // ---------- Qué se avisa ----------
 const hora = (x) => new Date(Date.parse(x) - 3 * 36e5).toISOString(), apellido = (n) => String(n).split(' ').slice(1).join(' ') || n;
 const marca = (p) => (p.lo ? `Lanús ${p.gl}-${p.gr} ${p.rival}` : `${p.rival} ${p.gr}-${p.gl} Lanús`), cruce = (p) => (p.lo ? `Lanús vs. ${p.rival}` : `${p.rival} vs. Lanús`);
-// av: lo ya avisado, para no repetir aunque la tarea se reinicie. { id, hechos: [], gl, gr, espera }. Devuelve los avisos nuevos: [{ tema: 'p' partido o 'g' goles, t, c, k, dura }]
-export function nuevos(av, { p, px }, ahora = Date.now()) {
-  const l = [], x = p ?? (px?.hora ? px : null); if (!x) return l;
+// av: lo ya avisado, para no repetir aunque la tarea se reinicie. { id, hechos: [], gl, gr, espera }. Devuelve los avisos nuevos: [{ tema: 'p' partido, 'g' goles o 'v' en vivo, t, c, k, u, dura }]
+export function nuevos(av, { p, px, aire }, ahora = Date.now()) {
+  const l = [];
+  // El canal al aire: un aviso por video. Al tocarlo se abre en YouTube.
+  if (aire && !(av.vivos ?? []).includes(aire.id)) { av.vivos = [...(av.vivos ?? []), aire.id].slice(-30); l.push({ tema: 'v', k: `vivo-${aire.id}`, t: 'Estamos en vivo', c: aire.t || 'Momento Granate está al aire en YouTube.', u: `https://www.youtube.com/watch?v=${aire.id}`, dura: 2700 }); }
+  const x = p ?? (px?.hora ? px : null); if (!x) return l;
   if (av.id !== x.id) { av.id = x.id; av.hechos = []; av.gl = av.gr = null; av.espera = 0; }
   const una = (k, f) => { if (av.hechos.includes(k)) return; av.hechos.push(k); const a = f(); if (a) l.push({ tema: 'p', k: `${x.id}-${k}`, dura: 3600, ...a }); }, h = hora(x.cuando), hoy = new Date(ahora - 3 * 36e5).toISOString();
   const falta = Date.parse(x.cuando) - ahora;
@@ -68,7 +71,7 @@ async function suscriptos(k, muertos) {
 export async function mandar(k, av, l) {
   const todos = await suscriptos(k, av.muertos ??= []); let bien = 0, mal = 0; const por = {};
   for (const a of l) {
-    const cola = todos.filter((s) => s.q?.includes(a.tema) && !av.muertos.includes(s.id)), cuerpo = JSON.stringify({ t: a.t, c: a.c, k: a.k, u: '#inicio' });
+    const cola = todos.filter((s) => s.q?.includes(a.tema) && !av.muertos.includes(s.id)), cuerpo = JSON.stringify({ t: a.t, c: a.c, k: a.k, u: a.u ?? '#inicio' });
     await Promise.all(Array.from({ length: 30 }, async () => { for (let s = cola.pop(); s; s = cola.pop()) {
       let r = null; // si el servicio falla o no contesta, se prueba tres veces
       for (let n = 0; n < 3; n++) { if (n) await new Promise((x) => setTimeout(x, n * 1500)); try { r = await fetch(s.e, { method: 'POST', headers: { Authorization: pase(k, s.e), TTL: String(a.dura), Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body: cifrar(s, cuerpo), signal: AbortSignal.timeout(10000) }); } catch { r = null; } if (r && r.status !== 429 && r.status < 500) break; }

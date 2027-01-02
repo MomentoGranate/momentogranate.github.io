@@ -7,5 +7,5 @@ export const CUENTAS = { abierta: false, clave: 'AIzaSyBBXPN3d1exczi8t8EWZrVLqx3
 const equipo = () => { try { return localStorage.getItem('mg-equipo') === '1'; } catch { return false; } };
 export const HAY_CUENTAS = Boolean(CUENTAS.clave) && (CUENTAS.abierta || equipo());
 // Avisos al celular. Estas dos claves son públicas; las privadas están solo en la tarea de GitHub (AVISOS_CLAVE). Con "equipo: true" los ve el equipo; con "abierta: true", todos. Detalle en docs/avisos.md.
-export const AVISOS = { abierta: false, equipo: false, firma: 'BNJvBjI0PPApDfiDvyUQwCJeaod36FCE1JGu5VhgKJA4oZOPwtRiGun0TQZhRMKkTOXL_28nOATFKWqlThaV90I', caja: 'BI3Q-lm20T7_AMvFYXyhFSkf34ld_8ykd5wHAn_7X1YX5eZvIYOEYsp2u4etgKrRx3TW-Uhtty50nqI-RLQJ4zM' };
+export const AVISOS = { abierta: false, equipo: true, firma: 'BNJvBjI0PPApDfiDvyUQwCJeaod36FCE1JGu5VhgKJA4oZOPwtRiGun0TQZhRMKkTOXL_28nOATFKWqlThaV90I', caja: 'BI3Q-lm20T7_AMvFYXyhFSkf34ld_8ykd5wHAn_7X1YX5eZvIYOEYsp2u4etgKrRx3TW-Uhtty50nqI-RLQJ4zM' };
 export const HAY_AVISOS = Boolean(AVISOS.firma) && (AVISOS.abierta || (AVISOS.equipo && equipo()));

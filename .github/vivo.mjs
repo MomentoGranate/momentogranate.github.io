@@ -50,8 +50,10 @@ const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const lista = async (q) => { const l = []; for (let o = 0; o < 1000; o += 200) { const j = await pedir(`/events/?${q}&limit=200&offset=${o}`); l.push(...(j.results ?? [])); if (!j.next) break; } return l; };
 
 // La transmisión del canal: la dirección /live lleva al video que está al aire, y si no hay ninguno, al canal.
-const transmision = async () => { const r = await fetch('https://www.youtube.com/@momentogranate/live', { headers: { 'user-agent': 'MomentoGranateNoticias/1.0', 'accept-language': 'en' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`YouTube respondió ${r.status}`); return aire(await r.text()); };
+const transmision = async () => { const r = await fetch('https://www.youtube.com/@momentogranate/live', { headers: { 'user-agent': 'MomentoGranateNoticias/1.0', 'accept-language': 'en' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`YouTube respondió ${r.status}`); const h = await r.text(), id = aire(h); return id && { id, t: titulo(h) }; };
 export const aire = (h) => (/"isLiveNow":true/.test(h) && h.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})">/)?.[1]) || null;
+
+export const titulo = (h) => { const S = { amp: '&', quot: '"', '#39': "'", lt: '<', gt: '>' }; return (h.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? '').replace(/&(amp|quot|#39|lt|gt);/g, (_, x) => S[x]); };
 
 // El próximo partido de Lanús, desde siete días antes: día y hora, árbitro, los últimos cinco del rival y su última formación.
 // Hasta que se confirman los horarios, BSD pone a todos los de la fecha el mismo: por eso la hora vale recién cuando hay tres distintas.
@@ -93,7 +95,9 @@ export async function vuelta(E, ahora = Date.now()) {
     }
   }
   // Desde 80 minutos antes hasta que pasan 5 horas del comienzo. Cuando se corta, queda el video para verlo después.
-  if (e && (cerca || (fase(E.ev) === 'fin' && ahora - Date.parse(E.ev.event_date) < 300 * MIN))) await hacer('tv', 2 * MIN, async () => { const id = await transmision(); E.tv = id ? [id, 1] : E.tv ? [E.tv[0], 0] : null; });
+  // El canal se mira siempre, cada 3 minutos, para avisar cuando arranca un programa.
+  const conPartido = e && (cerca || (fase(E.ev) === 'fin' && ahora - Date.parse(E.ev.event_date) < 300 * MIN));
+  await hacer('tv', (conPartido ? 2 : 3) * MIN, async () => { E.aire = await transmision(); if (conPartido) E.tv = E.aire ? [E.aire.id, 1] : E.tv ? [E.tv[0], 0] : null; });
   if (E.p) E.p.tv = E.tv ?? null;
   const viva = e && (cerca || (fase(E.ev) === 'fin' && ahora - Date.parse(E.ev.event_date) < 6 * 60 * MIN)), rapido = cerca && fase(E.ev) !== 'fin' ? 1 : E.hoy.some(jugando) ? 1 : 0;
   const hoy = Object.fromEntries(E.hoy.map(deLiga).filter(Boolean).map(([k]) => [k, E.liga[k]]));
@@ -114,7 +118,7 @@ async function prender(dir) {
   while (Date.now() < tope) {
     let espera = MIN;
     try {
-      const { rapido, todo, turno } = await vuelta(E), cola = K ? nuevos(av, todo) : [], firma = JSON.stringify([rapido, todo.px, todo.liga, todo.p, E.partidos, cola.length]);
+      const { rapido, todo, turno } = await vuelta(E), cola = K ? nuevos(av, { ...todo, aire: E.aire }) : [], firma = JSON.stringify([rapido, todo.px, todo.liga, todo.p, E.partidos, cola.length]);
       if (rapido || firma !== antes || Date.now() - ultimo > 60 * MIN) { const n = Math.floor(Date.now() / TURNO); R.subir({ 'vivo.json': todo, 'partidos.json': E.partidos, 'avisos.json': av, ...(rapido ? { [`v/${n}.json`]: turno } : {}) }); antes = firma; ultimo = Date.now(); console.log(`${new Date().toISOString().slice(11, 19)} ${rapido ? 'en juego' : 'quieto'}, ${pedidos} pedidos`); }
       if (cola.length) mandar(K, av, cola).catch((e) => console.log(e.message)); // queda anotado antes de mandar: si algo falla, no se repite
       if (rapido) espera = TURNO - (Date.now() % TURNO) + 200; // arranca con cada turno
