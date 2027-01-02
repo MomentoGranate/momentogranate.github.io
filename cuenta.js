@@ -1,7 +1,6 @@
 // La cuenta de hincha por dentro: la sesión, lo que se lee y se escribe en la base de Firebase y el progreso guardado. Las pantallas están en app/hincha.js.
 import { CUENTAS } from './claves.js';
 import { leer, guardar } from './mesa.js';
-import { hoyISO } from './extras.js';
 
 const BASE = CUENTAS.base ?? '', AUT = `${BASE || 'https://identitytoolkit.googleapis.com'}/v1/accounts`, RENUEVA = `${BASE || 'https://securetoken.googleapis.com'}/v1/token`, RAIZ = `projects/${CUENTAS.proyecto}/databases/(default)/documents`, FS = `${BASE || 'https://firestore.googleapis.com'}/v1/${RAIZ}`;
 const borra = (k) => { try { localStorage.removeItem(k); } catch { /* sin permiso para guardar */ } };
@@ -43,43 +42,25 @@ const masDe = async (padre, col, pts) => Number((await manda(`${FS}${padre ? `/$
 
 // ---------- El hincha ----------
 export async function guardarDatos(d) {
-  const s = sesion(), yo = { ...d, nombre: s.nombre, mail: s.mail }; await commit([{ ruta: `usuarios/${s.uid}`, d: yo, solo: true, hora: 'cambiado' }, ...(s.yo?.grupos ?? []).map((g) => ({ ruta: `grupos/${g}/miembros/${s.uid}`, d: { apodo: d.apodo, pais: d.pais }, solo: true }))]);
-  recuerda({ ...s.yo, ...yo });
+  const s = sesion(), yo = { ...d, nombre: s.nombre, mail: s.mail }, r = s.yo && await doc(`ranking/${s.uid}`); await commit([...(r ? [{ ruta: `ranking/${s.uid}`, d: { ...Object.fromEntries(Object.entries(r.d).filter(([k]) => k !== 'creado')), apodo: d.apodo, pais: d.pais }, hora: 'creado' }] : []), { ruta: `usuarios/${s.uid}`, d: yo, solo: true, hora: 'cambiado' }, ...(s.yo?.grupos ?? []).map((g) => ({ ruta: `grupos/${g}/miembros/${s.uid}`, d: { apodo: d.apodo, pais: d.pais }, solo: true }))]);
+  recuerda({ ...s.yo, ...yo }); guardada = null;
 }
 export const refresca = async () => { const u = await doc(`usuarios/${sesion().uid}`); if (u) recuerda(u.d); return u?.d; };
 
-// ---------- Ranking de Tu carrera granate ----------
-const fresco = new Map(), cada = async (k, f) => { const g = fresco.get(k); if (g && Date.now() - g[0] < 120000) return g[1]; const v = await f(); fresco.set(k, [Date.now(), v]); return v; };
-const LUGAR = { total: () => ['', 'total'], dia: (x) => [`dias/${x}`, 'hinchas'], mes: (x) => [`meses/${x}`, 'hinchas'], siempre: () => ['', 'historico'] };
-export const tabla = (que, cual) => cada(`${que}${cual}`, () => consulta(...LUGAR[que](cual), 'pts', 50));
-export async function puesto(que, cual) { const s = sesion(), [p, c] = LUGAR[que](cual), m = await doc(`${p ? `${p}/` : ''}${c}/${s.uid}`); return m && { ...m, n: 1 + await masDe(p, c, m.d.pts) }; }
-// La carrera terminada espera acá hasta que se manda: así sirve también para el que se registra después de jugar. Cada una lleva su id, para no sumarla dos veces.
-const PEND = 'mg-rank-pend', NUM = ['pts', 'pj', 'g', 'a', 'vi'], PAUSA = 31000;
-export const pendientes = () => leer(PEND, []);
-export function anotar(x) { guardar(PEND, [...pendientes(), { ...x, id: crypto.randomUUID().slice(0, 12), f: hoyISO() }].slice(-20)); }
-const grave = (e) => e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401, cambia = (id, d) => guardar(PEND, pendientes().map((y) => (y.id === id ? { ...y, ...d } : y)));
-let enviando = null, luego = null;
-export const enviar = () => (enviando ??= envia().finally(() => { enviando = null; if (pendientes().length && sesion()?.yo) { clearTimeout(luego); luego = setTimeout(() => enviar().catch(() => {}), PAUSA); } }));
+// ---------- Ranking de Tu carrera granate: una sola tabla, con la mejor carrera de cada uno ----------
+let guardada = null;
+export async function tabla() { if (!guardada || Date.now() - guardada[0] > 120000) guardada = [Date.now(), await consulta('', 'ranking', 'pts', 50)]; return guardada[1]; }
+export async function puesto() { const m = await doc(`ranking/${sesion().uid}`); return m && { ...m, n: 1 + await masDe('', 'ranking', m.d.pts) }; }
+// La mejor carrera espera acá hasta que se manda: así sirve también para el que se registra después de jugar.
+export function anotar(x) { if (x.pts > (leer('mg-rank-pend', null)?.pts ?? -1)) guardar('mg-rank-pend', x); }
+let enviando = null;
+export const enviar = () => (enviando ??= envia().finally(() => { enviando = null; }));
 async function envia() {
-  const s = sesion(); if (!s?.yo) return; const { apodo, pais } = s.yo;
-  // Primero, la tabla de hoy y la mejor de cada uno.
-  for (const x of pendientes().filter((y) => !y.ok)) {
-    const c = { apodo, pais, pts: x.pts, nivel: x.nivel, puesto: x.puesto, pj: x.pj, g: x.g, a: x.a, vi: x.vi, tit: x.tit };
-    try { if (x.dia && !await doc(`dias/${x.dia}/hinchas/${s.uid}`)) await commit([{ ruta: `dias/${x.dia}/hinchas/${s.uid}`, d: c, hora: 'creado', nuevo: true }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['jugo', x.dia] }]); } catch (e) { if (grave(e)) throw e; console.error(e); }
-    try { const h = await doc(`historico/${s.uid}`); if (!h || h.d.pts < x.pts) await commit([{ ruta: `historico/${s.uid}`, d: c, hora: 'creado' }]); } catch (e) { if (grave(e)) throw e; console.error(e); }
-    cambia(x.id, { ok: 1 });
-  }
-  // Después, lo que suma: la general y el mes, todas juntas. La base acepta una suma cada tanto, para que nadie las mande de a miles.
-  const l = pendientes(); if (!l.length || Math.abs(Date.now() - leer('mg-rank-ult', 0)) < PAUSA) return; const mes = l[0].f.slice(0, 7), van = l.filter((y) => y.f.slice(0, 7) === mes), ruta = `meses/${mes}/hinchas/${s.uid}`;
-  const [T, m] = await Promise.all([`total/${s.uid}`, ruta].map(doc)), ya = van.findIndex((y) => y.id === T?.d.ult), q = van.slice(ya + 1); // las de antes de "ult" ya estaban sumadas
-  if (q.length) {
-    const junta = (r, v) => ({ ruta: r, hora: 'creado', d: { apodo, pais, dias: (v?.d.dias ?? 0) + q.length, ult: q.at(-1).id, ...Object.fromEntries(NUM.map((k) => [k, (v?.d[k] ?? 0) + q.reduce((n, y) => n + y[k], 0)])) }, ...(v ? { desde: v.t } : { nuevo: true }) });
-    try { await commit([junta(`total/${s.uid}`, T), ...(mes === hoyISO().slice(0, 7) ? [junta(ruta, m), ...(m ? [] : [{ ruta: `usuarios/${s.uid}`, solo: true, suma: ['meses', mes] }])] : [])]); guardar('mg-rank-ult', Date.now()); }
-    catch (e) { if (grave(e)) throw e; console.error(e); guardar('mg-rank-ult', Date.now()); for (const y of q) cambia(y.id, { no: (y.no ?? 0) + 1 }); guardar(PEND, pendientes().filter((y) => (y.no ?? 0) < 5)); return; } // la base lo rechazó: prueba de nuevo, hasta cinco veces
-  }
-  const fuera = new Set(van.map((y) => y.id)); guardar(PEND, pendientes().filter((y) => !fuera.has(y.id))); fresco.clear();
+  const s = sesion(), x = leer('mg-rank-pend', null); if (!s?.yo || !x) return; const h = await doc(`ranking/${s.uid}`);
+  if (!h || h.d.pts < x.pts) { try { await commit([{ ruta: `ranking/${s.uid}`, d: { ...x, apodo: s.yo.apodo, pais: s.yo.pais }, hora: 'creado' }]); } catch (e) { if (e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401) throw e; console.error(e); } guardada = null; } // lo que la base rechaza no se vuelve a mandar
+  if (leer('mg-rank-pend', null)?.pts === x.pts) borra('mg-rank-pend');
 }
-export const sacar = (que, cual, uid) => { const [p, c] = LUGAR[que](cual); fresco.clear(); return commit([{ ruta: `${p ? `${p}/` : ''}${c}/${uid}`, borra: true }]); };
+export const sacar = (uid) => { guardada = null; return commit([{ ruta: `ranking/${uid}`, borra: true }]); };
 
 // ---------- Grupos ----------
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', TOPE_G = 50;
@@ -91,7 +72,7 @@ export const grupos = async () => (await varios((sesion().yo.grupos ?? []).map((
 export const miembros = (g) => consulta(`grupos/${g}`, 'miembros', null, TOPE_G);
 export async function unirse(g) { const s = sesion(); if ((await miembros(g)).length >= TOPE_G) throw Object.assign(new Error('Grupo lleno'), { codigo: 'LLENO' }); await commit([{ ruta: `grupos/${g}/miembros/${s.uid}`, d: { apodo: s.yo.apodo, pais: s.yo.pais } }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['grupos', g] }]); sumaGrupo(g); }
 export async function dejar(g, uid = sesion().uid) { const s = sesion(), mio = uid === s.uid, quedan = (s.yo.grupos ?? []).filter((x) => x !== g); await commit([{ ruta: `grupos/${g}/miembros/${uid}`, borra: true }, mio && { ruta: `usuarios/${s.uid}`, solo: true, d: { grupos: quedan } }].filter(Boolean)); if (mio) recuerda({ ...s.yo, grupos: quedan }); }
-export async function tablaGrupo(g, que, cual) { const l = await miembros(g), [p, c] = LUGAR[que](cual), r = await varios(l.map((m) => `${p ? `${p}/` : ''}${c}/${m.id}`)), por = new Map(r.filter(Boolean).map((x) => [x.id, x.d])); return l.map((m) => ({ id: m.id, d: { pts: null, ...por.get(m.id), ...m.d } })).sort((a, b) => (b.d.pts ?? -1e9) - (a.d.pts ?? -1e9)); }
+export async function tablaGrupo(g) { const l = await miembros(g), r = await varios(l.map((m) => `ranking/${m.id}`)), por = new Map(r.filter(Boolean).map((x) => [x.id, x.d])); return l.map((m) => ({ id: m.id, d: { pts: null, ...por.get(m.id), ...m.d } })).sort((a, b) => (b.d.pts ?? -1) - (a.d.pts ?? -1)); }
 
 // ---------- El progreso guardado ----------
 // No van la sesión, lo del equipo ni la fecha de nacimiento de Tu vida granate: eso queda siempre en el dispositivo.
@@ -134,9 +115,9 @@ let atento = false; export function vigila() { if (atento) return; atento = true
 
 // ---------- Borrar la cuenta ----------
 export async function borrarCuenta() {
-  const s = sesion(), u = (await refresca()) ?? {}, dias = u.jugo ?? [], l = [`usuarios/${s.uid}`, ...dias.map((d) => `dias/${d}/hinchas/${s.uid}`), ...(u.meses ?? []).map((m) => `meses/${m}/hinchas/${s.uid}`), `total/${s.uid}`, `historico/${s.uid}`, `guardado/${s.uid}`, ...(u.grupos ?? []).map((g) => `grupos/${g}/miembros/${s.uid}`)];
-  for (let i = 0; i < l.length; i += 300) await commit(l.slice(i, i + 300).map((ruta) => ({ ruta, borra: true })));
-  let entero = true; try { await manda(`${AUT}:delete?key=${CUENTAS.clave}`, { idToken: await token() }); } catch { entero = false; } cierra(); borra('mg-nube'); borra('mg-rank-pend'); borra('mg-rank-ult'); return entero;
+  const s = sesion(), u = (await refresca()) ?? {}, l = [`usuarios/${s.uid}`, `ranking/${s.uid}`, `guardado/${s.uid}`, ...(u.grupos ?? []).map((g) => `grupos/${g}/miembros/${s.uid}`)];
+  await commit(l.map((ruta) => ({ ruta, borra: true })));
+  let entero = true; try { await manda(`${AUT}:delete?key=${CUENTAS.clave}`, { idToken: await token() }); } catch { entero = false; } cierra(); borra('mg-nube'); borra('mg-rank-pend'); return entero;
 }
 
 // ---------- Solo para el equipo: la base deja leer esto a los que están en la colección "equipo" ----------
