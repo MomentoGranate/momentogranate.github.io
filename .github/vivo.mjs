@@ -47,6 +47,10 @@ const pedir = async (r) => { pedidos++; const x = await fetch(API + r, { headers
 const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const lista = async (q) => { const l = []; for (let o = 0; o < 1000; o += 200) { const j = await pedir(`/events/?${q}&limit=200&offset=${o}`); l.push(...(j.results ?? [])); if (!j.next) break; } return l; };
 
+// La transmisión del canal: la dirección /live lleva al video que está al aire, y si no hay ninguno, al canal.
+const transmision = async () => { const r = await fetch('https://www.youtube.com/@momentogranate/live', { headers: { 'user-agent': 'MomentoGranateNoticias/1.0', 'accept-language': 'en' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`YouTube respondió ${r.status}`); return aire(await r.text()); };
+export const aire = (h) => (/"isLiveNow":true/.test(h) && h.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})">/)?.[1]) || null;
+
 // ---------- La vuelta ----------
 // E guarda lo último de cada cosa y cuándo se pidió. Si un pedido falla, queda lo anterior y se reintenta a la vuelta siguiente.
 export async function vuelta(E, ahora = Date.now()) {
@@ -54,7 +58,7 @@ export async function vuelta(E, ahora = Date.now()) {
   const jugando = (e) => fase(e) === 'juego' || (fase(e) === 'antes' && Date.parse(e.event_date) - 5 * MIN <= ahora && ahora < Date.parse(e.event_date) + 180 * MIN), suma = (l) => { for (const e of l) { const x = deLiga(e); if (x) E.liga[x[0]] = x[1]; } };
   await hacer('anio', 360 * MIN, async () => { const a = dia(0).slice(0, 4); if (E.anio !== a) { E.anio = a; E.liga = {}; } if (dia(0) >= `${a}-01-20`) suma(await lista(`league_id=${LIGA}&date_from=${a}-01-20&date_to=${dia(1)}`)); });
   await hacer('hoy', E.hoy.some(jugando) ? MIN : 10 * MIN, async () => { E.hoy = await lista(`league_id=${LIGA}&date_from=${dia(-1)}&date_to=${dia(1)}`); suma(E.hoy); });
-  await hacer('lanus', 10 * MIN, async () => { const l = (await lista(`team_name=Lanus&date_from=${dia(-1)}&date_to=${dia(1)}`)).filter((e) => (E.prueba ? true : e.league_id in COPAS) && (esLanus(e.home_team) || esLanus(e.away_team))).sort((a, b) => Math.abs(Date.parse(a.event_date) - ahora) - Math.abs(Date.parse(b.event_date) - ahora)); if (l[0]?.id !== E.ev?.id) Object.assign(E, { ev: l[0] ?? null, ln: null, st: null, inc: null, ps: null, fin: 0 }); });
+  await hacer('lanus', 10 * MIN, async () => { const l = (await lista(`team_name=Lanus&date_from=${dia(-1)}&date_to=${dia(1)}`)).filter((e) => (E.prueba ? true : e.league_id in COPAS) && (esLanus(e.home_team) || esLanus(e.away_team))).sort((a, b) => Math.abs(Date.parse(a.event_date) - ahora) - Math.abs(Date.parse(b.event_date) - ahora)); if (l[0]?.id !== E.ev?.id) Object.assign(E, { ev: l[0] ?? null, ln: null, st: null, inc: null, ps: null, fin: 0, tv: null }); });
   const e = E.ev; let cerca = false;
   if (e) {
     const falta = Date.parse(e.event_date) - ahora, antes = fase(e) === 'antes'; cerca = antes ? falta < 80 * MIN && falta > -180 * MIN : fase(e) === 'juego' || (fase(e) === 'fin' && E.fin < 3);
@@ -70,6 +74,9 @@ export async function vuelta(E, ahora = Date.now()) {
       }
     }
   }
+  // Desde 80 minutos antes hasta que pasan 5 horas del comienzo. Cuando se corta, queda el video para verlo después.
+  if (e && (cerca || (fase(E.ev) === 'fin' && ahora - Date.parse(E.ev.event_date) < 300 * MIN))) await hacer('tv', 2 * MIN, async () => { const id = await transmision(); E.tv = id ? [id, 1] : E.tv ? [E.tv[0], 0] : null; });
+  if (E.p) E.p.tv = E.tv ?? null;
   const viva = e && (cerca || (fase(E.ev) === 'fin' && ahora - Date.parse(E.ev.event_date) < 6 * 60 * MIN)), rapido = cerca && fase(E.ev) !== 'fin' ? 1 : E.hoy.some(jugando) ? 1 : 0;
   const hoy = Object.fromEntries(E.hoy.map(deLiga).filter(Boolean).map(([k]) => [k, E.liga[k]]));
   return { rapido, todo: { al: ahora, rapido, liga: E.liga, p: viva ? E.p ?? null : null }, turno: { al: ahora, rapido, liga: hoy, p: viva ? E.p ?? null : null } };

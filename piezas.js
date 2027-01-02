@@ -60,11 +60,12 @@ export function lugaresDe(p) {
 }
 // Reparte en la cancha: los que comparten posición se abren hacia los costados.
 export const enSuLugar = (con, pos) => [...agrupar(con, pos)].flatMap(([x, l]) => l.map((a, i) => { const [cx, y] = DONDE[x], paso = l.length > 3 ? 78 / (l.length - 1) : l.length === 3 ? 30 : 28; return { a, x: cx + (i - (l.length - 1) / 2) * paso, y }; }));
-export function cancha(p) {
+// toca: qué hacer al tocar a un jugador. Sin eso, lleva a su ficha.
+export function cancha(p, toca) {
   const g = lugaresDe(p); if (!g) return null;
-  return dibujarCancha(g.map(({ a, x, y }) => ({ j: typeof a[0] === 'number' ? D.J[a[0]] : { n: a[0] || 'Sin dato', foto: 0, k: 'j' }, x, y, num: a[5], hizo: loHizo(p, a) })), 'Formación de Lanús');
+  return dibujarCancha(g.map(({ a, x, y }) => ({ j: typeof a[0] === 'number' ? D.J[a[0]] : { n: a[0] || 'Sin dato', foto: 0, k: 'j' }, x, y, num: a[5], hizo: loHizo(p, a), toca: toca && a[0] !== '' ? () => toca(a[0]) : null })), 'Formación de Lanús');
 }
-// l: [{ j, x, y, num, hizo, dice }]
+// l: [{ j, x, y, num, hizo, dice, toca }]
 export function dibujarCancha(l, nombre) {
-  return el('div', { class: 'cancha formada', role: 'group', 'aria-label': nombre }, l.map(({ j, x, y, num, hizo, dice }) => { return el(j.id ? 'a' : 'div', { href: j.id ? `#j/${j.id}` : null, class: 'lugar', 'aria-label': dice ?? j.n, estilo: { left: `${Math.min(90, Math.max(10, x))}%`, top: `${y}%` } }, hizo, mini(j), num && el('small', {}, num), el('b', {}, apellido(j.n, primeros()))); }));
+  return el('div', { class: 'cancha formada', role: 'group', 'aria-label': nombre }, l.map(({ j, x, y, num, hizo, dice, toca }) => { return el(toca ? 'button' : j.id ? 'a' : 'div', { type: toca ? 'button' : null, onclick: toca ?? null, href: j.id && !toca ? `#j/${j.id}` : null, class: 'lugar', 'aria-label': dice ?? j.n, estilo: { left: `${Math.min(90, Math.max(10, x))}%`, top: `${y}%` } }, hizo, mini(j), num && el('small', {}, num), el('b', {}, apellido(j.n, primeros()))); }));
 }

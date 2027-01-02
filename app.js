@@ -170,7 +170,8 @@ async function actualizar(tengo) {
 // si se está usando, avisa con un botón y se pone al día al pasar a otra pantalla. Nunca interrumpe la planilla ni el modo transmisión.
 const sw = navigator.serviceWorker; let habia = !!sw?.controller, nueva = false, tocado = false, registro;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { tocado = true; }, { passive: true });
-const ocupado = () => /^#(vivo|taller|zocalos)/.test(location.hash) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+// Mirando la transmisión o con una ventana abierta no se redibuja: se cortaría.
+const ocupado = () => !!document.querySelector('.tv iframe, dialog[open]') || /^#(vivo|taller|zocalos)/.test(location.hash) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
 function versionNueva() {
   if (!habia) { habia = true; return; } // primera visita: ya es la última
   if (!tocado && !ocupado()) return location.reload();

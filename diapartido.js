@@ -6,7 +6,7 @@ import { sec, enlace, barra, filas, deJug, ultimos, listaVerdugos, marcador, equ
 import { fixture, proximo, cruceProximo, frases, hitosDe, filaHito, sumaOtros, traerNoticias, listaNoticias, hoyISO } from './extras.js';
 import { placa, compartirBoton } from './compartir.js';
 import { contadorYT } from './envivo.js';
-import { marcadorVivo, alCambiar, enVivo } from './ahora.js';
+import { marcadorVivo, alCambiar, enVivo, laTransmision } from './ahora.js';
 import { resumenesDe, tarjetas } from './goles.js';
 import { percha } from './museo.js';
 import { frasesDe, cruce } from './portadas.js';
@@ -50,7 +50,7 @@ function enfrentados(R, n, ps, b, cond) {
 
 // Antes, la cuenta regresiva; con la pelota en juego, el marcador.
 function cuandoJuega(x, real) {
-  const c = el('div'), m = real && marcadorVivo(), ver = () => { const v = real && enVivo(); cuenta.hidden = !!v && (v.vivo.fase !== 'antes' || !!v.vivo.conf); }, cuenta = el('div', {}, cruceProximo(x)); poner(c, m, cuenta); ver(); return alCambiar(c, ver);
+  const c = el('div'), m = real && marcadorVivo(), ver = () => { const v = real && enVivo(); cuenta.hidden = !!v && (v.vivo.fase !== 'antes' || !!v.vivo.conf); }, cuenta = el('div', {}, cruceProximo(x)); poner(c, m, real && laTransmision(), cuenta); ver(); return alCambiar(c, ver);
 }
 export function diaDePartido(prueba) {
   const x = prueba ? proximo() : partidoDeHoy(); if (!x) return null;

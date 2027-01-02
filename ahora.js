@@ -3,6 +3,7 @@
 import { el, poner, mini, imagen, escudoLanus } from './util.js';
 import { D, P, falta, aPartido } from './datos.js';
 import { enFila, fechaDe, horaDe } from './sumar.js';
+import { cuadroVideo } from './extras.js';
 
 const SITIO = 'https://raw.githubusercontent.com/MomentoGranate/momentogranate.github.io/vivo/', TURNO = 30e3, GUARDA = 'mg-terminados';
 const X = { al: 0, rapido: 0, liga: {}, p: null }, avisan = new Set(); let listo = false, firma = '', terminados = null, visto = 0;
@@ -74,6 +75,18 @@ export function marcadorVivo() {
 }
 // El minuto, que avanza aunque no llegue nada nuevo.
 export const reloj = (v) => { const n = el('span', { class: `minuto-v ${v.fase}` }, minuto(v)); const t = setInterval(() => { if (!n.isConnected) return clearInterval(t); const x = minuto(v); if (n.textContent !== x) n.textContent = x; }, 5000); return n; };
+// La transmisión de Momento Granate en YouTube. La encuentra la tarea en vivo: X.p.tv es [id del video, 1 si está al aire].
+// En el inicio (sin p) sale solo al aire; en la ficha del partido, también cuando quedó grabada.
+export function laTransmision(p) {
+  const caja = el('div', { class: 'tv', hidden: true }); let esta = '';
+  const ver = () => {
+    const v = X.p, [id, aire] = v?.tv ?? [], va = id && (aire || (p && v.fase === 'fin')) && (!p || p.f === fechaDe(v)), firma = va ? id + aire : ''; if (firma === esta || (caja.querySelector('iframe') && esta.startsWith(id ?? ' '))) return; esta = firma; caja.hidden = !va; caja.classList.remove('mirando'); if (!va) return poner(caja);
+    const t = aire ? 'La transmisión de Momento Granate, en vivo' : 'La transmisión de Momento Granate', marco = el('div', { class: 'pantalla' });
+    poner(marco, el('button', { type: 'button', 'aria-label': `Ver ${t}`, onclick: () => { poner(marco, cuadroVideo(id, t)); caja.classList.add('mirando'); } }, el('img', { src: `https://i.ytimg.com/vi/${id}/hqdefault${aire ? '_live' : ''}.jpg`, alt: '', onerror: (e) => e.target.remove() }), el('span', { class: 'play' })));
+    poner(caja, marco, el('p', {}, el('b', {}, aire ? 'Mirá la transmisión en vivo' : 'Mirá la transmisión completa'), el('a', { href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener noreferrer' }, aire ? 'Comentar en YouTube' : 'Abrir en YouTube')));
+  };
+  ver(); return alCambiar(caja, ver);
+}
 // Los otros partidos de la fecha que se están jugando.
 export function enJuego() { const c27 = new Map((D.c27 ?? []).map((c) => [c[0], c])); return Object.entries(X.liga).filter(([, x]) => !x[2]).map(([k, x]) => { const [, a, b] = k.split('|'); return { a: c27.get(a), b: c27.get(b), x }; }).filter((y) => y.a && y.b && y.a[0] !== 'lanus' && y.b[0] !== 'lanus'); }
 export const minutoLiga = (x) => (x[2] ? 'Final' : /HT/.test(x[4]) ? 'Entretiempo' : x[3] ? `${Math.min(x[3], 90)}'` : 'En juego');

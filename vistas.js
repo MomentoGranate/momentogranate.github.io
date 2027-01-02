@@ -3,7 +3,8 @@ import { penales as verPenales, penalesAtajados, tanda } from './penales.js';
 import { linea, remontadas, abrirMarcador, loQueCobra } from './momentos.js';
 import { dondeJuega, enUnaLinea, principal, pieDe } from './posiciones.js';
 import { enLaHistoria } from './puestos.js';
-import { jugadoresDe, partidoAPartido, rachaDe } from './porpartido.js';
+import { verJugador } from './enpartido.js';
+import { partidoAPartido, rachaDe } from './porpartido.js';
 import { el, poner, norm, miles, dec, dia, plural, signo, icono, quieto, botones, lista, mini, imagen, escudoLanus, delDia, papelitos, apellido, esEquipo } from './util.js';
 import { CARA_BAJA, CARA_MUY_BAJA } from './caras.js';
 import { preguntaDeHoy } from './pregunta.js';
@@ -13,7 +14,7 @@ import { compartirFicha } from './enlaces.js';
 import { hoyParaCompartir, hoyPaso } from './efemerides.js';
 import { listaLugares } from './puestos.js';
 import { afiche, curiosidades, datoDelDia, tarjetaDato, hitosDe, filaHito, verHito, proximo, fixture, cruceProximo, traerNoticias, listaNoticias, videos, porVistas, textuales, vistas, contadores, cuadroVideo, compartirFigurita } from './extras.js';
-import { enVivo, yaMiro, alCambiar, marcadorVivo, reloj, losDeEllos, enJuego, minutoLiga } from './ahora.js';
+import { enVivo, yaMiro, alCambiar, marcadorVivo, reloj, losDeEllos, enJuego, minutoLiga, laTransmision } from './ahora.js';
 import { deUnPartido, promedio } from './estadisticas.js';
 import { numeroVivo, contadorYT, seguir } from './envivo.js';
 import { zonas26 } from './temporada27.js';
@@ -146,7 +147,7 @@ export function inicio(raiz, modo) {
   // El próximo partido va adentro de la tapa, para que el humo sea uno solo. Mientras se busca, se esconde.
   const viene = !juega && px && el('div', { class: 'que-viene' }, cruceProximo(px), enlace('#proximo', 'Calendario completo', 'ver'));
   const pintar = () => { const busca = norm(e.q).trim().length > 1; if (viene) viene.hidden = busca || !!enVivo(); poner(abajo, busca ? resultadosDe(e.q) : portada()); };
-  poner(raiz, el('h1', { class: 'oculto' }, 'Momento Granate'), el('div', { class: `tapa ${juega ? 'juega' : ''}` }, !juega && marcadorVivo(), !juega && portadas({ fig, num, anioCon, px, b, js, efem, hit }), el('div', { class: 'buscar' }, icono('buscar'), caja), viene), abajo);
+  poner(raiz, el('h1', { class: 'oculto' }, 'Momento Granate'), el('div', { class: `tapa ${juega ? 'juega' : ''}` }, !juega && marcadorVivo(), !juega && laTransmision(), !juega && portadas({ fig, num, anioCon, px, b, js, efem, hit }), el('div', { class: 'buscar' }, icono('buscar'), caja), viene), abajo);
   pintar(); if (viene) alCambiar(viene, () => { viene.hidden = norm(e.q).trim().length > 1 || !!enVivo(); });
 }
 
@@ -464,21 +465,25 @@ export function partido(raiz, id) {
   if (p.vivo && !raiz.dataset.vivo) { raiz.dataset.vivo = '1'; alCambiar(raiz, () => { if (enVivo()?.id === id) { const y = scrollY; partido(raiz, id); scrollTo(0, y); } }); }
   const ellos = p.vivo ? losDeEllos(p.vivo) : D.vivos?.[p.id] ? losDeEllos(D.vivos[p.id]) : [];
   const [a, b] = equipos(p), nom = (x) => (typeof x === 'number' ? enlace(`#j/${D.J[x].id}`, D.J[x].n) : x || 'Sin dato');
+  // Al tocar a uno de Lanús se abre lo que hizo en este partido (enpartido.js).
+  const abre = (x) => verJugador(p.id, x), toca = (x) => (x === '' || x === null ? 'Sin dato' : el('button', { type: 'button', class: 'nom-t', onclick: () => abre(x) }, typeof x === 'number' ? D.J[x].n : x));
   const tit = p.ap.filter((x) => x[1] === 0), ing = p.ap.filter((x) => x[1] === 1), ban = p.ap.filter((x) => x[1] === 2);
-  const alin = (l, f) => el('ul', { class: 'once' }, l.map((x) => el('li', {}, el('span', { class: 'nro' }, x[5]), el('span', {}, nom(x[0]), x[6] ? ' (C)' : ''), el('span', { class: 'sub' }, f(x)))));
+  const alin = (l, f) => el('ul', { class: 'once' }, l.map((x) => el('li', {}, el('span', { class: 'nro' }, x[5]), el('span', {}, toca(x[0]), x[6] ? ' (C)' : ''), el('span', { class: 'sub' }, f(x)))));
   const antes = p.R.ps.filter((x) => x.T.oficial && x.i < p.i), ant = balance(antes);
   const vid = D.videos.filter((v) => v[4] === p.id);
-  const once = cancha(p) && sec('Así formó Lanús', cancha(p), ing.length > 0 && el('div', { class: 'entraron' }, el('h3', {}, 'Ingresaron'), el('ul', { class: 'lista' }, [...ing].sort((x, y) => (x[3] ?? 999) - (y[3] ?? 999)).map((x) => { const j = D.J[x[0]], sale = typeof x[8] === 'number' ? D.J[x[8]] : null; return el('li', {}, el('div', { class: 'entro' }, el('span', { class: 'nro' }, x[5]), j ? mini(j) : el('span'), el('div', {}, el('div', { class: 'nom' }, nom(x[0])), el('div', { class: 'sub' }, x[3] && el('b', { class: 'entra' }, `▲ ${x[3]}' `), sale && `por ${sale.n}`)), loHizo(p, x))); })))), planteles = tit.length > 0 && sec('Lanús', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Titulares'), alin(tit, (x) => (x[4] ? `salió ${x[4]}'` : ''))), el('div', {}, ing.length > 0 && [el('h3', {}, 'Ingresaron'), alin(ing, (x) => (x[3] ? `${x[3]}'` : ''))], ban.length > 0 && [el('h3', {}, 'En el banco'), alin(ban, () => '')]))), eje = linea(p);
+  const once = cancha(p) && sec('Así formó Lanús', el('p', { class: 'chica' }, 'Tocá a un jugador para ver lo que hizo en el partido.'), cancha(p, abre), ing.length > 0 && el('div', { class: 'entraron' }, el('h3', {}, 'Ingresaron'), el('ul', { class: 'lista' }, [...ing].sort((x, y) => (x[3] ?? 999) - (y[3] ?? 999)).map((x) => { const j = D.J[x[0]], sale = typeof x[8] === 'number' ? D.J[x[8]] : null; return el('li', {}, el('div', { class: 'entro' }, el('span', { class: 'nro' }, x[5]), j ? mini(j) : el('span'), el('div', {}, el('div', { class: 'nom' }, toca(x[0])), el('div', { class: 'sub' }, x[3] && el('b', { class: 'entra' }, `▲ ${x[3]}' `), sale && `por ${sale.n}`)), loHizo(p, x))); })))), planteles = tit.length > 0 && sec('Lanús', el('div', { class: 'dos' }, el('div', {}, el('h3', {}, 'Titulares'), alin(tit, (x) => (x[4] ? `salió ${x[4]}'` : ''))), el('div', {}, ing.length > 0 && [el('h3', {}, 'Ingresaron'), alin(ing, (x) => (x[3] ? `${x[3]}'` : ''))], ban.length > 0 && [el('h3', {}, 'En el banco'), alin(ban, () => '')]))), eje = linea(p);
   const datos = el('dl', { class: 'datos' }, dato('Fecha', [dia(p.f), p.hora].filter(Boolean).join(' · ')), dato('Estadio', p.E && enlace(`#e/${p.E.id}`, p.E.n)), dato('Árbitro', p.A && enlace(`#a/${p.A.id}`, p.A.n)), dato('Técnico de Lanús', p.DT && enlace(`#dt/${p.DT.id}`, p.DT.n)), dato('Técnico rival', p.dtRival), dato('Esquemas', [p.esq && `Lanús ${p.esq}`, p.esqR && `rival ${p.esqR}`].filter(Boolean).join(', ')));
   const previos = antes.slice(-5).reverse();
   const tabs = {
     res: () => [el('div', { class: once && eje ? 'partido-dos' : null }, once, eje), tanda(p), datos, !once && planteles, delPartido(p).length > 0 && sec('El resumen', tarjetas(delPartido(p))), vid.length > 0 && sec('Este partido en Momento Granate', videos(vid)), p.detalle && sec('Detalle', el('p', {}, p.detalle))],
     est: () => deUnPartido(p, [a, b]),
-    jug: () => [jugadoresDe(p), ellos.length > 0 && sec(p.R.n, el('div', { class: 'dos' }, [['Titulares', ellos.filter((x) => x[2])], ['Ingresaron', ellos.filter((x) => !x[2] && x[4])]].filter((g) => g[1].length).map(([t, l]) => el('div', {}, el('h3', {}, t), el('ul', { class: 'once' }, l.map(([dor, n, , pun, e, s]) => el('li', {}, el('span', { class: 'nro' }, dor || ''), el('span', {}, n), el('span', { class: 'sub' }, [e && `▲ ${e}'`, s && `▼ ${s}'`, pun && dec(pun, 1)].filter(Boolean).join(' · '))))))))), once && planteles, p.cam.length > 0 && sec('La camiseta', percha(p.cam))],
+    jug: () => [planteles, ellos.length > 0 && sec(p.R.n, el('div', { class: 'dos' }, [['Titulares', ellos.filter((x) => x[2])], ['Ingresaron', ellos.filter((x) => !x[2] && x[4])]].filter((g) => g[1].length).map(([t, l]) => el('div', {}, el('h3', {}, t), el('ul', { class: 'once' }, l.map(([dor, n, , pun, e, s]) => el('li', {}, el('span', { class: 'nro' }, dor || ''), el('span', {}, n), el('span', { class: 'sub' }, [e && `▲ ${e}'`, s && `▼ ${s}'`, pun && dec(pun, 1)].filter(Boolean).join(' · '))))))))), p.cam.length > 0 && sec('La camiseta', percha(p.cam))],
     ant: () => [sec('Antes de este partido', antes.length ? [barra(ant), el('p', { class: 'chica' }, `${plural(ant.pj, 'partido', 'partidos')} contra ${p.R.n}. `, enlace(`#r/${p.R.id}`, 'Ver el historial completo'))] : el('p', {}, `Fue el primer partido oficial contra ${p.R.n}.`)), previos.length > 0 && sec(previos.length === 1 ? 'El anterior' : 'Los últimos cruces', filas(previos)), previos.length > 0 && abrirMarcador(antes)],
   };
-  poner(raiz, cabezaP(p),
-    !p.vivo && el('div', { class: 'acciones' }, compartirFicha('p', p.id, `${a} ${marcador(p)} ${b}`)), el('div', { class: 'h-p' }, pestanas(`partido${p.id}`, [['res', 'Resumen'], p.est && ['est', 'Estadísticas'], p.ap.length > 0 && ['jug', 'Jugadores'], ['ant', 'Antes']].filter(Boolean), (v) => tabs[v]())), fuente(p));
+  // El video va en su propio lugar: si se mueve o se vuelve a dibujar, se corta.
+  let [arriba, tv, abajo] = raiz.partes?.[0].isConnected && raiz.partes[3] === p.id ? raiz.partes : []; if (!arriba) { arriba = el('div'); tv = laTransmision(p); abajo = el('div'); raiz.partes = [arriba, tv, abajo, p.id]; poner(raiz, arriba, tv, abajo); }
+  poner(arriba, cabezaP(p)); poner(abajo,
+    !p.vivo && el('div', { class: 'acciones' }, compartirFicha('p', p.id, `${a} ${marcador(p)} ${b}`)), el('div', { class: 'h-p' }, pestanas(`partido${p.id}`, [['res', 'Resumen'], p.est && ['est', 'Estadísticas'], p.ap.length > 0 && ['jug', 'Planteles'], ['ant', 'Antes']].filter(Boolean), (v) => tabs[v]())), fuente(p));
   return p.vivo ? `${a} vs ${b}` : `${a} ${marcador(p)} ${b}`;
 }
 

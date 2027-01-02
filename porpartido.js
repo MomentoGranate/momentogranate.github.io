@@ -16,13 +16,6 @@ const COLS = [col('min', 'MIN', 'Minutos'), col('g', 'G', 'Goles'), col('as', 'A
 const conDatos = (l) => COLS.filter((c) => l.some((x) => c.v(x) !== null));
 const siglas = (cols) => el('p', { class: 'chica' }, cols.map((c) => `${c.t}: ${c.n.toLowerCase()}`).join('. '), '. Un guion marca que el dato no está. Tocá un título para ordenar.');
 
-export function jugadoresDe(p) {
-  const l = p.ap.filter((a) => a[1] !== 2 && typeof a[0] === 'number').map((a) => hoja(p, a)); if (!l.length) return null;
-  const e = estado('hoja', { que: 'base' }), n = (x) => D.J[x.a[0]], hay = hayDetalle([p]), caja = el('div');
-  const pintar = () => { const que = hay ? e.que : 'base', cols = que === 'base' ? conDatos(l) : [COLS[0], ...columnasDe(que, (x) => x.det)], ve = que === 'arco' ? l.filter((x) => n(x).arquero) : l; poner(caja, hay && botones('Datos', QUE, que, (v) => { e.que = v; delete e.ord; pintar(); }), tablaAncha({ cols, filas: ve, e, grupos: (o) => [['Titulares', o.filter((x) => x.tit)], ['Ingresaron', o.filter((x) => !x.tit)]].filter((g) => g[1].length), nombre: (x) => el('a', { href: `#j/${n(x).id}` }, el('span', { class: 'nro dorsal' }, x.a[5]), mini(n(x)), el('span', {}, n(x).n)) }), siglas(cols), que !== 'base' && el('p', { class: 'chica' }, p.vivo || D.vivos?.[p.id] ? 'Datos en vivo de BSD.' : 'Según Sofascore.')); };
-  pintar(); return sec('Jugador por jugador', caja);
-}
-
 // La fecha va a la izquierda, junto al escudo. El año, solo cuando la lista junta varios.
 const fecha = (p, anio) => { const [d, m, a] = dia(p.f).split('/'); return el('time', { datetime: p.f, class: 'cuando-j' }, `${d}/${m}`, anio && el('small', {}, a)); };
 const rival = (p) => `${p.cond === 'V' ? 'en ' : ''}${p.R.n}`;

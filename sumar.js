@@ -43,7 +43,7 @@ export function enFila(d, v) {
   const cond = v.neutral || v.liga === 114 ? 'N' : v.lo ? 'L' : 'V', casa = cond === 'N' ? null : [...d.partidos].reverse().find((x) => x[6] === cond && x[7] !== null && (cond === 'L' || x[5] === R))?.[7] ?? null;
   const fila = [`${f}-${d.rivales[R][0]}`, f, horaDe(v), T, fx?.[2] ?? INST[v.ronda] ?? (v.nro ? `Fecha ${v.nro}` : ''), R, cond, casa, v.gl, v.gr, 'jugado', dif > 0 ? 'G' : dif < 0 ? 'P' : 'E', v.alargue, pl, pr, A < 0 ? null : A, DT < 0 ? ult[16] : DT, d.dt27.find((x) => x[0] === d.rivales[R][0])?.[2] || v.dtr, v.eq[0]?.esq ?? '', v.eq[1]?.esq ?? '', '', ap,
     v.goles.map(([e, t, id, n, tipo, ia, na]) => [e, t, suyo(tipo === 2 ? 1 - e : e, id, n), tipo === 1 ? 1 : 0, tipo === 2 ? 1 : 0, ia || na ? suyo(e, ia || [...q].find(([, x]) => e === 0 && llano(x.n).split(' ').at(-1) === llano(na).split(' ').at(-1) && llano(x.n)[0] === llano(na)[0])?.[0], na) : 0]),
-    v.tarj.filter((c) => c[0] === 1 || q.has(c[2])).map(([e, t, id, n, r]) => [e, suyo(e, id, n), r ? 1 : 0, t]), v.est ?? 0, [], v.fallo.map(([e, t, id, n, r]) => [e, suyo(e, id, n), min(t), r])];
+    v.tarj.filter((c) => (c[0] ? !v.eq[1] || v.eq[1].j.some((y) => y[0] === c[2]) : q.has(c[2]))).map(([e, t, id, n, r]) => [e, suyo(e, id, n), r ? 1 : 0, t]), v.est ?? 0, [], v.fallo.map(([e, t, id, n, r]) => [e, suyo(e, id, n), min(t), r])];
   const ej = {}; for (const [id, x] of q) if (x.c?.j !== null && x.c && v.num[id]?.length > 2 && jugo.has(id)) ej[x.c.j] = v.num[id].slice(1);
   return { fila, ej, T, R, fx };
 }
