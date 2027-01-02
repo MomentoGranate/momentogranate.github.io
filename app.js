@@ -180,7 +180,7 @@ function versionNueva() {
 }
 sw?.addEventListener('controllerchange', versionNueva);
 const buscarVersion = () => registro?.update().catch(() => {}); // sin señal: sigue con la guardada
-setInterval(() => { if (document.visibilityState === 'visible') buscarVersion(); }, 600000);
+setInterval(() => { if (document.visibilityState === 'visible') buscarVersion(); }, 60000);
 
 escuchar();
 const guardarApp = () => sw?.register('sw.js', { updateViaCache: 'none' }).then((x) => { registro = x; }).catch(console.error);
@@ -194,5 +194,5 @@ async function arrancar() {
   if (!D) sinDatos(); else { setTimeout(traerOtros, 6000); if (HAY_CUENTAS && conSesion()) setTimeout(() => import('./cuenta.js').then((c) => { c.vigila(); c.arranca(() => { if (!ocupado()) { const y = scrollY; ruta(); scrollTo(0, y); } }); }).catch(() => {}), 1500); } // queda guardado para usarlo sin señal
 }
 let ultima = Date.now();
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); tocado = false; buscarVersion(); actualizar(await local().catch(() => null)); } });
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') buscarVersion(); if (document.visibilityState === 'visible' && D && Date.now() - ultima > 60000) { ultima = Date.now(); tocado = false; actualizar(await local().catch(() => null)); } });
 arrancar().catch((e) => { console.error(e); if (!D) sinDatos(); });
