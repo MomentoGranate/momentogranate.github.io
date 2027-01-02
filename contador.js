@@ -25,8 +25,12 @@ export const favorito = () => `javascript:${encodeURIComponent(`(${overlay})(${J
 // El segundo favorito: con Studio abierto, le pasa el número a una ventana de la app, y la app lo guarda para que lo vean todos. También tiene que ser autónoma.
 export function puente(url, app) {
   if (!document.querySelector('yta-explore-subscribers')) { location.href = url; return; }
-  const w = window.open(app + '/#taller/contador', 'mg-puente', 'width=460,height=640'); if (!w) { alert('El navegador frenó la ventana: permití las ventanas emergentes de YouTube Studio y tocá de nuevo.'); return; }
-  clearInterval(window.mgPuente); window.mgPuente = setInterval(() => { if (w.closed) { clearInterval(window.mgPuente); return; } const t = (document.querySelector('yta-explore-subscribers yta-smooth-counter')?.textContent ?? '').replace(/\s/g, ''); if (/^\d{1,3}([.,]\d{3})*$/.test(t)) w.postMessage({ mgSubs: +t.replace(/\D/g, '') }, app); }, 1000);
+  const conectar = () => {
+    const w = window.open(app + '/#taller/contador', 'mg-puente', 'width=460,height=640'); if (!w) return false;
+    clearInterval(window.mgPuente); window.mgPuente = setInterval(() => { if (w.closed) { clearInterval(window.mgPuente); return; } const t = (document.querySelector('yta-explore-subscribers yta-smooth-counter')?.textContent ?? '').replace(/\s/g, ''); if (/^\d{1,3}([.,]\d{3})*$/.test(t)) w.postMessage({ mgSubs: +t.replace(/\D/g, '') }, app); }, 1000); return true;
+  };
+  if (conectar() || document.getElementById('mg-conectar')) return; // si el navegador frena la ventana, un botón: con un toque en la página la deja abrir
+  const b = document.createElement('button'); b.id = 'mg-conectar'; b.textContent = 'Conectar con Momento Granate'; b.style.cssText = 'position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483647;background:#7A1F2B;color:#fff;border:0;padding:16px 26px;font:700 18px Arial,sans-serif;cursor:pointer'; b.onclick = () => { if (conectar()) b.remove(); }; document.body.append(b);
 }
 export const favoritoPuente = () => `javascript:${encodeURIComponent(`(${puente})(${JSON.stringify(STUDIO)},${JSON.stringify(location.origin)})`)}`;
 // Recibe el número y lo guarda cuando cambia (como mucho cada 10 segundos) o cada 5 minutos, para que se sepa que sigue llegando.
