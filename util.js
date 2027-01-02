@@ -1,5 +1,5 @@
 // Ayudas para crear pantallas. Los datos siempre entran como texto, nunca como HTML.
-import { CARAS, SOLO_CARA } from './caras.js';
+import { CARAS, CON_ROPA, SOLO_CARA } from './caras.js';
 export const el = (tag, props = {}, ...hijos) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -51,7 +51,7 @@ export const ESCUDO_SUELTO = { 'deportivo-madryn': 'medios/o/584.webp' };
 export const ruta = (x, chica) => `medios/${x.k}/${x.id}${chica ? '-m' : ''}.webp`;
 // Cuadradito para las listas: foto de la persona o escudo del club. Sin imagen, las iniciales.
 export const mini = (x) => el('span', { class: `mini ${x.k === 'r' || x.k === 'c' ? 'esc' : ''}`, 'aria-hidden': 'true' }, x.foto ? el('img', { src: ruta(x, true), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.replaceWith(NS_INI(x.n)) }) : NS_INI(x.n));
-export const imagen = (x, clase = '', alt = '') => (x.foto ? el('img', { src: ruta(x), class: x.foto === 1 && CARAS[`${x.k}/${x.id}`] ? `${clase} a-la-cara ${CARAS[`${x.k}/${x.id}`] >= 46 ? 'de-cerca' : ''} ${x.k === 'j' && SOLO_CARA.has(x.id) ? 'solo-cara' : ''}`.trim() : clase, estilo: x.foto === 1 && CARAS[`${x.k}/${x.id}`] ? { '--cara': CARAS[`${x.k}/${x.id}`] / 100 } : null, alt, decoding: 'async', onerror: (e) => e.target.remove() }) : null);
+export const imagen = (x, clase = '', alt = '') => (x.foto ? el('img', { src: ruta(x), class: x.foto === 1 && CARAS[`${x.k}/${x.id}`] ? `${clase} a-la-cara ${CARAS[`${x.k}/${x.id}`] >= 46 ? 'de-cerca' : ''} ${x.k === 'j' && SOLO_CARA.has(x.id) ? 'solo-cara' : ''}`.trim() : x.foto === 1 && x.k === 'j' && CON_ROPA.has(x.id) ? `${clase} con-ropa`.trim() : clase, estilo: x.foto === 1 && CARAS[`${x.k}/${x.id}`] ? { '--cara': CARAS[`${x.k}/${x.id}`] / 100 } : null, alt, decoding: 'async', onerror: (e) => e.target.remove() }) : null);
 export const escudoLanus = (clase) => el('img', { src: 'medios/lanus/actual.webp', class: clase, alt: '', onerror: (e) => e.target.remove() });
 export const azar = (l) => l[Math.floor(Math.random() * l.length)];
 export const mezclar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

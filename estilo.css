@@ -663,6 +663,9 @@ dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; co
 @media (min-width: 900px) { .afiche.con-foto:not(.recorte):not(.con-video):not(.frase):not(.tapa *):not(.gigante) .retrato:has(.de-cerca) { width: 400px; } .afiche.con-foto:not(.recorte) .retrato img.de-cerca { object-position: 50% clamp(0%, calc((var(--cara) - .31) / .38 * 100%), 100%); } }
 /* Las fotos que son solo la cara: a la derecha, sin agrandarlas */
 @media (max-width: 899px) { .afiche.con-foto:not(.recorte) .retrato img.solo-cara { position: absolute; inset: 0 0 auto auto; width: 210px; height: 210px; object-fit: cover; object-position: 50% 0; mask-image: linear-gradient(90deg, #0000, #000 34%), linear-gradient(#000 55%, #0000); mask-composite: intersect; } }
+/* Cara y camiseta en una foto chica: angosta y a la derecha, sin agrandarla de más */
+@media (max-width: 899px) { .afiche.con-foto:not(.recorte) .retrato img.con-ropa { position: absolute; inset: 0 0 auto auto; width: 210px; height: 284px; object-fit: cover; object-position: 50% 0; mask-image: linear-gradient(90deg, #0000, #000 34%), linear-gradient(#000 62%, #0000); mask-composite: intersect; } }
+@media (min-width: 900px) { .afiche.con-foto:not(.recorte):not(.con-video):not(.frase):not(.tapa *):not(.gigante) .retrato:has(.con-ropa) { width: 330px; } .afiche.con-foto:not(.recorte) .retrato img.con-ropa { object-position: 50% 6%; } }
 a.marca { display: block; color: inherit; } a.marca:hover { background: var(--rosa); }
 /* Listas completas de récords (#lugar): podio y renglones que se tocan enteros */
 .lugares a.quien-es { color: inherit; text-decoration: none; font-weight: 600; } .lugares li.suyo a { color: inherit; }
