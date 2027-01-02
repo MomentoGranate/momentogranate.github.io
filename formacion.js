@@ -84,7 +84,7 @@ export async function dibujarOnce(formato, { nombre, grande, otro: suEscudo, lin
     if (r) { x.fillStyle = ORO; x.beginPath(); x.arc(ini + an + 10 + r, by - n * 0.42, r, 0, 7); x.fill(); x.fillStyle = '#4E1019'; x.font = `400 25px ${TITULO}`; x.textAlign = 'center'; x.fillText('C', ini + an + 10 + r, by - n * 0.42 + 11); }
   }
   // Pie
-  const py = alta ? Y0 + h + 82 : H - 84; x.textAlign = 'left'; x.fillStyle = '#fff'; achica(x, pie[0], 700, 32, TEXTO, W - M * 2 - 170); x.fillText(pie[0], M, py - 4); x.font = `500 29px ${TEXTO}`; x.fillStyle = '#F3E3E5'; x.fillText(pie[1], M, py + 36); caber(x, marca, W - M - 66, py - 2, 136);
+  const py = alta ? Y0 + h + 82 : H - 84; x.textAlign = 'left'; x.fillStyle = '#fff'; achica(x, pie[0], 700, 32, TEXTO, W - M * 2 - 170); x.fillText(pie[0], M, py - 4); x.font = `500 29px ${TEXTO}`; x.fillStyle = '#F3E3E5'; x.fillText(pie[1], M, py + 36); caber(x, marca, W - M - 62, py - 4, 150);
   return c;
 }
 

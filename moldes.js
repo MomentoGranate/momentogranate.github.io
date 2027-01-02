@@ -19,7 +19,8 @@ const caber = (x, i, cx, cy, T) => { if (!i) return; const e = Math.min(T / i.wi
 const humo = async (x, W, H) => cubrir(x, await cargar('humo.webp'), 0, 0, W, H, .5, .5);
 const panel = (x, w, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6d1a28'); g.addColorStop(1, HONDO); x.fillStyle = g; x.fillRect(0, 0, w, H); };
 const fundido = (x, x0, y0, x1, y1, r) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, HONDO + '00'); g.addColorStop(1, HONDO); x.fillStyle = g; x.fillRect(...r); };
-const logo = async (x, cx, cy, T = 112) => caber(x, await cargar('logo-nombre.png'), cx, cy, T * .68);
+// T * 1.25 es el alto. cy: donde iba el centro cuando era más chico (T * .68); creció para arriba, con el borde de abajo en el mismo lugar.
+const logo = async (x, cx, cy, T = 112) => caber(x, await cargar('logo-nombre.png'), cx, cy - T * .285, T * 1.25);
 const lienzo = (f) => { const [W, H] = FORMATOS[f], c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = HONDO; x.fillRect(0, 0, W, H); return [c, x, W, H]; };
 const conOro = (x, l, px, X, Y, al, centro) => l.forEach((s, i) => { let q = centro ? X - x.measureText(s).width / 2 : X; for (const p of s.split(/(\d[\d/.\-]*\d|\d)/)) { pon(x, p, q, Y + i * px * al, /^\d/.test(p) ? ORO : '#fff'); q += x.measureText(p).width; } });
 // La foto de alguien. Recorte de estudio, camiseta de la época o foto entera.
@@ -47,7 +48,7 @@ export async function jugador(d, f = 'post') {
   const [c, x, W, H] = lienzo(f), alta = H > 1400, T = alta ? 210 : 0, N = alta ? 1385 : 1045, i = await cargar(d.foto.src), rec = d.foto.tipo === 'recorte'; await humo(x, W, H); // N: línea de base del nombre
   if (rec) { const ap = d.apellido.toUpperCase(), n = encaja(x, ap, AN, 400, 420, 120, W - 110, 1), alto = alta ? 1560 : 1290; pon(x, ap, W / 2, T + 110 + n.px * .92, '#fff', 'center'); recorte(x, i, W / 2, T + 230, alto); fundido(x, 0, N - 345, 0, N - 70, [0, N - 505, W, H]); F(x, 700, alta ? 56 : 50, MO); pon(x, d.nombre, W / 2, N, '#fff', 'center'); }
   else { if (d.foto.tipo === 'prenda') caber(x, i, W / 2, alta ? 760 : 480, alta ? 940 : 820); else cubrir(x, i, 0, 0, W, N - 35, d.foto.cara, alta ? .34 : d.foto.sitio); fundido(x, 0, N - 465, 0, N - 41, [0, N - 505, W, H]); const n = encaja(x, d.nombre.toUpperCase(), AN, 400, 140, 74, W - 144, 1); pon(x, n.l.join(' '), W / 2, N, '#fff', 'center'); }
-  cifras(x, d.cifras, W / 2, N + (alta ? 160 : 149), alta ? 128 : 116, d.cifras.length > 3 ? 215 : alta ? 275 : 255); await logo(x, alta ? W / 2 : 968, alta ? 1705 : 1290, alta ? 112 : 96); return c;
+  cifras(x, d.cifras, W / 2, N + (alta ? 160 : 149), alta ? 128 : 116, d.cifras.length > 3 ? 215 : alta ? 275 : 255); await logo(x, alta ? W / 2 : 968, alta ? 1745 : 1290, alta ? 112 : 96); return c;
 }
 // 2. Dato, Un día como hoy y texto con foto. Tres formatos.
 export async function dato(d, f = 'post') {
@@ -61,7 +62,7 @@ export async function dato(d, f = 'post') {
   else if (d.foto?.tipo === 'prenda') caber(x, i, W / 2, hf * .47, hf * .8); else if (d.foto?.tipo === 'recorte') recorte(x, i, W / 2, hf * .1, hf * 1.32); else if (i) cubrir(x, i, 0, 0, W, hf, d.foto.cara, lar ? Math.min(d.foto.sitio ?? .36, .42) : d.foto.sitio);
   const n = encaja(x, d.frase.toUpperCase(), AN, 400, 84, 36, W - 144, 7, lar ? 400 : 440), y = pie - (n.l.length - 1) * n.px * 1.2;
   if (i && !esc) { const b = Math.min(hf - 6, y - n.px * .2); fundido(x, 0, b - 420, 0, b, [0, 0, W, H]); }
-  F(x, 400, n.px, AN); conOro(x, n.l, n.px, W / 2, y, 1.2, true); renglon(x, d.tema, CU, 400, 60, 40, W - 144, W / 2, y - n.px - 34, ORO, 'center'); await logo(x, W / 2, pie + (alta ? 110 : 104)); return c;
+  F(x, 400, n.px, AN); conOro(x, n.l, n.px, W / 2, y, 1.2, true); renglon(x, d.tema, CU, 400, 60, 40, W - 144, W / 2, y - n.px - 34, ORO, 'center'); await logo(x, W / 2, pie + (alta ? 150 : 126)); return c;
 }
 // 3. Listas: año en números, goleadores y tabla
 export async function lista(d, f = 'post') {
@@ -69,7 +70,7 @@ export async function lista(d, f = 'post') {
   renglon(x, d.tema, CU, 400, 74, 44, d.foto ? an - M * 1.7 : an - M * 2 - 220, M, T + 130); const n = encaja(x, d.grande.toUpperCase(), AN, 400, 170, 80, an - M * 2 - (d.foto ? 0 : 220), 1); pon(x, n.l[0], M, T + 130 + n.px, ORO);
   if (!d.foto) caber(x, await cargar(LANUS), W - M - 100, T + 170, 200);
   const minis = d.escudos && await Promise.all(d.escudos.map(cargar));
-  filas(x, d, M, T + 130 + n.px + (d.cab ? 84 : 50), an - M * (d.foto ? 1.7 : 2), fin, minis); await logo(x, d.foto ? M + 30 : 968, fin + 88); return c;
+  filas(x, d, M, T + 130 + n.px + (d.cab ? 84 : 50), an - M * (d.foto ? 1.7 : 2), fin, minis); await logo(x, d.foto ? M + 30 : 968, fin + 114); return c;
 }
 // Mi 2027: los pronósticos de cada hincha para el año. La foto es la del goleador que eligió.
 export async function pronostico(d, f = 'post') {
@@ -106,12 +107,12 @@ export async function cruce(d, f = 'post') {
   [[d.L.n, -1], [d.V.n, 1]].forEach(([t, s]) => { const n = encaja(x, t.toUpperCase(), AN, 400, 66, 34, an ? 700 : 460, 1); pon(x, t.toUpperCase(), cx + s * dx, cy + E / 2 + 100, '#fff', 'center'); });
   let y = cy + E / 2 + (an ? 280 : 290); if (d.cifras) { cifras(x, d.cifras, cx, y + 20, 150, an ? 380 : 310); y += 170; }
   if (d.grande) { const n = encaja(x, d.grande.toUpperCase(), AN, 400, 150, 70, W - 144, 1); pon(x, n.l[0], cx, y + 10, ORO, 'center'); y += 90; }
-  F(x, 600, 42, MO); (d.lineas ?? []).forEach((t, i) => pon(x, t, cx, y + i * 58, '#fff', 'center')); await logo(x, an ? W - 130 : cx, an ? H - 120 : alta ? 1590 : 1240); return c;
+  F(x, 600, 42, MO); (d.lineas ?? []).forEach((t, i) => pon(x, t, cx, y + i * 58, '#fff', 'center')); await logo(x, an ? W - 130 : cx, an ? H - 120 : alta ? 1620 : 1268); return c;
 }
 // 8. Vista previa de un enlace: se ve muy chica, así que va lo mínimo
 export async function enlace(d) {
   const [c, x, W, H] = lienzo('enlace'); await humo(x, W, H);
-  if (d.general) { const l = await Promise.all(d.general.map(cargar)); recorte(x, l[1], 660, 120, 900); recorte(x, l[2], 1050, 120, 900); recorte(x, l[0], 855, 60, 1000); const g = x.createLinearGradient(400, 0, 700, 0); g.addColorStop(0, HONDO); g.addColorStop(1, HONDO + '00'); await logo(x, 270, 315, 480); return c; }
+  if (d.general) { const l = await Promise.all(d.general.map(cargar)); recorte(x, l[1], 660, 120, 900); recorte(x, l[2], 1050, 120, 900); recorte(x, l[0], 855, 60, 1000); const g = x.createLinearGradient(400, 0, 700, 0); g.addColorStop(0, HONDO); g.addColorStop(1, HONDO + '00'); await logo(x, 270, 389, 261); return c; }
   if (d.cruce) { const [a, b] = await Promise.all(d.cruce.map(cargar)); caber(x, a, 225, 285, 310); caber(x, b, 975, 285, 310); F(x, 400, d.marcador ? 230 : 210, d.marcador ? NU : AN); pon(x, d.centro, 600, d.marcador ? 340 : 330, d.marcador ? '#fff' : ORO, 'center'); if (d.bajo) { F(x, 600, 50, MO); pon(x, d.bajo, 600, 410, '#fff', 'center'); } const n = encaja(x, d.pie, MO, 600, 46, 34, 1060, 1); pon(x, n.l[0], 600, 560, '#fff', 'center'); return c; }
   const i = await cargar(d.foto.src); if (d.foto.tipo === 'recorte') recorte(x, i, 910, 40, 980); else if (d.foto.tipo) caber(x, i, 900, 315, 540); else { cubrir(x, i, 600, 0, 600, H, d.foto.cara, d.foto.sitio); const g = x.createLinearGradient(598, 0, 800, 0); g.addColorStop(0, HONDO); g.addColorStop(1, HONDO + '00'); x.fillStyle = g; x.fillRect(598, 0, 202, H); x.fillStyle = HONDO; x.fillRect(0, 0, 599, H); }
   const n = encaja(x, d.apellido.toUpperCase(), AN, 400, 190, 60, 580, 2, 270, 1.1); let y = 80 + n.px; n.l.forEach((s, k) => pon(x, s, 56, y + k * n.px * 1.14)); d.cifras.slice(0, 2).forEach(([v, t], k) => { const X = 56 + k * 270; F(x, 400, 130, AN); pon(x, v, X, 500, k ? '#fff' : ORO); F(x, 600, 42, MO); pon(x, t, X, 560, '#fff'); }); return c;
@@ -139,7 +140,7 @@ export async function fechaPartido(d, f = 'post') {
   if (d.foto.tipo === 'prenda') caber(x, i, cx, B * .56, B * .8); else if (d.foto.tipo === 'recorte') recorte(x, i, cx, B * .1, B * 1.4); else esfumada(x, i, cx, alta ? 1000 : 700, B - (alta ? 40 : 50), d.foto.cara, d.foto.sitio); fundido(x, 0, B - (d.foto.tipo ? 460 : 170), 0, B - 6, [0, 0, W, H]);
   F(x, 400, 96, CU); pon(x, 'Un día como hoy', cx, B - 40, ORO, 'center'); F(x, 700, 42, MO); pon(x, d.dia, cx, B + 28, '#fff', 'center');
   const y = B + 330, [a, b] = await Promise.all([d.L, d.V].map(cargar)), t = `${d.goles[0]}-${d.goles[1]}`, n = encaja(x, t, AN, 400, 300, 200, 440, 1); pon(x, t, cx, y, '#fff', 'center'); caber(x, a, 190, y - 122, 200); caber(x, b, W - 190, y - 122, 200);
-  renglon(x, d.frase.toUpperCase(), AN, 400, 74, 34, W - 144, cx, y + 124, ORO, 'center'); if (d.linea) renglon(x, d.linea, MO, 600, 38, 24, W - 144, cx, y + 184, '#fff', 'center'); await logo(x, cx, y + (alta ? 300 : 268), 100); return c;
+  renglon(x, d.frase.toUpperCase(), AN, 400, 74, 34, W - 144, cx, y + 124, ORO, 'center'); if (d.linea) renglon(x, d.linea, MO, 600, 38, 24, W - 144, cx, y + 184, '#fff', 'center'); await logo(x, cx, y + (alta ? 345 : 288), alta ? 100 : 84); return c;
 }
 // 11. Próximo partido. A: título gigante detrás del jugador (como la 328 del Canva). B: los dos escudos cortados por el borde
 const inclinada = (x, t, X, Y, an, max) => { x.save(); x.translate(X, Y); x.transform(Math.cos(.14), Math.sin(.14), -.16, 1, 0, 0); F(x, 400, 400, AN); const w = x.measureText(t).width, e = Math.min(an / w, max / 400); x.scale(e, e); pon(x, t, 0, 0); x.restore(); };
@@ -164,7 +165,7 @@ export async function proximoB(d, f = 'post') {
   const [c, x, W, H] = lienzo(f), alta = H > 1400, T = alta ? 285 : 0, cx = W / 2, [a, b] = await Promise.all([d.L, d.V].map(cargar)); await humo(x, W, H);
   F(x, 400, 92, CU); pon(x, d.hoy ? 'Hoy juega Lanús' : 'Próximo partido', cx, T + 170, ORO, 'center'); caber(x, a, 130, T + 500, 600); caber(x, b, W - 130, T + 500, 600);
   const l = (d.hoy ? d.hora : d.rival).toUpperCase(), { px } = encaja(x, l, AN, 400, 230, 110, W - 144, 1); F(x, 400, px, AN); pon(x, l, cx, T + 1030, '#fff', 'center');
-  renglon(x, d.torneo, MO, 600, 40, 28, W - 144, cx, T + 1104, '#fff', 'center'); F(x, 600, 40, MO); if (!d.hoy) pon(x, d.dia && d.hora ? `${d.dia}, ${d.hora}` : 'Día y hora a confirmar', cx, T + 1160, ORO, 'center'); await logo(x, cx, T + 1262, 104); return c;
+  renglon(x, d.torneo, MO, 600, 40, 28, W - 144, cx, T + 1104, '#fff', 'center'); F(x, 600, 40, MO); if (!d.hoy) pon(x, d.dia && d.hora ? `${d.dia}, ${d.hora}` : 'Día y hora a confirmar', cx, T + 1160, ORO, 'center'); await logo(x, cx, T + 1290, 104); return c;
 }
 // 12. Tu carrera granate. copas: [[archivo, cantidad]]
 export async function carrera(d, f = 'post') {
@@ -173,7 +174,7 @@ export async function carrera(d, f = 'post') {
   x.save(); x.shadowColor = '#24070ecc'; x.shadowBlur = 50; caber(x, await cargar(d.camiseta), cx, cy, L); x.restore(); F(x, 400, L * .17, AN); pon(x, String(d.num), cx, cy + L * .1, '#fff', 'center');
   let y = cy + L * .47 + (alta ? 60 : 30); F(x, 400, alta ? 92 : 80, CU); pon(x, d.nivel, cx, y + 24, '#fff', 'center'); y += 60;
   if (hay) { const muchas = hay > 4, h = (alta ? 200 : 172) - (muchas ? 52 : 0), l = await Promise.all(d.copas.map(([s]) => cargar(`medios/placas/${s}`))), paso = Math.min(210, (W - 160) / hay); l.forEach((im, k) => { if (!im) return; const X = cx + (k - (hay - 1) / 2) * paso, q = d.copas[k][1], w = Math.min(paso * .62, h * im.width / im.height), corr = q > 1 && !muchas ? 26 : 0; const e = Math.min(w / im.width, h / im.height); x.drawImage(im, X - im.width * e / 2 - corr, y + h - im.height * e, im.width * e, im.height * e); if (q > 1) { F(x, 400, muchas ? 42 : 56, AN); if (muchas) pon(x, `x${q}`, X, y + h + 48, '#fff', 'center'); else pon(x, `x${q}`, X + im.width * e / 2 - corr + 8, y + h, '#fff'); } }); y += h + (muchas ? 52 : 0); }
-  cifras(x, d.cifras, cx, y + (alta ? 170 : 138), alta ? 124 : 104, d.cifras.length > 3 ? 235 : 270); await logo(x, cx, alta ? 1740 : 1286, alta ? 112 : 92); return c;
+  cifras(x, d.cifras, cx, y + (alta ? 170 : 138), alta ? 124 : 104, d.cifras.length > 3 ? 235 : 270); await logo(x, cx, alta ? 1765 : 1300, alta ? 112 : 84); return c;
 }
 // 13. Resultado de un juego: la cara de cómo te fue
 const CARA = { gane: ['medios/j/jose-sand.webp', .14, .3], casi: ['medios/placas/casi.jpg', .2, .32], perdi: ['medios/placas/perdi.jpg', .3, .36] };
@@ -184,8 +185,8 @@ async function silueta(x, W, B) {
 }
 export async function reto(d, f = 'post') {
   const [c, x, W, H] = lienzo(f), alta = H > 1400, cx = W / 2, B = alta ? 1330 : 940, [s, ca, si] = CARA[d.como]; await humo(x, W, H); if (d.adivina) await silueta(x, W, B); else cubrir(x, await cargar(s), 0, 0, W, B, ca, si); fundido(x, 0, B - 600, 0, B - 40, [0, 0, W, H]);
-  const n = encaja(x, d.numero.toUpperCase(), AN, 400, 330, 130, W - 144, 1); pon(x, n.l[0], cx, B + 60, ORO, 'center'); F(x, 400, 72, CU); pon(x, d.juego, cx, B + 60 - n.px * .92 - 24, '#fff', 'center');
-  renglon(x, d.frase.toUpperCase(), AN, 400, 76, 34, W - 144, cx, B + 172, '#fff', 'center'); F(x, 600, 38, MO); pon(x, d.enlace, cx, B + 236, CL, 'center'); await logo(x, cx, B + 326, 108); return c;
+  const n = encaja(x, d.numero.toUpperCase(), AN, 400, 330, 130, W - 144, 1); pon(x, n.l[0], cx, B + 60, ORO, 'center'); renglon(x, d.juego, CU, 400, 72, 44, W - 144, cx, B + 60 - n.px * .92 - 24, '#fff', 'center');
+  renglon(x, d.frase.toUpperCase(), AN, 400, 76, 34, W - 144, cx, B + 172, '#fff', 'center'); F(x, 600, 38, MO); pon(x, d.enlace, cx, B + 236, CL, 'center'); await logo(x, cx, B + 352, 104); return c;
 }
 // El álbum: cuánto lleva pegado y nueve de sus figuritas
 export async function figuritas(d, f = 'post') {
