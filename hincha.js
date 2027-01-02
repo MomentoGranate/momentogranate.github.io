@@ -25,7 +25,7 @@ function ingreso(alEntrar) {
   traeGoogle().then(() => { globalThis.google.accounts.id.initialize({ client_id: CUENTAS.cliente, callback: async ({ credential }) => { dice.textContent = 'Entrando…'; try { const tenia = await Q.entrar(credential); Q.vigila(); if (tenia) { await Q.baja().catch(() => {}); Q.enviar().catch(() => {}); } alEntrar(); } catch (e) { dice.textContent = ERROR(e); } } }); globalThis.google.accounts.id.renderButton(lugar, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', locale: 'es-419', width: 300 }); }).catch(() => { dice.textContent = 'No se pudo cargar el botón de Google. Revisá la señal y volvé a abrir esta pantalla.'; });
   return c;
 }
-const QUE_DA = [['corona', 'El ranking', 'Tu carrera del día contra la de todos, el mes entero y la mejor de la historia.'], ['dos', 'Tu grupo', 'Armás una tabla con tus amigos y la pasás por WhatsApp.'], ['album', 'Nada se pierde', 'El álbum, los puntos y los logros, en cualquier celular o computadora.']];
+const QUE_DA = [['corona', 'El ranking', 'Cada carrera suma puntos. Una tabla general, la del mes y la de hoy.'], ['dos', 'Tu grupo', 'Armás una tabla con tus amigos y la pasás por WhatsApp.'], ['album', 'Nada se pierde', 'El álbum, los puntos y los logros, en cualquier celular o computadora.']];
 const puerta = (alEntrar) => el('div', { class: 'puerta' }, el('ul', { class: 'que-da' }, QUE_DA.map(([d, t, x]) => el('li', {}, insignia(d), el('div', {}, el('b', { class: 'tit' }, t), el('span', {}, x))))), ingreso(alEntrar), el('p', { class: 'chica' }, 'No vemos tu contraseña. ', el('a', { href: '#fuentes' }, 'Qué guardamos y para qué'), '.'));
 
 // ---------- Los datos ----------
@@ -52,18 +52,18 @@ export function cuenta(raiz) {
 }
 
 // ---------- El ranking ----------
-let que = 'dia';
-const cual = () => (que === 'dia' ? hoyISO() : que === 'mes' ? hoyISO().slice(0, 7) : ''), TIT = () => (que === 'dia' ? 'Carrera de hoy' : que === 'mes' ? `Puntos de ${MESES[+hoyISO().slice(5, 7) - 1]}` : 'La mejor carrera de cada uno');
-const detalle = (d) => (d.pts === null || d.pts === undefined ? 'Todavía no jugó' : que === 'mes' ? plural(d.dias, 'día jugado', 'días jugados') : `${d.nivel}. ${plural(d.pj, 'partido', 'partidos')}, ${d.puesto === 'ARQ' ? plural(d.g, 'valla invicta', 'vallas invictas') : plural(d.g, 'gol', 'goles')}${d.tit ? `, ${plural(d.tit, 'título', 'títulos')}` : ''}`);
+let que = 'total';
+const cual = () => (que === 'dia' ? hoyISO() : que === 'mes' ? hoyISO().slice(0, 7) : ''), TIT = () => (que === 'total' ? 'Tabla general' : que === 'dia' ? 'Carrera de hoy' : que === 'mes' ? `Puntos de ${MESES[+hoyISO().slice(5, 7) - 1]}` : 'La mejor carrera de cada uno');
+const detalle = (d) => (d.pts === null || d.pts === undefined ? 'Todavía no jugó' : que === 'mes' || que === 'total' ? plural(d.dias, 'carrera', 'carreras') : `${d.nivel}${d.tit ? `, ${plural(d.tit, 'título', 'títulos')}` : ''}`);
 function filas(l, conPais = true, saca) {
   const yo = Q.sesion()?.uid; let p = 0, ant = null;
   return el('ol', { class: 'tabla-r' }, l.map((x, i) => { if (x.d.pts !== ant) { p = i + 1; ant = x.d.pts; } const sin = x.d.pts === null || x.d.pts === undefined; return el('li', { class: `${x.id === yo ? 'yo' : ''} ${!sin && p <= 3 ? `p${p}` : ''}` }, el('b', { class: 'pos-r' }, sin ? '-' : p), el('span', {}, el('b', {}, x.d.apodo), el('small', {}, detalle(x.d), conPais && x.d.pais && x.d.pais !== 'AR' ? `. ${pais(x.d.pais)}` : '')), el('b', { class: 'pts-r' }, sin ? '' : miles(x.d.pts)), saca && saca(x)); }));
 }
-const selector = (ver) => el('div', { class: 'grupo', role: 'group', 'aria-label': 'Período' }, [['dia', 'Hoy'], ['mes', 'Este mes'], ['siempre', 'Histórico']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(k === que), onclick: () => { que = k; ver(); } }, t)));
+const selector = (ver) => el('div', { class: 'grupo', role: 'group', 'aria-label': 'Período' }, [['total', 'General'], ['mes', 'Mes'], ['dia', 'Hoy'], ['siempre', 'Récord']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(k === que), onclick: () => { que = k; ver(); } }, t)));
 export function ranking(raiz) {
   const caja = el('div', { class: 'hincha' }), lugar = el('div'), ver = () => {
     const s = Q.sesion()?.yo, k = que, c = cual(); poner(lugar, nada('Cargando…'));
-    poner(caja, selector(ver), sec(TIT(), el('p', { class: 'sub' }, que === 'dia' ? 'A todos les toca el mismo talento y el mismo objetivo. Vale la primera de "El de hoy" y suma lo que hacés en Lanús.' : que === 'mes' ? 'Se suman los puntos de la carrera de cada día. El primero de mes arranca de cero.' : 'Cuentan también las partidas libres.'), lugar), !s && el('div', { class: 'llamado-r' }, el('p', {}, el('b', {}, 'Para aparecer acá hay que tener cuenta.')), el('a', { href: '#cuenta', class: 'boton' }, 'Entrar con Google')), s && misGrupos(ver));
+    poner(caja, selector(ver), sec(TIT(), el('p', { class: 'sub' }, que === 'total' ? 'Cada carrera del día suma puntos, que no se borran. Cuanto más jugás, más subís.' : que === 'dia' ? 'A todos les toca el mismo talento y el mismo objetivo. Vale la primera de "El de hoy" y suma lo que hacés en Lanús.' : que === 'mes' ? 'Se suman los puntos de la carrera de cada día. El primero de mes arranca de cero.' : 'Acá cuentan también las partidas libres.'), lugar), !s && el('div', { class: 'llamado-r' }, el('p', {}, el('b', {}, 'Para aparecer acá hay que tener cuenta.')), el('a', { href: '#cuenta', class: 'boton' }, 'Entrar con Google')), s && misGrupos(ver));
     const ahora = async () => { if (s) await Q.enviar().catch(() => {}); const l = await Q.tabla(k, c), yo = s && !l.some((x) => x.id === Q.sesion()?.uid) ? await Q.puesto(k, c).catch(() => null) : null; if (k !== que) return;
       const saca = esEquipo() && s && ((x) => boton('Sacar', async (e) => { const b = e.currentTarget; if (b.dataset.seguro !== 'si') { b.dataset.seguro = 'si'; b.textContent = '¿Seguro?'; return; } try { await Q.sacar(k, c, x.id); b.closest('li').remove(); } catch { b.textContent = 'No se pudo'; } }, 'ver'));
       poner(lugar, l.length ? filas(l, true, saca) : nada(k === 'dia' ? 'Hoy no jugó nadie todavía. Podés ser el primero.' : 'Todavía no hay nadie.'), yo && el('p', { class: 'tu-puesto' }, 'Estás ', el('b', {}, `${miles(yo.n)}°`), ` con ${plural(yo.d.pts, 'punto', 'puntos')}.`), el('a', { href: '#micarrera', class: 'boton' }, 'Jugar Tu carrera')); };
@@ -94,7 +94,7 @@ export function grupo(raiz, id = '') {
 // ---------- Al terminar una carrera ----------
 export async function alTerminar(c, dia) {
   const s = Q.sesion(); if (!s?.yo) { poner(c, el('div', {}, el('b', { class: 'tit' }, 'Esta carrera puede entrar al ranking'), el('span', {}, 'Entrá con Google y te la anotamos.')), el('a', { href: '#cuenta', class: 'boton' }, 'Entrar')); return; }
-  poner(c, nada('Anotando tu carrera…')); try { await Q.enviar(); const k = dia ? 'dia' : 'siempre', p = await Q.puesto(k, dia); poner(c, el('div', {}, el('b', { class: 'tit' }, p ? `Estás ${miles(p.n)}° ${dia ? 'hoy' : 'en el histórico'}` : 'Tu carrera quedó anotada'), el('span', {}, p && !dia ? `Con tu mejor carrera: ${plural(p.d.pts, 'punto', 'puntos')}.` : p ? plural(p.d.pts, 'punto', 'puntos') : '')), el('a', { href: '#ranking', class: 'boton', onclick: () => { que = k; } }, 'Ver el ranking')); }
+  poner(c, nada('Anotando tu carrera…')); try { await Q.enviar(); const k = dia ? 'total' : 'siempre', p = await Q.puesto(k, ''); poner(c, el('div', {}, el('b', { class: 'tit' }, p ? `Estás ${miles(p.n)}° ${dia ? 'en la tabla general' : 'entre las mejores carreras'}` : 'Tu carrera quedó anotada'), el('span', {}, p && !dia ? `Con tu mejor carrera: ${plural(p.d.pts, 'punto', 'puntos')}.` : p ? `Ya sumaste ${plural(p.d.pts, 'punto', 'puntos')}.` : '')), el('a', { href: '#ranking', class: 'boton', onclick: () => { que = k; } }, 'Ver el ranking')); }
   catch (e) { poner(c, el('div', {}, el('span', {}, `${ERROR(e)}${e?.estado === 429 ? '' : ' Tu carrera quedó guardada para anotarla.'}`))); }
 }
 

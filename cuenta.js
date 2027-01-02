@@ -49,7 +49,7 @@ export const refresca = async () => { const u = await doc(`usuarios/${sesion().u
 
 // ---------- Ranking de Tu carrera granate ----------
 const fresco = new Map(), cada = async (k, f) => { const g = fresco.get(k); if (g && Date.now() - g[0] < 120000) return g[1]; const v = await f(); fresco.set(k, [Date.now(), v]); return v; };
-const LUGAR = { dia: (x) => [`dias/${x}`, 'hinchas'], mes: (x) => [`meses/${x}`, 'hinchas'], siempre: () => ['', 'historico'] };
+const LUGAR = { total: () => ['', 'total'], dia: (x) => [`dias/${x}`, 'hinchas'], mes: (x) => [`meses/${x}`, 'hinchas'], siempre: () => ['', 'historico'] };
 export const tabla = (que, cual) => cada(`${que}${cual}`, () => consulta(...LUGAR[que](cual), 'pts', 50));
 export async function puesto(que, cual) { const s = sesion(), [p, c] = LUGAR[que](cual), m = await doc(`${p ? `${p}/` : ''}${c}/${s.uid}`); return m && { ...m, n: 1 + await masDe(p, c, m.d.pts) }; }
 // La carrera terminada espera acá hasta que se manda: así sirve también para el que se registra después de jugar.
@@ -62,8 +62,8 @@ async function envia() {
     const c = { apodo, pais, pts: x.pts, nivel: x.nivel, puesto: x.puesto, pj: x.pj, g: x.g, a: x.a, tit: x.tit };
     try {
       if (x.dia) {
-        const mes = x.dia.slice(0, 7), [ya, m] = [await doc(`dias/${x.dia}/hinchas/${s.uid}`), await doc(`meses/${mes}/hinchas/${s.uid}`)];
-        if (!ya) await commit([{ ruta: `dias/${x.dia}/hinchas/${s.uid}`, d: c, hora: 'creado', nuevo: true }, { ruta: `meses/${mes}/hinchas/${s.uid}`, d: { apodo, pais, pts: (m?.d.pts ?? 0) + x.pts, dias: (m?.d.dias ?? 0) + 1, ult: x.dia }, ...(m ? { desde: m.t } : { nuevo: true }) }, { ruta: `usuarios/${s.uid}`, solo: true, suma: ['jugo', x.dia] }]);
+        const mes = x.dia.slice(0, 7), [ya, m, t] = await Promise.all([`dias/${x.dia}/hinchas/${s.uid}`, `meses/${mes}/hinchas/${s.uid}`, `total/${s.uid}`].map(doc)), suma = (ruta, v) => ({ ruta, d: { apodo, pais, pts: (v?.d.pts ?? 0) + x.pts, dias: (v?.d.dias ?? 0) + 1, ult: x.dia }, ...(v ? { desde: v.t } : { nuevo: true }) });
+        if (!ya) await commit([{ ruta: `dias/${x.dia}/hinchas/${s.uid}`, d: c, hora: 'creado', nuevo: true }, suma(`meses/${mes}/hinchas/${s.uid}`, m), suma(`total/${s.uid}`, t), { ruta: `usuarios/${s.uid}`, solo: true, suma: ['jugo', x.dia] }]);
       }
       const h = await doc(`historico/${s.uid}`); if (!h || h.d.pts < x.pts) await commit([{ ruta: `historico/${s.uid}`, d: c, hora: 'creado' }]);
     } catch (e) { if (e.codigo === 'RED' || e.estado >= 500 || e.estado === 429 || e.estado === 401) throw e; console.error(e); } // lo que la base rechaza no se vuelve a mandar
@@ -125,7 +125,7 @@ let atento = false; export function vigila() { if (atento) return; atento = true
 
 // ---------- Borrar la cuenta ----------
 export async function borrarCuenta() {
-  const s = sesion(), u = (await refresca()) ?? {}, dias = u.jugo ?? [], l = [`usuarios/${s.uid}`, ...dias.map((d) => `dias/${d}/hinchas/${s.uid}`), ...new Set(dias.map((d) => `meses/${d.slice(0, 7)}/hinchas/${s.uid}`)), `historico/${s.uid}`, `guardado/${s.uid}`, ...(u.grupos ?? []).map((g) => `grupos/${g}/miembros/${s.uid}`)];
+  const s = sesion(), u = (await refresca()) ?? {}, dias = u.jugo ?? [], l = [`usuarios/${s.uid}`, ...dias.map((d) => `dias/${d}/hinchas/${s.uid}`), ...new Set(dias.map((d) => `meses/${d.slice(0, 7)}/hinchas/${s.uid}`)), `total/${s.uid}`, `historico/${s.uid}`, `guardado/${s.uid}`, ...(u.grupos ?? []).map((g) => `grupos/${g}/miembros/${s.uid}`)];
   for (let i = 0; i < l.length; i += 300) await commit(l.slice(i, i + 300).map((ruta) => ({ ruta, borra: true })));
   let entero = true; try { await manda(`${AUT}:delete?key=${CUENTAS.clave}`, { idToken: await token() }); } catch { entero = false; } cierra(); borra('mg-nube'); borra('mg-rank-pend'); return entero;
 }
